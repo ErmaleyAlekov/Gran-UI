@@ -34,9 +34,9 @@ set -euo pipefail
 # have deb package names; ALT has the same apt-get, but the packages are RPMs with other names
 linux_tools() {
     if command -v dpkg > /dev/null; then
-        apt_install g++ make git libx11-dev libx11-xcb-dev libxcb1-dev libvulkan-dev
+        apt_install g++ make git libx11-dev libx11-xcb-dev libxcb1-dev libvulkan-dev fonts-dejavu-core
     else
-        apt_install gcc-c++ make git libX11-devel libvulkan-devel
+        apt_install gcc-c++ make git libX11-devel libvulkan-devel fonts-ttf-dejavu
     fi
     g++ --version | head -n 1
 }
