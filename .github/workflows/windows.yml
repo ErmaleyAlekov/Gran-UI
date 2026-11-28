@@ -131,7 +131,7 @@ jobs:
           ref: ${{ env.BERESTA_REF }}
           path: beresta
       - name: CMake + MSVC
-        timeout-minutes: 25
+        timeout-minutes: 45
         run: |
           { cmake -S gran -B build -A x64 -DGRAN_BERESTA_DIR="$GITHUB_WORKSPACE/beresta" -DGRAN_BUILD_RENDER_TESTS=ON
             cmake --build build --config Release --parallel; } 2>&1 | tee -a "$GITHUB_WORKSPACE/$CI_LOG"
