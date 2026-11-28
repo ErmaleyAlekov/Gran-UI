@@ -101,7 +101,7 @@ namespace gran::markup::internal
             style::setDeclaration(node.declared.base, style::PropertyId::MIN_HEIGHT, std::max(style.minHeight, height));
         }
 
-        void visit(ui::Node& node, float minimum, const TargetTransforms& transforms, const Path* parent)
+        void checkNodeSize(ui::Node& node, float minimum, const TargetTransforms& transforms, const Path* parent)
         {
             if (node.domElement)
                 if (const auto* size = findAttribute(*node.domElement, "minTargetSize"))
@@ -110,7 +110,7 @@ namespace gran::markup::internal
             const auto& variants = transforms.at(&node);
             const Path path{parent, variants, childRange(parent ? parent->range : Range{}, variants)};
             if (minimum > 0 && node.domElement && a11y::isFocusable(node)) enforceSize(node, minimum, path);
-            for (auto& child : node.children) visit(*child, minimum, transforms, &path);
+            for (auto& child : node.children) checkNodeSize(*child, minimum, transforms, &path);
         }
     }
 
@@ -130,6 +130,6 @@ namespace gran::markup::internal
     void checkTargetSizes(ui::Node& root, float minimum, const TargetTransforms& transforms)
     {
         root.minimumHitSize = minimum;
-        visit(root, minimum, transforms, nullptr);
+        checkNodeSize(root, minimum, transforms, nullptr);
     }
 }
