@@ -10,6 +10,8 @@ Version sections: "Added", "Changed", "Incompatible Changes", "Deprecated", "Rem
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-02
+
 ### Added
 
 - `<NumberBox>` supports numeric entry, mouse and arrow-key stepping, two-way binding and UI Automation RangeValue.
