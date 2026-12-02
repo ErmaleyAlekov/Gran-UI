@@ -1,6 +1,7 @@
 #include "gran/app/commands.hpp"
 #include "gran/core/gran_exception.hpp"
 #include "gran/core/i18n.hpp"
+#include "gran/markup/form.hpp"
 
 #include <iomanip>
 #include <locale>
@@ -24,6 +25,8 @@ namespace gran::app
     std::string readProperty(const ui::Node& node, const std::string& property)
     {
         if (property == "text") return node.content.text;
+        if (property == "document" && node.content.form && node.content.fieldPath.empty()) return node.content.form->xml();
+        if (property == "upper" && node.content.rangeSlider) return ui::numberBoxText(node.content.upperValue);
         if (property == "option") return node.content.option;
         if (property == "kind") return ui::elementName(node.kind);
         if (property == "value") return numberText(node.content.value);

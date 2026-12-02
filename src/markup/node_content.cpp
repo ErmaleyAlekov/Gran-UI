@@ -15,16 +15,17 @@ namespace gran::markup::internal
             {"popup", &C::popup}, {"group", &C::group}, {"accessibleName", &C::accessibleName},
             {"labeledBy", &C::labeledBy}, {"dragFormat", &C::dragFormat}, {"dragData", &C::dragData},
             {"acceptDrop", &C::acceptDrop},
-            {"command", &C::command}};
+            {"command", &C::command}, {"mask", &C::inputMask}, {"path", &C::fieldPath}};
 
         // Числовые поля / The numeric fields
         const struct { const char* name; float C::* member; } NUMBERS[] = {
-            {"min", &C::minimum}, {"max", &C::maximum}, {"step", &C::step}};
+            {"min", &C::minimum}, {"max", &C::maximum}, {"step", &C::step}, {"upper", &C::upperValue}};
 
         // Логические поля / The boolean fields
         const struct { const char* name; bool C::* member; } BOOLEANS[] = {
             {"checked", &C::checked}, {"password", &C::password}, {"readOnly", &C::readOnly}, {"undo", &C::undoable}, {"virtual", &C::virtualize},
-            {"closable", &C::closable}, {"draggable", &C::draggable}, {"sizeGrip", &C::sizeGrip}};
+            {"closable", &C::closable}, {"draggable", &C::draggable}, {"sizeGrip", &C::sizeGrip},
+            {"readonly", &C::readOnly}, {"required", &C::required}, {"relevant", &C::relevant}};
 
         // Перечисления (fit у Image, direction у Scroll, submitKey у TextArea, overflowMode у детей ToolBar) и целые числа
     // The enumerations (fit of Image, direction of Scroll, submitKey of TextArea, overflowMode of ToolBar children) and the integers
@@ -68,7 +69,7 @@ namespace gran::markup::internal
         {
             ui::ElementKind kind = node.kind;
 
-            if (kind == ui::ElementKind::SLIDER || kind == ui::ElementKind::PROGRESS_BAR)
+            if (kind == ui::ElementKind::SLIDER || kind == ui::ElementKind::PROGRESS_BAR || kind == ui::ElementKind::NUMBER_BOX)
                 node.content.value = style::parseNumber(value);
             else if (kind == ui::ElementKind::MENU_ITEM || kind == ui::ElementKind::COMBO_BOX || kind == ui::ElementKind::RADIO_BUTTON
                 || kind == ui::ElementKind::TABS || kind == ui::ElementKind::TAB)
@@ -113,6 +114,11 @@ namespace gran::markup::internal
     // A content attribute by the tables; the values are already checked by the schema
     bool readContentAttribute(ui::Node& node, std::string_view name, const std::string& value)
     {
+        if (name == "editable" && node.kind == ui::ElementKind::COMBO_BOX)
+        {
+            node.content.editableCombo = style::parseBoolean(value);
+            return true;
+        }
         if (name == "value")
         {
             readValue(node, value);

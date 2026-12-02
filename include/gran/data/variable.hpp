@@ -5,6 +5,8 @@
 
 namespace gran::data
 {
+    inline constexpr char WEB_VIEW_AVAILABLE[] = "webViewAvailable";
+
     /*
     ** Тип переменной привязки. Тип нужен самому выражению XPath: строка "false" в логическом
     ** контексте истинна (непустая), поэтому флаг объявляется как boolean, счётчик — как number.

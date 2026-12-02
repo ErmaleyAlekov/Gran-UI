@@ -14,7 +14,7 @@ namespace gran::a11y
                 std::size_t index = step;
                 if (last)
                     index = count - 1 - step;
-                if (node.children[index]->visible)
+                if (ui::locallyVisible(*node.children[index]))
                     return node.children[index].get();
             }
             return nullptr;
@@ -33,7 +33,7 @@ namespace gran::a11y
             for (long long next = static_cast<long long>(index) + step;
                  next >= 0 && next < static_cast<long long>(parent->children.size()); next += step)
             {
-                if (parent->children[static_cast<std::size_t>(next)]->visible)
+                if (ui::locallyVisible(*parent->children[static_cast<std::size_t>(next)]))
                     return parent->children[static_cast<std::size_t>(next)].get();
             }
             return nullptr;

@@ -180,8 +180,8 @@ MSVC `/MD` между собой несовместимы — берите ар�
 /D_ITERATOR_DEBUG_LEVEL=0` с архивом `msvc-md`) или соберите движок из исходников (CMake, `-DGRAN_MSVC_DYNAMIC_RUNTIME=ON`
 для `/MD`). Целостность — `sha256sum -c SHA256SUMS.txt` рядом с архивами.
 Компоновка — как выше, только пути из архива: `-Igran-ui/include gran-ui/lib/libgran.a gran-ui/lib/libberesta.a`
-(MSVC — `gran.lib beresta_static.lib`). Встроенного браузера (`<WebView>`) в архивах нет: для него движок
-собирается из исходников с WebView2 SDK.
+(MSVC — `gran.lib beresta_static.lib`). В SDK-архивах `<WebView>` показывает дочернюю разметку.
+Для встроенного браузера соберите движок из исходников с WebView2 SDK.
 
 **Почему архивов Linux два.** Статические библиотеки C++ привязаны к компилятору: `std::filesystem` (им пользуется
 «Берёста») в GCC 8 экспериментальный, а в GCC 9 его двоичная раскладка изменилась — программа на GCC 13, собранная
@@ -288,7 +288,7 @@ Mesa lavapipe вне экрана): Astra Linux SE 1.7 (GCC 8.3, glibc 2.28) и 
 
 X11: клавиатура/XIM с UTF-8, мышь, колесо, курсоры, CLIPBOARD, DPI из `Xft.dpi` (переопределение
 `GRAN_UI_SCALE=1.5`), системная и собственная рамка, EWMH resize/maximize/minimize, ожидание событий
-и thread-safe wake через pipe. Нативный Wayland, AT-SPI и браузер (`<WebView>`) на Linux и macOS пока не реализованы.
+и thread-safe wake через pipe. В Linux и macOS `<WebView>` показывает дочернюю разметку. Нативный Wayland, AT-SPI и браузер на этих платформах пока не реализованы.
 Большие clipboard-передачи INCR пока не поддерживаются; отдача ограничена 200 000 байтами.
 CMake: `-DGRAN_BUILD_RENDER_TESTS=ON` добавляет GPU-проверки в CTest.
 Подробнее: [API](api.md), [проверки отрисовки](render_testing.md).

@@ -1,4 +1,5 @@
 #include "gran/input/input_router.hpp"
+#include "gran/ui/picker.hpp"
 
 #include <vector>
 
@@ -21,7 +22,7 @@ namespace gran::input
             ui::Node* hit = hitLayer(layer, point);
             if (hit != nullptr)
                 return hit;
-            if (layer.kind == ui::ElementKind::DIALOG)
+            if (layer.kind == ui::ElementKind::DIALOG && !ui::insideSuppressedWebFallback(layer))
                 return nullptr;
         }
         return hitTest(*state.root, point);
@@ -38,6 +39,8 @@ namespace gran::input
     */
     void openLayer(RouterState& state, ui::Node& popup, const Rect& anchor, bool passive)
     {
+        if (ui::insideSuppressedWebFallback(popup))
+            return;
         OpenLayer entry{&popup, state.focus};
 
         for (std::size_t index = 0; index < state.layers.size(); ++index)
@@ -115,7 +118,7 @@ namespace gran::input
         for (std::size_t index = state.layers.size(); index > 0 && !blocked; --index)
         {
             ui::Node& layer = *state.layers[index - 1].node;
-            if (layer.content.popupPassive)
+            if (layer.content.popupPassive || ui::insideSuppressedWebFallback(layer))
                 continue;
             if (hitLayer(layer, point) != nullptr)
                 break;
@@ -142,6 +145,17 @@ namespace gran::input
 
         if (list != nullptr && list->parent != nullptr && list->parent->kind == ui::ElementKind::COMBO_BOX)
             combo = list->parent;
+        if (item.parent && item.parent->content.picker == ui::PickerKind::CALENDAR)
+        {
+            auto& calendar = *item.parent;
+            if (ui::navigatePicker(calendar, item) || calendar.content.option == item.content.option) return;
+            calendar.content.text = calendar.content.option = item.content.option;
+            ui::refreshCalendar(calendar);
+            if (!calendar.content.onChange.empty()) state.actions->action(calendar.content.onChange, calendar);
+            return;
+        }
+        if (combo && combo->content.picker != ui::PickerKind::NONE && ui::navigatePicker(*combo, item))
+            return;
         closeMenus(state);
         if (list != nullptr && list->kind == ui::ElementKind::POPUP && list->visible)
             closeLayer(state, *list);
@@ -153,8 +167,12 @@ namespace gran::input
             return;
         if (runContextCommand(state, item))
             return;
-        if (combo != nullptr && ui::selectOption(*combo, &item) && !combo->content.onChange.empty())
-            state.actions->action(combo->content.onChange, *combo);
+        const auto version = state.actions->treeVersion();
+        if (combo != nullptr && ui::selectOption(*combo, &item))
+        {
+            if (!combo->content.onChange.empty()) state.actions->action(combo->content.onChange, *combo);
+            if (state.actions->treeVersion() != version) return;
+        }
         if (!item.content.command.empty())
             state.actions->command(item.content.command, item);
         if (!item.content.onClick.empty())

@@ -1,4 +1,5 @@
 #include "gran/a11y/access_tree.hpp"
+#include "gran/core/i18n.hpp"
 #include "gran/input/input_router.hpp"
 #include "gran/ui/data_grid.hpp"
 #include "gran/utils/utf8.hpp"
@@ -51,7 +52,7 @@ namespace gran::a11y
         using K = ui::ElementKind;
         static const struct { K kind; Role role; } ROLES[] = {
             {K::TEXT, Role::TEXT}, {K::IMAGE, Role::IMAGE}, {K::ICON, Role::IMAGE}, {K::BUTTON, Role::BUTTON},
-            {K::INPUT, Role::EDIT}, {K::TEXT_AREA, Role::EDIT}, {K::CHECKBOX, Role::CHECK_BOX}, {K::SWITCH, Role::CHECK_BOX},
+            {K::NUMBER_BOX, Role::SPINNER}, {K::INPUT, Role::EDIT}, {K::TEXT_AREA, Role::EDIT}, {K::CHECKBOX, Role::CHECK_BOX}, {K::SWITCH, Role::CHECK_BOX},
             {K::RADIO_BUTTON, Role::RADIO_BUTTON}, {K::TABS, Role::TAB}, {K::TAB_HEADER, Role::TAB_ITEM},
             {K::PROGRESS_BAR, Role::PROGRESS_BAR}, {K::SLIDER, Role::SLIDER}, {K::SCROLL, Role::SCROLL}, {K::POPUP, Role::MENU},
             {K::MENU_ITEM, Role::MENU_ITEM}, {K::DIALOG, Role::DIALOG}, {K::COMBO_BOX, Role::COMBO_BOX},
@@ -125,6 +126,19 @@ namespace gran::a11y
         info.minimum = content.minimum;
         info.maximum = content.maximum;
         info.current = content.value;
+        if (content.rangeSlider)
+        {
+            if (!info.name.empty())
+                info.name += ", ";
+            const auto boundary = content.upperThumb ? i18n::Message::RANGE_UPPER_BOUND : i18n::Message::RANGE_LOWER_BOUND;
+            info.name += i18n::format(boundary);
+            if (content.upperThumb)
+            {
+                info.minimum = content.value;
+                info.current = content.upperValue;
+            }
+            else info.maximum = content.upperValue;
+        }
         // Шаг как у стрелок ползунка: step или сотая доля диапазона / The step as for the slider arrows: step or a hundredth of the range
         info.smallStep = content.step;
         if (info.smallStep <= 0.0f)

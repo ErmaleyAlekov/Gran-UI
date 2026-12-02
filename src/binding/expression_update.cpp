@@ -13,7 +13,9 @@ namespace gran::binding
         {
             if (attribute == "checked")
                 return data::VariableType::BOOLEAN;
-            if (attribute == "value" && node.kind == ui::ElementKind::SLIDER)
+            if (attribute == "upper" && node.content.rangeSlider)
+                return data::VariableType::NUMBER;
+            if (attribute == "value" && (node.kind == ui::ElementKind::SLIDER || node.kind == ui::ElementKind::NUMBER_BOX))
                 return data::VariableType::NUMBER;
             return data::VariableType::STRING;
         }
@@ -61,7 +63,7 @@ namespace gran::binding
     bool ExpressionBindings::refresh(EvaluationScope& scope, ExpressionBinding& binding)
     {
         const bool stale = binding.stale;
-        bool first = stale || binding.forced;
+        const bool forced = binding.forced;
         std::string value;
 
         binding.stale = false;
@@ -76,9 +78,17 @@ namespace gran::binding
             binding.forced = true;
             return false;
         }
-        if (!binding.node || (!first && value == binding.applied))
+        if (!binding.node)
+            return false;
+        // Для NumberBox сравниваем результат выражения до ограничения границами.
+        // For NumberBox compare the result of the expression before clamping.
+        const bool numberBoxValue = binding.node->kind == ui::ElementKind::NUMBER_BOX && binding.attribute == "value";
+        const std::string& previous = numberBoxValue ? binding.evaluatedNumberBoxValue : binding.applied;
+        if (!stale && (!forced || numberBoxValue) && value == previous)
             return false;
         bool changed = applyTarget(*binding.node, binding.attribute, value);
+        if (numberBoxValue)
+            binding.evaluatedNumberBoxValue = value;
         binding.applied = value;
         if (binding.source != SourceKind::NONE)
             binding.applied = readTarget(*binding.node, binding.attribute);

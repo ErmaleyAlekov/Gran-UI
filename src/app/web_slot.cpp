@@ -47,6 +47,7 @@ namespace gran::app
         if (failed)
             return;
         failed = true;
+        window.changed = true;
         try
         {
             // Код 0 — браузера нет в сборке (заглушка web_view_fallback.cpp) / The code 0 — the build has no browser (the web_view_fallback.cpp stub)

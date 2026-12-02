@@ -48,7 +48,7 @@ namespace gran::render
         style.maxLines = computed.maxLines;
         // Однострочное поле не переносит; многострочное переносит всегда и показывает весь текст (правка без многоточия)
         // A single-line input never wraps; a multi-line one always wraps and shows the whole text (editing without an ellipsis)
-        if (node.kind == ui::ElementKind::INPUT)
+        if (node.kind == ui::ElementKind::INPUT || node.kind == ui::ElementKind::NUMBER_BOX)
             style.wrap = false;
         if (node.kind == ui::ElementKind::TEXT_AREA)
         {

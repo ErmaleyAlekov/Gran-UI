@@ -1,6 +1,8 @@
 #include "gran/binding/internal/expression_binding.hpp"
 #include "gran/core/gran_exception.hpp"
 #include "gran/style/property.hpp"
+#include "gran/markup/form.hpp"
+#include "gran/ui/picker.hpp"
 
 #include "beresta.hpp"
 
@@ -20,6 +22,18 @@ namespace gran::binding
         // visible, enabled, checked; false — значение то же или атрибут не логический / visible, enabled, checked; false — the same value or the attribute is not boolean
         bool applyFlag(ui::Node& node, const std::string& attribute, bool flag)
         {
+            bool* fieldFlag = nullptr;
+            if (attribute == "required") fieldFlag = &node.content.required;
+            if (attribute == "readonly") fieldFlag = &node.content.readOnly;
+            if (attribute == "relevant") fieldFlag = &node.content.relevant;
+            if (fieldFlag)
+            {
+                if (*fieldFlag == flag) return false;
+                *fieldFlag = flag;
+                markup::validateFormField(node);
+                ui::markDirty(node, ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);
+                return true;
+            }
             if (attribute == "visible" && node.visible != flag)
             {
                 node.visible = flag;
@@ -50,20 +64,43 @@ namespace gran::binding
         */
         bool applyValue(ui::Node& node, const std::string& value)
         {
-            if (node.kind == ui::ElementKind::SLIDER || node.kind == ui::ElementKind::PROGRESS_BAR)
+            if (node.content.tagBox || node.content.picker == ui::PickerKind::CALENDAR)
+            {
+                if (node.content.option == value) return false;
+                if (node.content.tagBox) ui::setTags(node, value);
+                else
+                {
+                    node.content.text = node.content.option = value;
+                    node.content.pickerMonth = 0;
+                    ui::refreshCalendar(node);
+                }
+                return true;
+            }
+            if (node.kind == ui::ElementKind::SLIDER || node.kind == ui::ElementKind::PROGRESS_BAR || node.kind == ui::ElementKind::NUMBER_BOX)
             {
                 double number = beresta::xpath::stringToNumber(value);
                 if (std::isnan(number))
                     return false;
-                float clamped = std::min(node.content.maximum, std::max(node.content.minimum, static_cast<float>(number)));
-                if (node.content.value == clamped)
+                if (node.kind == ui::ElementKind::NUMBER_BOX && node.content.minimum > node.content.maximum)
                     return false;
+                const float clamped = static_cast<float>(std::clamp(number,
+                    static_cast<double>(node.content.minimum), static_cast<double>(node.content.rangeSlider ? node.content.upperValue : node.content.maximum)));
+                if (node.content.value == clamped && (node.kind != ui::ElementKind::NUMBER_BOX
+                    || node.content.text == ui::numberBoxText(clamped)))
+                    return false;
+                if (node.kind == ui::ElementKind::NUMBER_BOX)
+                {
+                    if (!std::isfinite(clamped))
+                        return false;
+                    ui::setNumberBoxValue(node, clamped);
+                    return true;
+                }
                 node.content.value = clamped;
                 ui::markDirty(node, ui::DIRTY_PAINT);
                 return true;
             }
             if (node.kind == ui::ElementKind::COMBO_BOX)
-                return ui::selectOption(node, ui::findOption(node, value));
+                return ui::setComboValue(node, value);
             if (node.kind == ui::ElementKind::TABS)
                 return ui::selectTab(node, value);
             if (node.content.option == value)
@@ -102,6 +139,17 @@ namespace gran::binding
             return applyFlag(node, attribute, parseFlag(value));
         if (attribute == "value")
             return applyValue(node, value);
+        if (attribute == "upper" && node.content.rangeSlider)
+        {
+            const double number = beresta::xpath::stringToNumber(value);
+            if (!std::isfinite(number)) return false;
+            const float upper = static_cast<float>(std::clamp(number, static_cast<double>(node.content.value),
+                static_cast<double>(node.content.maximum)));
+            if (node.content.upperValue == upper) return false;
+            node.content.upperValue = upper;
+            ui::markDirty(node, ui::DIRTY_PAINT);
+            return true;
+        }
         if (member == nullptr)
             return applyStyle(node, attribute, value);
         std::string& slot = node.content.*member;
@@ -113,6 +161,7 @@ namespace gran::binding
             node.content.history.reset();
             node.content.caret = value.size();
             node.content.anchor = value.size();
+            if (node.content.form) markup::validateFormField(node);
         }
         ui::markDirty(node, ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);
         if (node.kind == ui::ElementKind::SPAN && node.parent != nullptr)

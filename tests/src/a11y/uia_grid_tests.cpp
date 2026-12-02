@@ -6,6 +6,7 @@
 #include "gran/app/application.hpp"
 #include "gran/platform/win32/internal/uia_element.hpp"
 #include "gran/platform/headless/headless_window.hpp"
+#include "gran/platform/host.hpp"
 #include "gran/ui/data_grid.hpp"
 #include "gran/data/list_model.hpp"
 #include <memory>
@@ -68,6 +69,56 @@ namespace suites
     void registerUiaGridTests(test::TestRunner& runner)
     {
 #ifdef _WIN32
+        runner.add("uia fragment: focused HWND with no focused child", []() {
+            auto window = gran::platform::createWindow(gran::platform::WindowDesc{});
+            TEST_ASSERT(window != nullptr);
+            gran::ui::Node root;
+            gran::a11y::AccessTree tree;
+            tree.root = &root;
+            auto host = std::make_shared<gran::platform::win32::UiaHost>();
+            host->tree = &tree;
+            host->window = static_cast<HWND>(window->nativeHandle());
+            auto* provider = gran::platform::win32::elementFor(host, &root);
+            TEST_ASSERT(provider != nullptr);
+
+            const HWND previous = ::SetFocus(host->window);
+            IRawElementProviderFragment* focused = nullptr;
+            const HRESULT status = provider->GetFocus(&focused);
+            const bool hasProvider = focused != nullptr;
+            if (focused)
+                focused->Release();
+            VARIANT value;
+            const HRESULT property = provider->GetPropertyValue(UIA_HasKeyboardFocusPropertyId, &value);
+            const bool hasWindowFocus = value.vt == VT_BOOL && value.boolVal == VARIANT_TRUE;
+            VariantClear(&value);
+            ::SetFocus(previous);
+            provider->Release();
+            TEST_ASSERT(status == S_OK && hasProvider);
+            TEST_ASSERT(property == S_OK && hasWindowFocus);
+        });
+        runner.add("uia fragment: HWND root inherits its runtime ID", []() {
+            gran::ui::Node root;
+            gran::a11y::AccessTree tree;
+            tree.root = &root;
+            auto host = std::make_shared<gran::platform::win32::UiaHost>();
+            host->tree = &tree;
+            auto* provider = gran::platform::win32::elementFor(host, &root);
+            TEST_ASSERT(provider != nullptr);
+            SAFEARRAY* id = nullptr;
+            const HRESULT status = provider->GetRuntimeId(&id);
+            const bool inherited = id == nullptr;
+            if (id)
+                SafeArrayDestroy(id);
+            host->tree = nullptr;
+            id = nullptr;
+            const HRESULT detachedStatus = provider->GetRuntimeId(&id);
+            const bool detachedInherited = id == nullptr;
+            if (id)
+                SafeArrayDestroy(id);
+            provider->Release();
+            TEST_ASSERT(status == S_OK && inherited);
+            TEST_ASSERT(detachedStatus == S_OK && detachedInherited);
+        });
         runner.add("uia grid: grid and table", []() {
             gran::Application app(headless());
             app.loadString(MARKUP);

@@ -13,6 +13,8 @@ namespace gran
     {
         _state->owner = this;
         _state->options = options;
+        _state->lists.setVariable({data::WEB_VIEW_AVAILABLE, data::VariableType::BOOLEAN,
+            !options.headless && platform::webViewAvailable() ? "true" : "false"});
         app::startLogging(*_state);
         app::startSettings(*_state);
     }

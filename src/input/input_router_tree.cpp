@@ -21,6 +21,8 @@ namespace gran::input
     */
     void InputRouter::focus(ui::Node* node)
     {
+        if (node && (!node->content.relevant || ui::insideSuppressedWebFallback(*node)))
+            return;
         if (_state.selection != node)
             clearSelection(_state);
         changeFocus(_state, node);

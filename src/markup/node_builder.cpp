@@ -2,10 +2,14 @@
 #include "gran/core/gran_exception.hpp"
 #include "gran/core/i18n.hpp"
 #include "gran/style/value_parsers.hpp"
+#include "gran/markup/form.hpp"
+#include "gran/utils/file_system.hpp"
 
 #include "beresta.hpp"
 
 #include <string>
+#include <algorithm>
+#include <limits>
 
 namespace gran::markup::internal
 {
@@ -22,6 +26,8 @@ namespace gran::markup::internal
         {
             for (const beresta::Attribute& attribute : element.getAttributes())
             {
+                if (element.getLocalName() == "Form" && (attribute.name == "schema" || attribute.name == "document"))
+                    continue;
                 if (attribute.name.rfind("on", 0) == 0 && attribute.value.rfind("{", 0) == 0)
                     throwAttributeError(element, attribute.name, i18n::format(i18n::Message::MARKUP_PARAM_OUTSIDE));
                 if (attribute.name == "id")
@@ -42,8 +48,24 @@ namespace gran::markup::internal
         // Предел числа узлов защищает от разметки-бомбы / The node count limit protects against a markup bomb
         void countNode(const beresta::Element& element, BuildContext& context)
         {
-            if (++context.nodeCount <= context.options.maxNodes)
+            const auto tag = element.getLocalName();
+            std::size_t count = 1;
+            if (tag == "DatePicker" || tag == "Calendar") count += 49 + (tag == "DatePicker");
+            if (tag == "TimePicker") count += 61;
+            if (tag == "ColorPicker") count += 13;
+            if (tag == "Field") count += 2;
+            if (tag == "TagBox")
+            {
+                const auto values = element.getAttribute("value").value_or("");
+                count += 1 + !values.empty() + std::count(values.begin(), values.end(), ',');
+            }
+            if (context.nodeCount <= context.options.maxNodes && count <= context.options.maxNodes - context.nodeCount)
+            {
+                context.nodeCount += count;
                 return;
+            }
+            if (context.nodeCount <= context.options.maxNodes && context.options.maxNodes < std::numeric_limits<std::size_t>::max())
+                context.nodeCount = context.options.maxNodes + 1;
             const beresta::SourceLocation& location = element.getSourceLocation();
             throw MarkupException(ErrorCode::LIMIT_EXCEEDED, i18n::format(i18n::Message::MARKUP_TOO_MANY_NODES,
                 {std::to_string(context.options.maxNodes)}), location.line, location.column);
@@ -117,6 +139,17 @@ namespace gran::markup::internal
         if (node->kind == ui::ElementKind::COMBO_BOX)
             wrapOptions(*node);
         finishNode(element, *node);
+        if (element.getLocalName() == "Form")
+        {
+            const auto* schema = findAttribute(element, "schema");
+            const auto* data = findAttribute(element, "document");
+            if (!schema || schema->empty() || !data || data->empty())
+                throwElementError(element, i18n::format(i18n::Message::FORM_FILES));
+            node->content.form = std::make_shared<FormDocument>(
+                fs::joinPath(context.options.baseDirectory, *schema),
+                fs::joinPath(context.options.baseDirectory, *data));
+            initializeFormFields(*node, node->content.form);
+        }
         return node;
     }
 }

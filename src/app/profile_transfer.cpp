@@ -10,7 +10,7 @@ namespace gran::app
         {
             if (node.kind != ui::ElementKind::TABS)
             {
-                ui::selectOption(node, ui::findOption(node, selected));
+                ui::setComboValue(node, selected);
                 return;
             }
             const bool headerFocus = next.pendingFocus && next.pendingFocus->kind == ui::ElementKind::TAB_HEADER

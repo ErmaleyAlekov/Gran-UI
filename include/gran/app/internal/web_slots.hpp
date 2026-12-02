@@ -75,6 +75,7 @@ namespace gran::app
 
     // После кадра: создать, расставить, показать или скрыть браузеры по месту узлов на экране / After a frame: create, place, show or hide the browsers by the node places on screen
     void syncWebViews(AppWindow& win);
+    void applyWebFailures(AppWindow& win);
 
     // ---- web_place.cpp ----
 

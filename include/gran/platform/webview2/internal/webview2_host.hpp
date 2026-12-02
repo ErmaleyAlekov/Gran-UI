@@ -139,6 +139,7 @@ namespace gran::platform::webview2
     ** nullptr — there is no loader. Also — COM in a single-threaded apartment for the UI thread.
     */
     CreateEnvironmentFunction environmentFactory() noexcept;
+    bool runtimeInstalled() noexcept;
 
     // Папка данных браузера: %LOCALAPPDATA%\GranUI\<имя программы>\WebView2 / The browser data folder: %LOCALAPPDATA%\GranUI\<program name>\WebView2
     std::wstring browserDataFolder();

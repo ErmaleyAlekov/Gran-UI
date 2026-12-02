@@ -34,7 +34,7 @@ namespace gran::input
             {
                 auto* current = pending.back();
                 pending.pop_back();
-                if (!current->visible || !current->enabled)
+                if (!ui::locallyVisible(*current) || !current->enabled)
                     continue;
                 if (focusable(*current))
                     result.push_back(current);

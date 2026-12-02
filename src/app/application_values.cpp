@@ -21,8 +21,14 @@ namespace gran
     // Значение не выходит за min и max (как проверила бы схема у value в разметке) / The value does not leave min and max (as the schema would check value in the markup)
     void Application::setValue(ui::Node& node, float value)
     {
-        requireKinds(node, ui::ElementKind::PROGRESS_BAR, ui::ElementKind::SLIDER, "ProgressBar, Slider");
-        value = std::min(node.content.maximum, std::max(node.content.minimum, value));
+        if (node.kind == ui::ElementKind::NUMBER_BOX)
+        {
+            ui::setNumberBoxValue(node, value);
+            return;
+        }
+        requireKinds(node, ui::ElementKind::PROGRESS_BAR, ui::ElementKind::SLIDER, "ProgressBar, Slider, NumberBox");
+        const auto maximum = node.content.rangeSlider ? node.content.upperValue : node.content.maximum;
+        value = std::min(maximum, std::max(node.content.minimum, value));
         if (node.content.value == value)
             return;
         node.content.value = value;

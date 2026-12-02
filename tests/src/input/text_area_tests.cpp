@@ -3,6 +3,7 @@
 #include "gran/input/input_router.hpp"
 #include "gran/markup/markup_loader.hpp"
 #include "gran/ui/node.hpp"
+#include "gran/ui/node_state.hpp"
 #include "gran/platform/headless/headless_window.hpp"
 #include "support/layout_helpers.hpp"
 #include <cmath>
@@ -11,6 +12,20 @@
 
 namespace
 {
+    void testTextAreaScrollState()
+    {
+        gran::ui::Node before;
+        before.kind = gran::ui::ElementKind::TEXT_AREA;
+        before.content.text = "A\nB\nC\nD";
+        before.layout.scrollOffset.y = 24.0f;
+        auto saved = gran::ui::captureState(before, nullptr);
+
+        gran::ui::Node rebuilt;
+        rebuilt.kind = gran::ui::ElementKind::TEXT_AREA;
+        gran::ui::restoreState(rebuilt, saved, false);
+        TEST_ASSERT(rebuilt.content.text == before.content.text && rebuilt.layout.scrollOffset.y == 24.0f);
+    }
+
     class ActionSinkStub : public gran::input::ActionSink
     {
     public:
@@ -163,6 +178,7 @@ namespace suites
 {
     void registerTextAreaTests(test::TestRunner& runner)
     {
+        runner.add("textarea: restore text and vertical scroll", testTextAreaScrollState);
         runner.add("textarea: kind and content", testTextAreaKindAndContent);
         runner.add("textarea: layout", testTextAreaLayout);
         runner.add("textarea: max height", testTextAreaMaxHeight);

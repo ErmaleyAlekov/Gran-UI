@@ -1,4 +1,5 @@
 #include "gran/input/internal/text_cursor.hpp"
+#include "gran/markup/form.hpp"
 
 #include <algorithm>
 
@@ -39,10 +40,14 @@ namespace gran::input::internal
     // Ширина текста влияет на компоновку (auto-размер), поэтому DIRTY_LAYOUT / The text width affects layout (an auto size), hence DIRTY_LAYOUT
     void textChanged(RouterState& state, ui::Node& input)
     {
+        if (input.content.editableCombo)
+            ui::syncComboText(input);
+        if (input.content.form)
+            markup::validateFormField(input);
         ui::markDirty(input, ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);
         // История поля изменилась: команды отмены пересчитывают включённость / The field history changed: the undo commands recompute their enabled state
         state.actions->editingChanged();
-        if (!input.content.onChange.empty())
+        if (input.kind != ui::ElementKind::NUMBER_BOX && !input.content.onChange.empty())
             state.actions->action(input.content.onChange, input);
     }
 }

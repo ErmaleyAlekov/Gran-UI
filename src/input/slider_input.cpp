@@ -12,7 +12,7 @@ namespace gran::input
     ** The new value: rounding to the step from the minimum, clamping by the range; on a change —
     ** a repaint and onChange.
     */
-    static bool assignSliderValue(RouterState& state, ui::Node& slider, double value)
+    static bool assignSliderValue(RouterState& state, ui::Node& slider, double value, bool drag = false)
     {
         ui::NodeContent& content = slider.content;
 
@@ -26,11 +26,16 @@ namespace gran::input
                 remainder += step;
             value -= remainder;
         }
-        const auto clamped = static_cast<float>(std::min(static_cast<double>(content.maximum),
-            std::max(static_cast<double>(content.minimum), value)));
-        if (clamped == content.value)
+        const bool upper = content.rangeSlider && content.upperThumb;
+        const double minimum = upper ? content.value : content.minimum;
+        const double maximum = content.rangeSlider && !upper ? content.upperValue : content.maximum;
+        const auto clamped = static_cast<float>(std::clamp(value, minimum, maximum));
+        float& current = upper ? content.upperValue : content.value;
+        if (clamped == current)
             return false;
-        content.value = clamped;
+        if (drag)
+            state.pendingRangeThumb = false;
+        current = clamped;
         ui::markDirty(slider, ui::DIRTY_PAINT);
         if (!content.onChange.empty())
             state.actions->action(content.onChange, slider);
@@ -44,7 +49,7 @@ namespace gran::input
 
     // Та же геометрия, что у отрисовки: центр бегунка ходит от d/2 до ширины − d/2
     // The same geometry as the rendering: the thumb center moves from d/2 to width − d/2
-    void dragSlider(RouterState& state, ui::Node& slider, float x)
+    void dragSlider(RouterState& state, ui::Node& slider, float x, bool begin)
     {
         const style::ComputedStyle& style = slider.computed;
         const Rect& frame = slider.layout.frame;
@@ -54,8 +59,13 @@ namespace gran::input
         float travel = std::max(1.0f, width - thumb);
         float t = std::min(1.0f, std::max(0.0f, (x - left - thumb * 0.5f) / travel));
 
-        setSliderValue(state, slider, static_cast<float>((1.0 - t) * slider.content.minimum
-            + static_cast<double>(t) * slider.content.maximum));
+        const auto value = (1.0 - t) * slider.content.minimum + static_cast<double>(t) * slider.content.maximum;
+        auto& content = slider.content;
+        if (begin)
+            state.pendingRangeThumb = content.rangeSlider && content.value == content.upperValue;
+        if (content.rangeSlider && (begin || state.pendingRangeThumb))
+            content.upperThumb = value >= (static_cast<double>(content.value) + content.upperValue) * 0.5;
+        assignSliderValue(state, slider, value, true);
     }
 
     // Стрелки: шаг или сотая доля диапазона / The arrows: the step or a hundredth of the range
@@ -65,7 +75,8 @@ namespace gran::input
 
         if (step <= 0.0f)
             step = (static_cast<double>(slider.content.maximum) - slider.content.minimum) / 100.0;
-        const double next = slider.content.value + step * direction;
+        const double current = slider.content.rangeSlider && slider.content.upperThumb ? slider.content.upperValue : slider.content.value;
+        const double next = current + step * direction;
         return assignSliderValue(state, slider, next);
     }
 }

@@ -1,4 +1,5 @@
 #include "gran/markup/internal/build_context.hpp"
+#include "gran/ui/picker.hpp"
 
 #include "beresta.hpp"
 
@@ -22,8 +23,37 @@ namespace gran::markup::internal
     // Узлы, которые движок достраивает сам, получают свои части здесь, когда дети уже построены / The nodes the engine finishes itself get their parts here, when the children are already built
     void finishNode(const beresta::Element& element, ui::Node& node)
     {
+        const auto tag = element.getLocalName();
+        if (tag == "TagBox")
+        {
+            node.content.tagBox = true;
+            style::setDeclaration(node.declared.base, style::PropertyId::ORIENTATION, static_cast<int>(style::Orientation::HORIZONTAL));
+            style::setDeclaration(node.declared.base, style::PropertyId::WRAP, true);
+            style::setDeclaration(node.declared.base, style::PropertyId::SPACING, 6.0f);
+            ui::setTags(node, node.content.text);
+        }
+        if (tag == "DatePicker") node.content.picker = ui::PickerKind::DATE;
+        if (tag == "Calendar") node.content.picker = ui::PickerKind::CALENDAR;
+        if (tag == "TimePicker") node.content.picker = ui::PickerKind::TIME;
+        if (tag == "ColorPicker") node.content.picker = ui::PickerKind::COLOR;
+        if (node.content.picker != ui::PickerKind::NONE) ui::buildPicker(node);
+        if (element.getLocalName() == "PasswordBox")
+            node.content.password = true;
+        node.content.searchField = element.getLocalName() == "SearchBox";
+        if (element.getLocalName() == "RangeSlider")
+        {
+            node.content.rangeSlider = true;
+            if (element.getAttribute("upper").value_or("").find('{') == 0) node.content.upperValue = node.content.maximum;
+            if (!element.hasAttribute("value")) node.content.value = node.content.minimum;
+        }
         if (node.kind == ui::ElementKind::MENU_ITEM && inMenu(element))
             ui::takeMnemonic(node);
+        if (node.kind == ui::ElementKind::NUMBER_BOX)
+        {
+            if (node.content.step == 0.0f)
+                node.content.step = 1.0f;
+            ui::setNumberBoxValue(node, node.content.value);
+        }
         if (node.kind == ui::ElementKind::TABS)
             ui::syncTabs(node);
         if (node.kind == ui::ElementKind::TOOL_BAR)

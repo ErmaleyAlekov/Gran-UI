@@ -28,7 +28,7 @@
   <Stack id="page" orientation="horizontal" padding="20" spacing="16">
     <Stack id="main" spacing="10" grow="1">
       <Text fontSize="20" fontWeight="700">Задачи</Text>
-      <Input id="search" placeholder="Поиск по названию" value="{$query}"/>
+      <SearchBox id="search" placeholder="Поиск по названию" value="{$query}"/>
       <Text style="muted">Найдено {count(tasks/Item[contains(@title, $query)])} из {count(tasks/Item)}, готово {count(tasks/Item[@done = 'true'])}</Text>
       <Stack items="tasks" spacing="4">
         <ItemTemplate>
@@ -46,6 +46,7 @@
       <Button onClick="gran:toggleVariable:details">Подробности</Button>
       <Stack spacing="6" visible="{$details}">
         <Text style="muted">Ширина панели: {$side.width} px</Text>
+        <NumberBox id="panelWidth" accessibleName="Ширина панели" min="160" max="300" value="{$panel}"/>
         <Slider min="160" max="300" value="{$panel}"/>
         <Box height="6" borderRadius="3" background="#3538cd" width="{$side.width * count(tasks/Item[@done = 'true']) div count(tasks/Item) - 24}"/>
         <Text style="muted">{round(100 * count(tasks/Item[@done = 'true']) div count(tasks/Item))}% готово</Text>

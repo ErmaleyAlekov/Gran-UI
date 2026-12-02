@@ -86,6 +86,7 @@ namespace gran::layout::internal
             case ui::ElementKind::SPLITTER_HANDLE:
             case ui::ElementKind::DOCK_HANDLE:
                 return toolLeafSize(node);
+            case ui::ElementKind::NUMBER_BOX:
             case ui::ElementKind::INPUT:
                 return inputSize(node);
             case ui::ElementKind::CHECKBOX:

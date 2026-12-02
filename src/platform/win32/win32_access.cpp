@@ -40,9 +40,10 @@ namespace gran::platform::win32
     // The focus event — only if someone listens (without clients the UI Automation call is wasted)
     void Win32Window::accessFocusChanged()
     {
-        if (!access || access->tree == nullptr || access->tree->focus == nullptr || !UiaClientsAreListening())
+        if (!access || access->tree == nullptr || ::GetFocus() != window || !UiaClientsAreListening())
             return;
-        UiaElement* element = elementFor(access, access->tree->focus);
+        const auto* focus = access->tree->focus;
+        UiaElement* element = elementFor(access, focus ? focus : access->tree->root);
         if (element == nullptr)
             return;
         // Ошибка рассылки не мешает работе окна: клиент спросит фокус сам через GetFocus

@@ -4,6 +4,11 @@
 
 namespace gran::platform
 {
+    bool webViewAvailable() noexcept
+    {
+        return false;
+    }
+
     /*
     ** Сборка без браузера (другая ОС или Windows без SDK WebView2): элемент <WebView> остаётся
     ** обычным блоком со своим фоном, приложение работает дальше. Код 0 говорит получателю, что

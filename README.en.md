@@ -58,7 +58,7 @@ ctest --test-dir build --output-on-failure
 
 Building requires Vulkan SDK headers (or the system Vulkan development package) and system X11 headers.
 Gallery, snapshots and the C ABI support Linux. The chat example currently uses WinSock and remains
-Windows-only. On Linux `<WebView>` is a plain block without a browser; AT-SPI is not yet implemented.
+Windows-only. On Linux, `<WebView>` displays its fallback child elements. AT-SPI is not yet implemented.
 See [Linux build and validation](docs/building.en.md#linux).
 
 ---
@@ -85,6 +85,7 @@ See [Linux build and validation](docs/building.en.md#linux).
   Windows also uses a static C++ runtime; Linux uses the system runtime and system Vulkan/X11.
   The Windows chat example weighs about **3 MB** after `strip`.
 - **A browser only on demand.** An embedded web page (`<WebView>`) is an optional part: it is enabled at build time, the system browser is created when the element is first shown, and programs without a `WebView` never load it.
+  If the browser is unavailable, the element displays its children. `$webViewAvailable` reports runtime availability at startup.
 - **The engine's own memory with an open window is about 5 MB**; the rest is taken by the graphics card driver.
 - **Fast startup:** the first frame of the 47-element showcase takes tens of milliseconds (parsing with the schema 4–8 ms, styles and layout 5–16 ms, scene about 9 ms).
 - **0% CPU when idle:** a frame is drawn only when something changes or there is an animation.
@@ -128,6 +129,10 @@ See [Linux build and validation](docs/building.en.md#linux).
 - **Elements:** `Window`, `Stack`, `Grid`, `Canvas`, `Box`, `Scroll`, `Text` with `Span`, `Image`, `Button`,
   `Input` (including password), `TextArea`, `CheckBox`, `Switch`, `RadioButton`, `Slider`, `ProgressBar`, `ComboBox`, `Tabs`, `Popup`,
   `MenuItem`, `Dialog`, and `WebView` (optional).
+- **Input controls and forms.** `NumberBox` supports numeric input and stepping. An editable `ComboBox` suggests completions.
+  The engine includes search, password and masked inputs, calendars, date, time and color pickers, two-thumb ranges, and tags.
+  `Form` binds fields to XML and checks edits against its XSD. Run `bin/gran_gallery samples/forms.xml`.
+  [Example markup](samples/forms.xml)
 - **Lists from data:** `items="model"` + `<ItemTemplate>` with `{field}` placeholders; the data comes from `<Data>`
   or from a model filled in code, and a model edit changes only the affected records. Markup fragments at run time
   (`appendMarkup`) are checked by the same schema.
@@ -180,6 +185,7 @@ See [Linux build and validation](docs/building.en.md#linux).
   and tooltips (`tooltip`); menus open from the keyboard too.
 - A hybrid with the web: `<WebView>` shows a system browser page (Windows — WebView2) inside the engine window;
   the browser is created lazily, the page lives in a separate process, the bridge to the program is string messages.
+  Run `bin/gran_gallery samples/web_view.xml` to try the browser and fallback markup.
 - Accessibility: Microsoft UI Automation provider — screen readers see buttons, fields, checkboxes, sliders, and texts
   and control them by themselves (press, toggle, select, type text, set a number); names — `accessibleName` and `labeledBy`.
 - Several windows (`openWindow`), `onClose` with confirmation, the system open, save and folder dialogs,

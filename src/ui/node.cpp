@@ -29,7 +29,7 @@ namespace gran::ui
             "Button", "Input", "CheckBox", "Slider", "TextArea", "Span", "Popup", "MenuItem", "WebView",
             "Dialog", "ComboBox", "RadioButton", "Switch", "ProgressBar", "Tabs", "Tab", "Icon", "MenuBar",
             "ToolBar", "ToolGroup", "Separator", "StatusBar", "StatusSection", "Splitter",
-            "DockHost", "DockPanel", "DataGrid", "TreeView", "TabBar", "TabHeader", "ToolBarMore", "SizeGrip", "SplitterHandle", "DockStrip",
+            "DockHost", "DockPanel", "DataGrid", "TreeView", "NumberBox", "TabBar", "TabHeader", "ToolBarMore", "SizeGrip", "SplitterHandle", "DockStrip",
             "DockTitle", "DockHandle", "GridHeader", "GridHeaderCell", "GridRow", "GridCell",
             "TreeRow", "TreeExpander"};
 

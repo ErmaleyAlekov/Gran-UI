@@ -55,6 +55,8 @@ namespace gran::render::internal
             if (kind == ui::ElementKind::CHECKBOX || kind == ui::ElementKind::SLIDER || kind == ui::ElementKind::RADIO_BUTTON
                 || kind == ui::ElementKind::SWITCH || kind == ui::ElementKind::PROGRESS_BAR)
                 paintControl(node, inner, context);
+            else if (kind == ui::ElementKind::NUMBER_BOX)
+                paintNumberBox(node, inner, context);
             else if (kind == ui::ElementKind::IMAGE)
                 paintImage(node, inner, context);
             else if (kind == ui::ElementKind::ICON)
@@ -78,7 +80,7 @@ namespace gran::render::internal
     {
         // Участки (Span) рисует их Text: у участка нет своего блока; слои рисуются после всего дерева
         // The runs (Span) are painted by their Text: a run has no box of its own; the layers are painted after the whole tree
-        if (!node.visible || node.computed.opacity <= 0.0f || node.kind == ui::ElementKind::SPAN)
+        if (!ui::locallyVisible(node) || node.computed.opacity <= 0.0f || node.kind == ui::ElementKind::SPAN)
             return;
         if (ui::isLayer(node) && &node != context.layer)
             return;

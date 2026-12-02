@@ -47,7 +47,8 @@ namespace gran::input
             text = textTarget(hit, control);
         // Нажатие в меню выделение не снимает: команда «Копировать» берёт именно его
         // A press in a menu does not drop the selection: the "Copy" command takes exactly it
-        if (text != nullptr)
+        const int step = control ? numberBoxArrow(*control, event.position) : 0;
+        if (text != nullptr && step == 0)
             beginTextSelection(state, *text, event);
         else if (ui::popupOf(hit) == nullptr && !keep)
             clearSelection(state);
@@ -57,7 +58,12 @@ namespace gran::input
         if (control != nullptr && hit != nullptr && !control->content.selection.empty())
             state.actions->listPress(*control, *hit, event.modifiers);
         armDrag(state, draggable, event.position);
-        if (control != nullptr)
+        if (step != 0)
+        {
+            state.selection = control;
+            commitNumberBox(state, *control, step);
+        }
+        else if (control != nullptr)
             pressDragControl(state, *control, event);
     }
 
@@ -80,6 +86,9 @@ namespace gran::input
         state.selecting = nullptr;
         state.nodeDrag.source = nullptr;
         if (!allowed)
+            return;
+        if (pressed && pressed->content.editableCombo && ui::pointerToNode(*pressed, event.position).x
+            < pressed->layout.frame.x + pressed->layout.frame.width - pressed->computed.padding.right - pressed->computed.borderWidth.right)
             return;
         if (pressed != nullptr && pressed == controlOf(hit) && pressed->kind != ui::ElementKind::SLIDER)
             activate(state, *pressed);

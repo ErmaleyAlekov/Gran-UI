@@ -7,7 +7,7 @@ namespace gran::platform::win32
     namespace
     {
         // Значения узла, о смене которых сообщают дикторам / The node values whose change is reported to screen readers
-        AccessSnapshot snapshotOf(const ui::Node& node)
+        AccessSnapshot snapshotOf(const ui::Node& node, bool nativeRoot)
         {
             a11y::AccessibleInfo info = a11y::describe(node);
             AccessSnapshot snapshot;
@@ -17,6 +17,8 @@ namespace gran::platform::win32
             snapshot.expand = info.expand;
             snapshot.current = info.current;
             snapshot.value = std::move(info.value);
+            if (node.content.rangeSlider && !nativeRoot)
+                snapshot.rangeName = std::move(info.name);
             return snapshot;
         }
 
@@ -76,17 +78,22 @@ namespace gran::platform::win32
                 raiseChecked(element, patterns, now.checked);
             if ((patterns & a11y::PATTERN_EXPAND) != 0)
                 raiseExpandChange(element, old.expand, now.expand);
-            if (old.value != now.value && (patterns & a11y::PATTERN_TEXT) != 0)
+            const struct { PROPERTYID id; const std::string& previous; const std::string& current; bool enabled; } text[] = {
+                {UIA_ValueValuePropertyId, old.value, now.value, (patterns & a11y::PATTERN_TEXT) != 0},
+                {UIA_NamePropertyId, old.rangeName, now.rangeName, now.node->content.rangeSlider}};
+            for (const auto& property : text)
             {
-                const std::wstring beforeValue = toWide(old.value);
-                const std::wstring afterValue = toWide(now.value);
+                if (!property.enabled || property.previous == property.current)
+                    continue;
+                const std::wstring beforeValue = toWide(property.previous);
+                const std::wstring afterValue = toWide(property.current);
                 VariantInit(&before);
                 VariantInit(&after);
                 before.vt = VT_BSTR;
                 before.bstrVal = SysAllocString(beforeValue.c_str());
                 after.vt = VT_BSTR;
                 after.bstrVal = SysAllocString(afterValue.c_str());
-                raiseProperty(element, UIA_ValueValuePropertyId, before, after);
+                raiseProperty(element, property.id, before, after);
             }
             if (old.current != now.current && (patterns & a11y::PATTERN_RANGE) != 0)
             {
@@ -123,7 +130,7 @@ namespace gran::platform::win32
                 host->watched = AccessSnapshot{};
                 return;
             }
-            AccessSnapshot now = snapshotOf(*focus);
+            AccessSnapshot now = snapshotOf(*focus, focus == host->tree->root);
             UiaElement* element = nullptr;
             if (host->watched.node == focus)
                 element = elementFor(host, focus);

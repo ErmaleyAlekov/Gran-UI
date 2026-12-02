@@ -14,7 +14,7 @@ namespace gran::platform::win32
                 UIA_ProgressBarControlTypeId, UIA_MenuBarControlTypeId, UIA_ToolBarControlTypeId, UIA_SeparatorControlTypeId,
                 UIA_StatusBarControlTypeId, UIA_ThumbControlTypeId, UIA_PaneControlTypeId, UIA_DataGridControlTypeId,
                 UIA_HeaderControlTypeId, UIA_HeaderItemControlTypeId, UIA_DataItemControlTypeId, UIA_DataItemControlTypeId,
-                UIA_TreeControlTypeId, UIA_TreeItemControlTypeId};
+                UIA_TreeControlTypeId, UIA_TreeItemControlTypeId, UIA_SpinnerControlTypeId};
 
             return TYPES[static_cast<std::size_t>(role)];
         }
@@ -56,7 +56,8 @@ namespace gran::platform::win32
         a11y::AccessibleInfo info = a11y::describe(node);
         bool root = &node == host.tree->root;
 
-        if (root && (property == UIA_NamePropertyId || property == UIA_ControlTypePropertyId))
+        if (root && (property == UIA_NamePropertyId || property == UIA_ControlTypePropertyId
+            || property == UIA_IsKeyboardFocusablePropertyId))
             return false;
         info.decorative = info.decorative && !root;
         switch (property)
@@ -69,7 +70,9 @@ namespace gran::platform::win32
             case UIA_ControlTypePropertyId: value->vt = VT_I4; value->lVal = controlType(info.role); return true;
             case UIA_IsEnabledPropertyId: return setBool(value, info.enabled);
             case UIA_IsKeyboardFocusablePropertyId: return setBool(value, info.focusable && info.enabled);
-            case UIA_HasKeyboardFocusPropertyId: return setBool(value, host.tree->focus == &node);
+            case UIA_HasKeyboardFocusPropertyId:
+                return setBool(value, host.window != nullptr && ::GetFocus() == host.window
+                    && (host.tree->focus == &node || (root && !host.tree->focus)));
             case UIA_IsControlElementPropertyId: return setBool(value, !info.decorative);
             case UIA_IsContentElementPropertyId: return setBool(value, !info.decorative);
             case UIA_IsPasswordPropertyId: return setBool(value, node.content.password);

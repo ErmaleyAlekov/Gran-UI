@@ -6,14 +6,15 @@ namespace gran::ui
     // Both kinds are edited by the same input code; they differ in line breaks and the Enter key
     bool isTextField(const Node& node) noexcept
     {
-        return node.kind == ElementKind::INPUT || node.kind == ElementKind::TEXT_AREA;
+        return node.kind == ElementKind::INPUT || node.kind == ElementKind::NUMBER_BOX
+            || node.kind == ElementKind::TEXT_AREA || (node.kind == ElementKind::COMBO_BOX && node.content.editableCombo);
     }
 
     // Слой вынут из потока, как position: fixed в CSS: его место задаёт якорь или окно, а не родитель
     // A layer is taken out of the flow, as position: fixed in CSS: its place is set by the anchor or the window, not by the parent
     bool inFlow(const Node& node) noexcept
     {
-        return node.visible && !isLayer(node);
+        return locallyVisible(node) && !isLayer(node);
     }
 
     // Подъём к корню до первого слоя / Climbing to the root up to the first layer

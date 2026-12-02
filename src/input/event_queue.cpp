@@ -35,6 +35,13 @@ namespace gran::input
             ui::UiEvent event = std::move(state.pending.front());
 
             state.pending.erase(state.pending.begin());
+            if (event.type == ui::EventType::BLUR && event.target->kind == ui::ElementKind::NUMBER_BOX)
+            {
+                const auto version = state.actions->treeVersion();
+                commitNumberBox(state, *event.target, 0);
+                if (version != state.actions->treeVersion())
+                    continue;
+            }
             dispatchEvent(event, *state.actions);
             state.delivered += event.handled;
         }

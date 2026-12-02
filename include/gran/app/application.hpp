@@ -565,8 +565,8 @@ namespace gran
         // ---- application_values.cpp: значения элементов из кода (onChange не вызывается) ----
         // ---- application_values.cpp: control values from code (onChange is not called) ----
 
-        // Число ProgressBar или Slider, ограниченное min и max; другой вид — GranException
-        // The number of a ProgressBar or a Slider clamped by min and max; another kind — GranException
+        // Число ProgressBar, Slider или NumberBox, ограниченное min и max; другой вид — GranException
+        // The number of a ProgressBar, Slider or NumberBox clamped by min and max; another kind — GranException
         void setValue(ui::Node& node, float value);
 
         /*

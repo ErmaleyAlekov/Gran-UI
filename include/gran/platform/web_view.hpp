@@ -78,6 +78,9 @@ namespace gran::platform
         virtual void postMessage(const std::string& message) = 0;
     };
 
+    // Доступность среды без создания окна / Runtime availability before window creation
+    bool webViewAvailable() noexcept;
+
     // ---- web_view_fallback.cpp / webview2/webview2_host_layout.cpp ----
 
     // Браузер в окне; nullptr — недоступен на этой ОС или в этой сборке (без SDK WebView2)

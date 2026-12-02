@@ -84,6 +84,9 @@ namespace gran::render::internal
         Insets insets{style.padding.top + style.borderWidth.top, style.padding.right + style.borderWidth.right,
             style.padding.bottom + style.borderWidth.bottom, style.padding.left + style.borderWidth.left};
 
-        return rectDeflate(node.layout.frame, insets);
+        Rect box = rectDeflate(node.layout.frame, insets);
+        if (node.kind == ui::ElementKind::NUMBER_BOX)
+            box.width = std::clamp(ui::numberBoxStrip(node).x - box.x, 0.0f, box.width);
+        return box;
     }
 }

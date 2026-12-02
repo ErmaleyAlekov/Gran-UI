@@ -42,7 +42,7 @@ namespace gran::input
         if (control.kind != ui::ElementKind::SLIDER)
             return;
         state.drag = &control;
-        dragSlider(state, control, ui::pointerToNode(control, event.position).x);
+        dragSlider(state, control, ui::pointerToNode(control, event.position).x, true);
     }
 
     // Конец перетаскивания или шаг клавишей: onChange разделителя (значение — handle.content.value) / The drag end or a key step: the splitter onChange (the value is handle.content.value)

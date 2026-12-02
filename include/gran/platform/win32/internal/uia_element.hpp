@@ -40,6 +40,7 @@ namespace gran::platform::win32
         a11y::ExpandState expand = a11y::ExpandState::NONE;
         float current = 0.0f;
         std::string value;
+        std::string rangeName;
     };
 
     /*
@@ -257,6 +258,7 @@ namespace gran::platform::win32
         mutable const ui::Node* _node;
         // Номер узла при создании элемента: узел по тому же адресу с другим номером — уже не этот / The node serial at the element creation: a node at the same address with another serial is no longer this one
         mutable std::uint64_t _serial;
+        const bool _windowRoot;
         ItemKey _key;
         std::atomic<ULONG> _references{1};
     };

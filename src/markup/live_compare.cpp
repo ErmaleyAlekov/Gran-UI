@@ -10,14 +10,7 @@ namespace gran::markup::internal
         // The element own text (the direct TEXT and CDATA children); whitespace only — empty: it is indentation, not content
         std::string ownText(const beresta::Element& element)
         {
-            std::string text;
-
-            for (const beresta::Node* child = element.getFirstChild(); child != nullptr; child = child->getNextSibling())
-            {
-                beresta::NodeType type = child->getType();
-                if (type == beresta::NodeType::TEXT || type == beresta::NodeType::CDATA_SECTION)
-                    text += static_cast<const beresta::CharacterNode*>(child)->getValue();
-            }
+            std::string text = directText(element);
             if (text.find_first_not_of(" \t\r\n") == std::string::npos)
                 return std::string();
             return text;

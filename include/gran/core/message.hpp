@@ -153,6 +153,8 @@ namespace gran::i18n
         SETTINGS_DAMAGED,
         GPU_ADAPTER_NOT_FOUND,
         TOOLBAR_MORE,
+        RANGE_LOWER_BOUND,
+        RANGE_UPPER_BOUND,
         GPU_BAD_FRAME,
         APP_DRIVER_NOT_HEADLESS,
         APP_DRIVER_NO_WINDOW,
@@ -210,6 +212,10 @@ namespace gran::i18n
         LAYOUT_HEIGHT,
         COMMAND_SEQUENCE_CYCLE,
         COMMAND_SEQUENCE_LIMIT,
+        FORM_PATH,
+        FORM_REQUIRED,
+        FORM_INVALID,
+        FORM_FILES,
         COUNT
     };
 }

@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -20,12 +21,15 @@ namespace beresta
     class Document;
 }
 
+namespace gran::markup { class FormDocument; }
+
 namespace gran::ui
 {
     struct GridState;
+    enum class PickerKind { NONE, DATE, CALENDAR, TIME, COLOR };
 
     /*
-    ** Вид элемента разметки. Виды до TREE_VIEW включительно пишутся в разметке; TAB_BAR и TAB_HEADER
+    ** Вид элемента разметки. Виды до NUMBER_BOX включительно пишутся в разметке; TAB_BAR и TAB_HEADER
     ** строит движок (полоса заголовков <Tabs>), TOOL_MORE — кнопку «ещё» панели инструментов, SIZE_GRIP — ручку
     ** размера окна в строке состояния, SPLITTER_HANDLE — ручку разделителя, DOCK_STRIP, DOCK_TITLE и DOCK_HANDLE —
     ** полосы заголовков, заголовки и ручки краёв DockHost; у них только стили темы по их именам.
@@ -35,7 +39,7 @@ namespace gran::ui
     ** шаблон строки TREE_ROW и кнопку раскрытия TREE_EXPANDER строит движок (ui/tree_view.hpp); кнопка раскрытия
     ** стоит и в ячейках столбца-дерева таблицы.
     **
-    ** The markup element kind. The kinds up to TREE_VIEW inclusive are written in the markup; TAB_BAR and TAB_HEADER
+    ** The markup element kind. The kinds up to NUMBER_BOX inclusive are written in the markup; TAB_BAR and TAB_HEADER
     ** are built by the engine (the <Tabs> header strip), TOOL_MORE — the toolbar "more" button, SIZE_GRIP — the window size
     ** grip in the status bar, SPLITTER_HANDLE — the splitter handle, DOCK_STRIP, DOCK_TITLE and DOCK_HANDLE — the title
     ** strips, the titles and the edge handles of a DockHost; they have only the theme styles named after them.
@@ -48,13 +52,13 @@ namespace gran::ui
     {
         STACK, BOX, GRID, CANVAS, SCROLL, TEXT, IMAGE, BUTTON, INPUT, CHECKBOX, SLIDER, TEXT_AREA, SPAN, POPUP, MENU_ITEM, WEB_VIEW,
         DIALOG, COMBO_BOX, RADIO_BUTTON, SWITCH, PROGRESS_BAR, TABS, TAB, ICON, MENU_BAR,
-        TOOL_BAR, TOOL_GROUP, SEPARATOR, STATUS_BAR, STATUS_SECTION, SPLITTER, DOCK_HOST, DOCK_PANEL, DATA_GRID, TREE_VIEW,
+        TOOL_BAR, TOOL_GROUP, SEPARATOR, STATUS_BAR, STATUS_SECTION, SPLITTER, DOCK_HOST, DOCK_PANEL, DATA_GRID, TREE_VIEW, NUMBER_BOX,
         TAB_BAR, TAB_HEADER, TOOL_MORE, SIZE_GRIP, SPLITTER_HANDLE, DOCK_STRIP, DOCK_TITLE, DOCK_HANDLE, GRID_HEADER,
         GRID_HEADER_CELL, GRID_ROW, GRID_CELL, TREE_ROW, TREE_EXPANDER
     };
 
     // Последний вид, который пишется в разметке / The last kind written in the markup
-    constexpr ElementKind LAST_MARKUP_KIND = ElementKind::TREE_VIEW;
+    constexpr ElementKind LAST_MARKUP_KIND = ElementKind::NUMBER_BOX;
 
     // Последний вид вообще: по нему считается число видов (таблицы стилей и имён) / The last kind at all: the kind count is computed from it (the style and name tables)
     constexpr ElementKind LAST_ELEMENT_KIND = ElementKind::TREE_EXPANDER;
@@ -229,6 +233,16 @@ namespace gran::ui
         float minimum = 0.0f;
         float maximum = 100.0f;
         float value = 0.0f;
+        float upperValue = 0.0f;
+        bool rangeSlider = false;
+        bool upperThumb = false;
+        bool searchField = false;
+        std::optional<std::string> originalNumberText;
+        bool tagBox = false;
+        PickerKind picker = PickerKind::NONE;
+        int pickerYear = 0;
+        int pickerMonth = 0;
+        int pickerHour = -1;
         float step = 0.0f;
         std::size_t maxLength = 0;
         std::size_t caret = 0;
@@ -243,6 +257,13 @@ namespace gran::ui
         bool branch = false;
         bool password = false;
         bool readOnly = false;
+        bool editableCombo = false;
+        std::string inputMask;
+        std::string fieldPath;
+        std::shared_ptr<markup::FormDocument> form;
+        bool required = false;
+        bool relevant = true;
+        bool fieldMessage = false;
         // Input, TextArea: undo="false" — правки не записываются в историю (Ctrl+Z ничего не отменяет)
         // Input, TextArea: undo="false" — the edits are not recorded in the history (Ctrl+Z undoes nothing)
         bool undoable = true;
@@ -372,6 +393,8 @@ namespace gran::ui
         style::ComputedStyle computed;
         LayoutBox layout;
         bool visible = true;
+        // Нативный браузер занимает место запасных детей / The native browser occupies the fallback children’s space
+        bool suppressWebFallback = false;
         // Отрицательное значение наследует минимум области нажатия от родителя.
         // A negative value inherits the minimum hit extent from the parent.
         float minimumHitSize = -1;
@@ -446,6 +469,13 @@ namespace gran::ui
 
     // Поле правки текста: однострочное Input или многострочное TextArea / A text editing field: a single-line Input or a multi-line TextArea
     bool isTextField(const Node& node) noexcept;
+
+    // Числовое поле: принятое значение и область стрелок / Numeric field: committed value and arrow area
+    float numberBoxDraft(const NodeContent& content);
+    bool parseNumberBox(const NodeContent& content, float& value);
+    std::string numberBoxText(float value);
+    bool setNumberBoxValue(Node& node, float value);
+    Rect numberBoxStrip(const Node& node) noexcept;
 
     // Узел участвует в компоновке родителя: видим и не всплывающий слой (Popup размещается поверх всего)
     // The node takes part in the parent layout: visible and not a popup layer (a Popup is placed over everything)
@@ -642,6 +672,9 @@ namespace gran::ui
 
     // Пункт списка со значением value (nullptr — нет такого) / The list item with the value value (nullptr — none)
     Node* findOption(Node& combo, const std::string& value) noexcept;
+    Node* comboSuggestion(Node& combo, const std::string& prefix) noexcept;
+    void syncComboText(Node& combo);
+    bool setComboValue(Node& combo, const std::string& value);
 
     // Выбрать пункт (nullptr — снять выбор): значение, подпись, Checked; true — значение изменилось
     // Selecting an item (nullptr — clearing the choice): the value, the label, Checked; true — the value changed
@@ -699,6 +732,8 @@ namespace gran::ui
 
     // Узел и все его предки видимы / The node and all its ancestors are visible
     bool isShown(const Node& node) noexcept;
+    bool locallyVisible(const Node& node) noexcept;
+    bool insideSuppressedWebFallback(const Node& node) noexcept;
 
     // Подписи всех ComboBox поддерева — по их значениям (после построения пунктов из данных)
     // The labels of all subtree ComboBoxes — by their values (after building the items from data)

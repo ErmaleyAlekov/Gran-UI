@@ -43,13 +43,13 @@ namespace gran::render::internal
         Vec2 origin{box.x, box.y};
         float lineHeight = node.computed.fontSize * node.computed.lineHeight;
 
-        if (node.kind == ui::ElementKind::BUTTON || node.kind == ui::ElementKind::INPUT
+        if (node.kind == ui::ElementKind::BUTTON || node.kind == ui::ElementKind::INPUT || node.kind == ui::ElementKind::NUMBER_BOX
             || node.kind == ui::ElementKind::MENU_ITEM || node.kind == ui::ElementKind::COMBO_BOX
             || node.kind == ui::ElementKind::TAB_HEADER)
             origin.y += (box.height - std::fmax(layout.height, lineHeight)) * 0.5f;
         if (node.kind == ui::ElementKind::TEXT_AREA)
             origin.y -= node.layout.scrollOffset.y;
-        if (node.kind != ui::ElementKind::INPUT || node.content.text.empty())
+        if (!ui::isTextField(node) || node.kind == ui::ElementKind::TEXT_AREA || node.content.text.empty())
             return origin;
         float caretX = caretStopAt(layout, toDisplayOffset(node, node.content.caret), displayedText(node)).x;
         if (caretX > box.width - 2.0f)

@@ -78,7 +78,7 @@ the new DOM is compared with the live one: equal branches stay as they were (the
 list record copies), changed ones are rebuilt in place — the changed node itself stays the same object,
 its descendants are built anew. Adding or removing a child rebuilds the parent. Models are not touched.
 Otherwise the tree is replaced as a whole (below). In both cases the user state — the `Input`/`TextArea` text
-with the caret and history, check marks, Slider/ProgressBar values, the ComboBox and Tabs choice, `Scroll` scrolling and
+with the caret and history, check marks, NumberBox, Slider and ProgressBar values, the ComboBox and Tabs choice, `TextArea` and `Scroll` offsets, and
 the focus — moves to the new nodes with the same `id`, and for nodes without an `id` — by place relative to the nearest ancestor with an `id`.
 
 On a full replacement:
@@ -196,13 +196,15 @@ do not call the user's `onChange` again.
 - `setVariable(name, std::string)`: the `$name` variable of the `{…}` expressions keeping its type (a new one is a string);
   `setVariableNumber(name, double)`, `setVariableBoolean(name, bool)` set the type explicitly;
   `variable(name) -> std::optional<std::string>` — the value as text (a boolean is — `"true"`/`"false"`).
+  The built-in `webViewAvailable` boolean is available before markup loads and is read-only.
 - `setConverter(name, binding::Converter{toView, toSource})`: converter for `{expression ; name}`;
   empty `toSource` makes the binding one-way. An exception in the converter leaves the property unchanged.
 - `refreshBindings()`: recompute the expressions now (the engine does this before every frame and after layout).
   More details — [guide](guide.en.md#binding-expressions).
-- `setValue(node, float)`: Slider/ProgressBar value with boundary constraints.
+- `setValue(node, float)` sets a NumberBox, Slider or ProgressBar value within its bounds.
 - `setChecked(node, bool)`: CheckBox/Switch/RadioButton; selecting a radio button deselects group neighbors.
-- `selectOption(comboBox, value)`: selection by value; unknown value deselects.
+- `selectOption(comboBox, value)` selects an item by value. An unknown value clears the selection in a standard ComboBox. An editable ComboBox accepts it as free text.
+- In C++, `node.content.form->xml()` from `<gran/markup/form.hpp>` returns the accepted XML for a `<Form>`. In C and the wrappers, read the `document` property with `gran_app_read` or the corresponding read method.
 - `selectTab(tabs, value)`: page selection; unknown value retains the previous selection.
 - `runCommand(id) -> bool`: run a `<Command id>` (the windows in order, the main one first) from its window root;
   `false` — there is no such command or it is disabled.
@@ -363,6 +365,8 @@ Win32 `Get/SetWindowPlacement` (`rcNormalPosition`, the maximization on `show`),
 the root and `StaticGravity`. Markup: `WindowSpec::layout`, `data::Variable::persist`, the `persist` attribute (the `PersistList` type).
 
 ## WebView
+
+`variable("webViewAvailable")` reports browser runtime availability at startup. If the runtime is unavailable or a specific browser fails to open, `<WebView>` displays its children. [Example](../samples/web_view.xml)
 
 `onWebMessage(name, WebMessageHandler)` sets a handler `void(ui::Node&, const std::string&)`.
 `postWebMessage(node, text)` passes a string to the page; messages wait in the queue before the browser is ready.

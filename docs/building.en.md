@@ -177,7 +177,7 @@ with a hint); dragging files into a window and AT-SPI are not implemented yet.
 
 X11 provides UTF-8/XIM input, mouse/wheel, cursors, CLIPBOARD, `Xft.dpi` scaling (`GRAN_UI_SCALE=1.5`
 overrides it), native/custom frames, EWMH window management and sleeping with a thread-safe pipe wakeup.
-Native Wayland, AT-SPI and the browser (`<WebView>`) on Linux and macOS are currently unsupported. Large clipboard INCR
+On Linux and macOS, `<WebView>` displays its child elements. Native Wayland, AT-SPI, and embedded browsers on those platforms are currently unsupported. Large clipboard INCR
 transfers are currently unsupported; outgoing clipboard text is limited to 200,000 bytes.
 
 Source: `shaders/hlsl/*.hlsl`. The DXIL bytecode is stored in the repository as generated arrays `src/rhi/shaders_gen/*.cpp`, so `dxc` is not needed for regular builds. After editing a shader:
@@ -220,8 +220,8 @@ linker answers `LNK2038` ("RuntimeLibrary" or "_ITERATOR_DEBUG_LEVEL"). The libr
 build the Debug configuration of your program with them using the same runtime and `_ITERATOR_DEBUG_LEVEL=0` (for example,
 `/MD /Od /Zi /D_ITERATOR_DEBUG_LEVEL=0` with the `msvc-md` archive) or build the engine from source (CMake,
 `-DGRAN_MSVC_DYNAMIC_RUNTIME=ON` for `/MD`). Integrity: `sha256sum -c SHA256SUMS.txt` next to the archives. Linking is as above, only with the archive paths: `-Igran-ui/include gran-ui/lib/libgran.a gran-ui/lib/libberesta.a`
-(MSVC: `gran.lib beresta_static.lib`). The archives have no embedded browser (`<WebView>`): for it the engine is
-built from source with the WebView2 SDK.
+(MSVC: `gran.lib beresta_static.lib`). In the SDK archives, `<WebView>` displays its child elements.
+To enable the embedded browser, build the engine from source with the WebView2 SDK.
 
 **Why there are two Linux archives.** Static C++ libraries are bound to the compiler: `std::filesystem` (Beresta uses
 it) is experimental in GCC 8, and GCC 9 changed its binary layout — a GCC 13 program built with the GCC 8 static

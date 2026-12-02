@@ -1,4 +1,5 @@
 #include "gran/input/input_router.hpp"
+#include "gran/ui/picker.hpp"
 
 #include <vector>
 
@@ -35,6 +36,16 @@ namespace gran::input
 
         if (layer == nullptr || disabled(&control))
             return false;
+        if (control.content.picker == ui::PickerKind::TIME)
+        {
+            control.content.pickerHour = -1;
+            ui::refreshTime(control);
+        }
+        if (control.content.picker == ui::PickerKind::DATE)
+        {
+            control.content.pickerMonth = 0;
+            ui::refreshCalendar(control);
+        }
         openLayer(state, *layer, affineBounds(ui::nodeToWindow(control), control.layout.frame), false);
         return true;
     }

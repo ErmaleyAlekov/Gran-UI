@@ -89,7 +89,7 @@ namespace gran::ui
         {
             Node* node = pending.back();
             pending.pop_back();
-            if (!node->visible || (node != &root && isLayer(*node)))
+            if (!locallyVisible(*node) || (node != &root && isLayer(*node)))
                 continue;
             if (node->kind == ElementKind::MENU_BAR)
                 return node;

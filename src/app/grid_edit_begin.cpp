@@ -84,11 +84,12 @@ namespace gran::app
             edit->value = value;
             ui::markDirty(*edit->editor, ui::DIRTY_STYLE | ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);
             win.gridEdit = std::move(edit);
+            bindCommands(win, *win.gridEdit->editor);
             win.shared.lists.bind(*win.gridEdit->editor);
+            if (typed == nullptr || value->kind == ui::ElementKind::NUMBER_BOX)
+                writeEditorValue(*value, win.gridEdit->original, true);
             if (typed != nullptr)
                 writeEditorValue(*value, *typed, false);
-            else
-                writeEditorValue(*value, win.gridEdit->original, true);
             win.router->focus(value);
             return true;
         }

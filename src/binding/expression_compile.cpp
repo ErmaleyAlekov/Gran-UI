@@ -72,7 +72,7 @@ namespace gran::binding
             if (source[0] == '@')
                 binding.source = SourceKind::FIELD;
             else if (source[0] == '$' && name.find('.') == std::string_view::npos && name != "index"
-                && !rowVariable(name))
+                && name != data::WEB_VIEW_AVAILABLE && !rowVariable(name))
                 binding.source = SourceKind::VARIABLE;
             binding.sourceName = std::string(name);
         }

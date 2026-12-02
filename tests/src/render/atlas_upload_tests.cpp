@@ -135,6 +135,14 @@ namespace
         node.kind = gran::ui::ElementKind::PROGRESS_BAR;
         gran::render::internal::paintControl(node, {}, context);
         TEST_ASSERT(scene.instances.size() == 1 && scene.instances.front().rect[2] == 50);
+        scene.instances.clear();
+        node.kind = gran::ui::ElementKind::NUMBER_BOX;
+        node.layout.frame = {0, 0, 12, 20};
+        node.computed.fontSize = 16;
+        node.content.text = "50";
+        const std::size_t clipsBefore = scene.clips.size();
+        gran::render::internal::paintNumberBox(node, {}, context);
+        TEST_ASSERT(scene.clips.size() == clipsBefore && scene.instances.size() == 4);
     }
 
     void testEmptyImageBox()

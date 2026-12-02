@@ -1,4 +1,5 @@
 #include "gran/ui/node_state.hpp"
+#include "gran/markup/form.hpp"
 #include "node_state_walk.hpp"
 
 namespace gran::ui
@@ -6,14 +7,15 @@ namespace gran::ui
     namespace
     {
         // Виды с состоянием пользователя; остальные узлы в снимок не попадают / The kinds with a user state; the other nodes do not get into the snapshot
-        bool keepsState(ElementKind kind) noexcept
+        bool keepsState(const Node& node) noexcept
         {
-            switch (kind)
+            if (node.content.tagBox || node.content.picker == PickerKind::CALENDAR || node.content.form) return true;
+            switch (node.kind)
             {
                 case ElementKind::INPUT: case ElementKind::TEXT_AREA: case ElementKind::CHECKBOX:
                 case ElementKind::RADIO_BUTTON: case ElementKind::SWITCH: case ElementKind::SLIDER:
                 case ElementKind::PROGRESS_BAR: case ElementKind::COMBO_BOX: case ElementKind::TABS:
-                case ElementKind::SCROLL:
+                case ElementKind::NUMBER_BOX: case ElementKind::SCROLL:
                     return true;
                 default:
                     return false;
@@ -33,6 +35,13 @@ namespace gran::ui
             saved.history = node.content.history;
             saved.checked = node.content.checked;
             saved.value = node.content.value;
+            saved.upperValue = node.content.upperValue;
+            saved.rangeSlider = node.content.rangeSlider;
+            saved.tagBox = node.content.tagBox;
+            saved.picker = node.content.picker;
+            saved.editableCombo = node.content.editableCombo;
+            if (node.content.form && node.content.fieldPath.empty())
+                saved.form = std::make_shared<markup::FormDocument>(*node.content.form);
             saved.option = node.content.option;
             saved.scroll = node.layout.scrollOffset;
             return saved;
@@ -42,9 +51,9 @@ namespace gran::ui
         void captureNode(const Node& node, const std::string& key, const std::string& path,
             const Node* focused, TreeState& state)
         {
-            if (keepsState(node.kind) || &node == focused)
+            if (keepsState(node) || &node == focused)
                 state.pathKeys.emplace(path, key);
-            if (keepsState(node.kind))
+            if (keepsState(node))
                 state.nodes[key] = saveNode(node);
             if (&node == focused)
             {

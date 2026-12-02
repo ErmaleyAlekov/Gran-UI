@@ -1,12 +1,18 @@
 #include "framework/test_framework.hpp"
 #include "suites/test_suites.hpp"
 #include "gran/app/application.hpp"
+#include "gran/app/app_driver.hpp"
 #include "gran/core/gran_exception.hpp"
 #include "gran/app/internal/web_slots.hpp"
 #include "gran/app/internal/app_state.hpp"
 #include "gran/platform/internal/web_message_limits.hpp"
 #include <string_view>
 #include <stdexcept>
+#ifdef GRAN_HAS_WEBVIEW2
+#include <windows.h>
+#include <objbase.h>
+#include <thread>
+#endif
 
 namespace
 {
@@ -106,11 +112,87 @@ namespace
         TEST_ASSERT_THROWS(app.navigate(*t, "about:blank"), gran::GranException);
     }
 
+    void testWebViewFallbackMarkup()
+    {
+        gran::AppOptions options;
+        options.headless = true;
+        options.backend = gran::rhi::BackendKind::NONE;
+        gran::Application app(options);
+        TEST_ASSERT(app.variable("webViewAvailable") == "false");
+        app.setVariableBoolean("webViewAvailable", true);
+        TEST_ASSERT(app.variable("webViewAvailable") == "false");
+        app.loadString(R"(<Window><Stack>
+            <WebView id="external" source="about:blank"><Text id="fallback" width="80" height="25">External fallback</Text></WebView>
+            <WebView id="inline"><![CDATA[<p>Inline HTML</p>]]><Text>Inline fallback</Text></WebView>
+            <Text id="online" visible="{$webViewAvailable}">Online</Text>
+            </Stack></Window>)");
+        auto* external = app.find("external");
+        const auto* html = app.find("inline");
+        const auto* fallback = app.find("fallback");
+        TEST_ASSERT(external != nullptr && html != nullptr && fallback != nullptr);
+        TEST_ASSERT(external->content.source == "about:blank" && external->content.text.empty());
+        TEST_ASSERT(html->content.text == "<p>Inline HTML</p>" && html->children.size() == 1);
+        auto& added = app.appendMarkup(*external, R"(<Button>Retry</Button>)");
+        TEST_ASSERT(added.parent == external && external->content.text.empty());
+        gran::AppDriver driver(app);
+        driver.start();
+        TEST_ASSERT(fallback->layout.frame.width == 80.0f && fallback->layout.frame.height == 25.0f);
+        TEST_ASSERT(app.find("online") && !app.find("online")->visible);
+    }
+
+    void testWebViewFailureRestoresOnlyAffectedFallback()
+    {
+        gran::Application::State state;
+        gran::app::AppWindow window(state);
+        gran::ui::Node first;
+        gran::ui::Node second;
+        gran::ui::Node fallback;
+        gran::ui::Node authorHidden;
+        gran::ui::Node otherFallback;
+        first.kind = second.kind = gran::ui::ElementKind::WEB_VIEW;
+        fallback.parent = &first;
+        authorHidden.parent = &first;
+        authorHidden.visible = false;
+        otherFallback.parent = &second;
+        first.suppressWebFallback = second.suppressWebFallback = true;
+        auto& failed = gran::app::webSlot(window, first);
+        auto& working = gran::app::webSlot(window, second);
+        failed.view = std::make_unique<RecordingView>();
+        working.view = std::make_unique<RecordingView>();
+        TEST_ASSERT(!gran::ui::locallyVisible(fallback) && !gran::ui::locallyVisible(otherFallback));
+        failed.webFailed(0);
+        gran::app::applyWebFailures(window);
+        TEST_ASSERT(failed.view == nullptr && working.view != nullptr);
+        TEST_ASSERT(gran::ui::locallyVisible(fallback) && !gran::ui::locallyVisible(otherFallback));
+        TEST_ASSERT(!gran::ui::locallyVisible(authorHidden));
+    }
+
     void testWebViewMarkupException()
     {
         gran::Application app;
         TEST_ASSERT_THROWS(app.loadString(R"(<Window><WebView source="a.html">текст</WebView></Window>)"), gran::MarkupException);
     }
+
+#ifdef GRAN_HAS_WEBVIEW2
+    // Отдельный поток изолирует режим COM от других тестов.
+    // A dedicated thread isolates the COM apartment mode from other tests.
+    void testWebViewUnavailableInMta()
+    {
+        HRESULT initialized = E_UNEXPECTED;
+        bool available = true;
+        std::thread worker([&initialized, &available]() {
+            initialized = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+            if (SUCCEEDED(initialized))
+            {
+                available = gran::platform::webViewAvailable();
+                CoUninitialize();
+            }
+        });
+        worker.join();
+        TEST_ASSERT(SUCCEEDED(initialized));
+        TEST_ASSERT(!available);
+    }
+#endif
 }
 
 namespace suites
@@ -122,5 +204,10 @@ namespace suites
         runner.add("web view: bounded queues", testWebQueueLimits);
         runner.add("web view: retry pending messages", testWebQueueRetry);
         runner.add("web view: markup exception", testWebViewMarkupException);
+        runner.add("web view: fallback markup and layout", testWebViewFallbackMarkup);
+        runner.add("web view: fallback failure isolation", testWebViewFailureRestoresOnlyAffectedFallback);
+#ifdef GRAN_HAS_WEBVIEW2
+        runner.add("web view: MTA cannot host WebView2", testWebViewUnavailableInMta);
+#endif
     }
 }

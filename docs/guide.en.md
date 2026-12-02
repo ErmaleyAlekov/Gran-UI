@@ -171,6 +171,7 @@ in `Grid` outside the tracks — error with line number and path before the wind
 | `Input` | Single-line field | `value`, `placeholder`, `maxLength`, `password`, `readOnly`, `onChange`, `onSubmit` |
 | `TextArea` | Multi-line field with wrapping and scrolling | `rows`, `submitKey="ctrlEnter\|enter"`, `maxHeight`, `onSubmit` |
 | `CheckBox` | Checkbox | `text`, `checked`, `onChange` |
+| `NumberBox` | Numeric field with step buttons | `min`, `max`, `value`, `step`, `onChange` |
 | `Slider` | Slider | `min`, `max`, `value`, `step`, `onChange` |
 | `RadioButton` | Radio button: one of a group is checked | `text`, `value`, `checked`, `group`, `onChange` |
 | `Switch` | Switch (a check box with another look) | `text`, `checked`, `onChange` |
@@ -190,10 +191,20 @@ in `Grid` outside the tracks — error with line number and path before the wind
 | `WebView` | A system browser page (optional, see [below](#embedded-browser-webview)) | `source` or HTML in the tag, `onMessage` |
 | `ItemTemplate` | The look of one list record inside a container with `items` | exactly one element |
 
+In a `NumberBox`, type a number with a decimal point and press Enter or move focus away. The field accepts numbers between `min` and `max`. Invalid input restores the last committed value. The ↑/↓ keys and the buttons on the right change the number by `step` and stop at the bounds. The default range is 0–100 and the default step is 1. Two-way `value` bindings and the `onChange` action receive committed changes.
+
 Containers (`Stack`, `Box`, `Grid`, `Canvas`, `Button`, `Popup`, `Dialog`) and `ComboBox` accept `items="model"`
 together with `<ItemTemplate>` — see [Lists from data](#lists-from-data).
 
 Common attributes of all elements: `id`, `style`, `visible`, `enabled`, `tooltip`, `accessibleName`, `labeledBy` (see [Accessibility](#accessibility)), size, margin, and styling attributes. Attribute names are camelCase and identical for all elements.
+
+### Input fields and forms
+
+In `ComboBox editable="true"`, typing at the end completes the first matching item and selects the suffix. The next character replaces the selection. An exact label yields its associated option value and free text supplies its own value. Down opens the list. Escape clears a `SearchBox`. A `PasswordBox` masks its contents. In `Input mask="###-??"`, `#` accepts one ASCII digit, `?` one Unicode character, and a backslash escapes the following character. Type separators as part of the value.
+
+`DatePicker` opens a calendar. `Calendar` displays the month inline. Use ‹ and › to change month and select a day for a YYYY-MM-DD value. In `TimePicker`, choose an hour followed by a minute. In `ColorPicker`, choose a swatch or type a `#rrggbb` color. In `RangeSlider`, `value` and `upper` hold the two endpoints. Drag the nearest thumb or use the arrows for the lower endpoint and Shift+arrow for the upper one. In `TagBox`, Enter adds a tag and its × button removes it. The `option` property holds the comma-separated tags.
+
+`Form` loads an XML document and its XSD relative to the markup file. The `path` of a `Field` selects one leaf element or existing attribute such as `/profile/name` or `/profile/@age`. The initial document must satisfy the schema. Edits are validated against its facets and assertions. A message beside the field explains a rejection while the draft remains editable. The `required`, `readonly` and `relevant` attributes accept booleans and binding expressions. Read the form's string property `document` for the accepted XML and save it from the application. [Form and input controls example](../samples/forms.xml).
 
 ## Layout
 
@@ -251,7 +262,7 @@ Cascade, from weakest to strongest: engine defaults ← built-in theme (`schemas
 - States: `Hover`, `Pressed`, `Focused`, `Checked`, `Disabled`, `DropTarget` (files are carried over an `onDrop` zone), `Open` (the layer of a menu item or a `ComboBox` is open), `Selected` (the record is marked by a selection model), `Current` (the current `DataGrid` cell). State change is smooth if the property
   has a `transition`; a state can also start an animation: `<Hover animation="wiggle 0.4s"/>`.
 - `basedOn` inherits another style. The default theme sets styles with element names (`Button`, `Input`,
-  `TextArea`, `CheckBox`, `Slider`, `RadioButton`, `Switch`, `ProgressBar`, `Tabs`, `TabBar`, `TabHeader`, `Tab`,
+  `TextArea`, `CheckBox`, `NumberBox`, `Slider`, `RadioButton`, `Switch`, `ProgressBar`, `Tabs`, `TabBar`, `TabHeader`, `Tab`,
   `Scroll`, `Popup`, `MenuItem`, `Dialog`, `ComboBox`, `Tooltip`, `DataGrid`, `GridHeader`, `GridHeaderCell`, `GridRow`,
   `GridCell`) — a `Style` with the same name replaces them.
 - Theme tokens (`<Token name="accent" value="#6d5dfc"/>`) are substituted into any value as `$accent`.
@@ -349,7 +360,7 @@ Class `gran::Application` (`gran/app/application.hpp`):
 | `showDialog(dialog)` / `hideDialog(dialog)` | Modal dialog |
 | `selectOption(comboBox, value)` | Select a `ComboBox` item from code (without `onChange`) |
 | `selectTab(tabs, value)` | Select a `Tabs` page from code (without `onChange`) |
-| `setValue(node, number)` / `setChecked(node, yes/no)` | The number of a `ProgressBar`/`Slider`, the mark of a `CheckBox`/`Switch`/`RadioButton` (without `onChange`) |
+| `setValue(node, number)` / `setChecked(node, yes/no)` | The number of a `ProgressBar`/`Slider`/`NumberBox`, the mark of a `CheckBox`/`Switch`/`RadioButton` (without `onChange`) |
 | `post(task)` | Execute a function in the UI thread (safely from any thread) |
 | `runTask(work, done, progress)` / `cancelTask(id)` | A background task in the thread pool, the outcome and the progress — on the UI thread |
 | `setTimeout(seconds, function)` / `setInterval(seconds, function)` / `clearTimer(id)` | Timers on the UI thread |
@@ -771,7 +782,7 @@ copies, the rows may differ in height; `virtual="false"` — all rows at once.
   fits any type. A value with an error is not written: the editor stays open with the `<Invalid>` style state (a red
   underline in the theme), Esc cancels. If the focus left while the value has an error, the edit is cancelled.
 - **Own editor** — `<EditTemplate>` with one element and `{field}` placeholders, as `<CellTemplate>`. The value is edited
-  by the first element inside it: an input, a multi-line input, a `ComboBox` (the value is the item `value`), a check box,
+  by the first element inside it: an input, a multi-line input, a `NumberBox`, a `ComboBox` (the value is the item `value`), a check box,
   a switch or a slider. In a multi-line input Enter is a new line, writing is Ctrl+Enter (or Enter with
   `submitKey="enter"`).
 - **Undo:** every written edit is a step of the undo stack (`gran:undo`, `Application::undo`); `undoStack="name"` — an own
@@ -905,7 +916,7 @@ What the expression sees:
 | Notation | Value |
 |---|---|
 | `$name` | application variable: `<Variable name type value>` in `<Resources>` (`type` — `string`, `number`, `boolean`) or `app.setVariable` |
-| `$id.property`, `$self.…`, `$parent.…` | node property: `width`, `height` (after layout, logical pixels), `text`, `checked`, `value` (number for Slider/ProgressBar, selection for ComboBox/Tabs), `visible`, `enabled` |
+| `$id.property`, `$self.…`, `$parent.…` | node property: `width`, `height` (after layout, logical pixels), `text`, `checked`, `value` (number for NumberBox/Slider/ProgressBar, selection for ComboBox/Tabs), `visible`, `enabled` |
 | `model/Item` | list model records as XML: `count(files/Item)`, `files/Item[@done = 'true']` |
 | `@field`, `{field}` | own record field in list template; `{title}` is the same as `{@title}` |
 | `$index` | record number in the list (starting from 0; outside the list — 0) |
@@ -913,7 +924,7 @@ What the expression sees:
 - **Where.** Entirely in `visible`, `enabled`, `checked`, `value`, and any style property (`width`, `opacity`, `background`, `color`…); mixed with text — in `text`, `placeholder`, `tooltip`, `source`, `accessibleName`, `dragData`, and tag text. In `<Style>`, states, keyframes, and `<Window>` attributes, there are no expressions (they are checked by the schema): the style is common for many nodes, but the expression belongs to one.
 - **The language is the Beresta XPath 1.0**: division — `div`, remainder — `mod`, comparison — `=`, `!=`, `<` (in XML — `&lt;`), strings — `contains`, `concat`, `substring`, `string-length`, numbers — `round`, `floor`, `sum`. Spaces are needed around the minus sign: `$a.width - 10` (without a space `width-10` is part of the name). A syntax error is a `MarkupException` at load time with the line and column of the element.
 - **Boolean attributes.** Text `"false"`, `"0"`, and empty — false; the record field is taken by text (`checked="{done}"` when `done="false"` — not checked), and a set of elements — by presence (`visible="{tasks/Item}"` — are there any records). Inside the expression, fields are strings: `@done = 'true'`. The `type="boolean"` variable inside the expression is a real boolean value: `not($details)`.
-- **Two-way binding.** If the expression is simply `$name` or a record field, and the user changes the attribute (`value` for Input/TextArea/Slider/ComboBox/Tabs, `checked` for CheckBox/Switch/RadioButton), the user's edit is written back: to the variable or to the model record field. Everything else that depends on the same source is recalculated in the same frame.
+- **Two-way binding.** If the expression is simply `$name` or a record field, and the user changes the attribute (`value` for Input/TextArea/NumberBox/Slider/ComboBox/Tabs, `checked` for CheckBox/Switch/RadioButton), the user's edit is written back: to the variable or to the model record field. Everything else that depends on the same source is recalculated in the same frame.
 - **Only what changed is recomputed.** Expression dependencies are collected at load; before the frame, the engine compares them with the previous ones (strings and version numbers, without evaluating XPath) and recalculates only those expressions where something has changed, and touches the node only if the result has changed. Expressions from sizes (`$side.width`) are recalculated after layout in the same frame; an expression of its own size may not converge — the number of passes is limited.
 - **Converters.** `{expression ; name}` passes the value through an application function:
 
@@ -1334,10 +1345,11 @@ How it works:
 **Platforms and build.** Windows — WebView2 (Edge, Chromium); macOS (WKWebView) and Linux (WebKitGTK) — in plans.
 Support is enabled at build time: `make WEBVIEW2_SDK=<package>/build/native` or
 `cmake -DGRAN_WEBVIEW2_SDK=<package>/build/native` (NuGet package `Microsoft.Web.WebView2`). Without this parameter
-the engine is built as before, and `<WebView>` remains a white background.
+the engine is built as before, and `<WebView>` displays its child elements.
 
 A program with `WebView` needs two things: `WebView2Loader.dll` next to the exe (the build places it next to the programs;
-it is only searched for in the program directory and in System32) and the WebView2 Runtime environment (already present in Windows 11, installed separately in Windows 10). The loader is connected via `LoadLibrary` on the first display of `WebView`, so programs without `WebView` do not know about it. If the loader or environment is not present, `WebView` remains a background, the reason is output to stderr, the program continues to work. Browser data (cache, cookies) are stored in
+it is only searched for in the program directory and in System32) and the WebView2 Runtime environment (already present in Windows 11, installed separately in Windows 10). At startup the read-only boolean `$webViewAvailable` reports loader and runtime availability. It is `false` in headless mode. Each browser is created on first display. A creation failure reveals that element’s children and leaves the variable unchanged.
+For example, `<WebView source="help.html"><Text>See help.html for assistance.</Text></WebView>`. Direct text and CDATA supply HTML. Child elements form the fallback interface. Browser data (cache, cookies) are stored in
 `%LOCALAPPDATA%\GranUI\<program name>\WebView2`. Example — `samples/web_view.xml`.
 
 ## Accessibility
@@ -1367,6 +1379,8 @@ Control patterns are what a client can do with the element by itself:
 | `CheckBox`, `Switch` | Toggle | toggle (the mark and onChange) |
 | `RadioButton`, a tab header | SelectionItem | select (the group neighbors are cleared, onChange) |
 | `Input`, `TextArea`, `ComboBox` | Value | read the text; for a field — replace it (as "select all and paste", with `maxLength` and onChange) |
+| `NumberBox` | RangeValue | Exposes the committed number, bounds and step. UI Automation respects the read-only state. |
+| `RangeSlider` | RangeValue | Announces the active bound. Arrow keys change the lower bound, and Shift+arrow changes the upper bound. |
 | `Slider`, `ProgressBar` | RangeValue | read the number, minimum, maximum and step; for a slider — set it (with the step and onChange) |
 | `DataGrid` | Grid, Table, Selection | the row count (all the source records) and the column count, a cell by the row and column, the column headers, the selected rows, whether several can be selected |
 | a `DataGrid` row, a `TreeView` row | SelectionItem, ExpandCollapse (in a tree) | select (as a click), add to the selection and drop (as Ctrl+click), expand and collapse the branch |

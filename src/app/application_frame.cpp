@@ -123,6 +123,7 @@ namespace gran
             const ui::Node* caret = win.router->focused();
 
             win.animator.setTime(now());
+            applyWebFailures(win);
             syncWindowFrame(win);
             // Текст поля мог смениться из кода (история сбрасывается): включённость gran:undo — до стилей кадра
             // The field text might change from code (the history is reset): the gran:undo enabled state — before the frame styles

@@ -79,6 +79,10 @@ namespace gran::platform::win32
         if (id == nullptr)
             return E_POINTER;
         *id = nullptr;
+        // Идентификатор корня берётся из провайдера HWND.
+        // The fragment root obtains its runtime ID from the HWND provider.
+        if (_windowRoot)
+            return S_OK;
         if (_key.list != nullptr)
         {
             std::uint64_t record = _key.record;
@@ -127,7 +131,11 @@ namespace gran::platform::win32
         if (state == Presence::GONE)
             return static_cast<HRESULT>(UIA_E_ELEMENTNOTAVAILABLE);
         if (!a11y::isFocusable(*_node))
+        {
+            if (_windowRoot && _host->window && !_host->tree->focus && ::GetFocus() == _host->window)
+                return S_OK;
             return static_cast<HRESULT>(UIA_E_INVALIDOPERATION);
+        }
         return post(a11y::AccessRequest{a11y::Request::FOCUS, _node, std::string(), 0.0f});
     }
 }

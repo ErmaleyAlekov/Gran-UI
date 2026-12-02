@@ -34,12 +34,12 @@ namespace gran::render::internal
             paintToggleLabel(node, size, state, context);
         }
 
-        float rangeFraction(const ui::NodeContent& content)
+        float rangeFraction(const ui::NodeContent& content, float value)
         {
             const double range = static_cast<double>(content.maximum) - content.minimum;
             if (!(range > 0))
                 return 0.0f;
-            const double offset = static_cast<double>(content.value) - content.minimum;
+            const double offset = static_cast<double>(value) - content.minimum;
             return static_cast<float>(std::min(1.0, std::max(0.0, offset / range)));
         }
 
@@ -50,14 +50,19 @@ namespace gran::render::internal
             const ui::NodeContent& content = node.content;
             Rect box = contentRect(node);
             float thumb = std::round(style.fontSize * 1.15f);
-            float t = rangeFraction(content);
+            float t = rangeFraction(content, content.value);
             float middle = box.y + box.height * 0.5f;
             float center = box.x + thumb * 0.5f + t * std::max(0.0f, box.width - thumb);
 
             emitBox(ControlBox{Rect{box.x, middle - 2.0f, box.width, 4.0f}, 2.0f, colorWithOpacity(style.accentColor, 0.25f),
                 Color{}, 0.0f}, 0.0f, state, context);
-            emitBox(ControlBox{Rect{box.x, middle - 2.0f, center - box.x, 4.0f}, 2.0f, style.accentColor, Color{}, 0.0f},
+            float start = content.rangeSlider ? center : box.x;
+            float end = content.rangeSlider ? box.x + thumb * 0.5f + rangeFraction(content, content.upperValue) * std::max(0.0f, box.width - thumb) : center;
+            emitBox(ControlBox{Rect{start, middle - 2.0f, end - start, 4.0f}, 2.0f, style.accentColor, Color{}, 0.0f},
                 0.0f, state, context);
+            if (content.rangeSlider)
+                emitBox(ControlBox{Rect{end - thumb * 0.5f, middle - thumb * 0.5f, thumb, thumb}, thumb * 0.5f,
+                    Color{1.0f, 1.0f, 1.0f, 1.0f}, colorWithOpacity(style.accentColor, 0.9f), 2.0f}, 3.0f, state, context);
             emitBox(ControlBox{Rect{center - thumb * 0.5f, middle - thumb * 0.5f, thumb, thumb}, thumb * 0.5f,
                 Color{1.0f, 1.0f, 1.0f, 1.0f}, colorWithOpacity(style.accentColor, 0.9f), 2.0f}, 3.0f, state, context);
         }
@@ -73,7 +78,7 @@ namespace gran::render::internal
         {
             const ui::NodeContent& content = node.content;
             Rect box = contentRect(node);
-            float t = rangeFraction(content);
+            float t = rangeFraction(content, content.value);
 
             if (t <= 0.0f)
                 return;

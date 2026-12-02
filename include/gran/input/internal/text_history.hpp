@@ -80,7 +80,7 @@ namespace gran::input::internal
     ** The only point of a field text edit: recording the step in the history, the replacement, the caret after the inserted part,
     ** relayout and onChange. false — read-only or an empty edit.
     */
-    bool applyEdit(RouterState& state, ui::Node& input, const TextEdit& edit);
+    bool applyEdit(RouterState& state, ui::Node& input, const TextEdit& edit, std::size_t selectedSuffix = 0);
 
     // Следующая правка поля — новый шаг (каретку переставили) / The next field edit is a new step (the caret was moved)
     void breakTyping(ui::Node& node) noexcept;

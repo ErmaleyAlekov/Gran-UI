@@ -45,7 +45,7 @@ namespace gran::render::internal
         {
             const ui::Node* child = pending.back();
             pending.pop_back();
-            if (!child->visible)
+            if (!ui::locallyVisible(*child))
                 continue;
             if (ui::isLayer(*child))
             {

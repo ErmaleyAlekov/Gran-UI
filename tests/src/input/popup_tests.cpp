@@ -11,6 +11,31 @@
 
 namespace
 {
+    void testSuppressedWebFallbackLayerDoesNotInterceptPointer()
+    {
+        gran::ui::Node web;
+        web.kind = gran::ui::ElementKind::WEB_VIEW;
+        web.layout.frame = {0, 0, 100, 100};
+        auto& stack = gran::ui::appendChild(web, std::make_unique<gran::ui::Node>());
+        auto& popup = gran::ui::appendChild(stack, std::make_unique<gran::ui::Node>());
+        popup.kind = gran::ui::ElementKind::POPUP;
+        popup.visible = true;
+        popup.layout.frame = {10, 10, 40, 40};
+        gran::input::RouterState state;
+        state.root = &web;
+        state.layers.push_back({&popup, nullptr});
+        const gran::Vec2 point{20, 20};
+
+        TEST_ASSERT(gran::input::pickNode(state, point) == &popup);
+        web.suppressWebFallback = true;
+        TEST_ASSERT(gran::input::hitLayer(popup, point) == nullptr);
+        TEST_ASSERT(gran::input::pickNode(state, point) == &web);
+        TEST_ASSERT(!gran::input::closeOutside(state, point));
+        popup.kind = gran::ui::ElementKind::DIALOG;
+        TEST_ASSERT(gran::input::pickNode(state, point) == &web);
+        TEST_ASSERT(!gran::input::closeOutside(state, point));
+    }
+
     class ActionSinkStub : public gran::input::ActionSink
     {
     public:
@@ -203,6 +228,7 @@ namespace suites
 {
     void registerPopupTests(test::TestRunner& runner)
     {
+        runner.add("popup: suppressed WebView fallback passes pointer through", testSuppressedWebFallbackLayerDoesNotInterceptPointer);
         runner.add("popup: visibility and layout", testPopupVisibilityAndLayout);
         runner.add("popup: navigation", testPopupNavigation);
         runner.add("popup: click outside", testPopupClickOutside);

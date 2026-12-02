@@ -49,6 +49,8 @@ namespace gran::input
             _state.selecting = nullptr;
             _state.capture = nullptr;
             _state.downClicks = 0;
+            if (_state.focus && _state.focus->kind == ui::ElementKind::NUMBER_BOX)
+                commitNumberBox(_state, *_state.focus, 0);
         }
         else
         {

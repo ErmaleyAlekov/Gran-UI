@@ -19,7 +19,7 @@ namespace gran::markup::internal
         // У этих видов value — значение выбора или число; у прочих (Input…) value — это текст / For these kinds value is a choice value or a number; for the others (Input…) value is the text
         bool holdsValue(ui::ElementKind kind) noexcept
         {
-            return kind == ui::ElementKind::SLIDER || kind == ui::ElementKind::PROGRESS_BAR
+            return kind == ui::ElementKind::NUMBER_BOX || kind == ui::ElementKind::SLIDER || kind == ui::ElementKind::PROGRESS_BAR
                 || kind == ui::ElementKind::MENU_ITEM || kind == ui::ElementKind::COMBO_BOX
                 || kind == ui::ElementKind::RADIO_BUTTON || kind == ui::ElementKind::TABS || kind == ui::ElementKind::TAB;
         }
@@ -55,15 +55,21 @@ namespace gran::markup::internal
 
         if (!binding::isWholeExpression(attribute.value))
             return false;
+        if (value && (element.getLocalName() == "Calendar" || element.getLocalName() == "TagBox"))
+        {
+            addBinding(element, node, "value", attribute.value);
+            return true;
+        }
         if (value && holdsValue(node.kind) && node.kind != ui::ElementKind::SLIDER
-            && node.kind != ui::ElementKind::PROGRESS_BAR && !binding::hasExpressions(attribute.value))
+            && node.kind != ui::ElementKind::NUMBER_BOX && node.kind != ui::ElementKind::PROGRESS_BAR && !binding::hasExpressions(attribute.value))
             return false;
         if (value && !holdsValue(node.kind))
         {
             addBinding(element, node, "text", attribute.value);
             return true;
         }
-        if (!value && name != "visible" && name != "enabled" && name != "checked" && style::findProperty(name) == nullptr)
+        if (!value && name != "visible" && name != "enabled" && name != "checked" && name != "required"
+            && name != "readonly" && name != "relevant" && name != "upper" && style::findProperty(name) == nullptr)
             return false;
         addBinding(element, node, name, attribute.value);
         return true;

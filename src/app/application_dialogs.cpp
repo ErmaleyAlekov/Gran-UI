@@ -39,8 +39,7 @@ namespace gran
     void Application::selectOption(ui::Node& comboBox, const std::string& value)
     {
         requireKind(comboBox, ui::ElementKind::COMBO_BOX);
-        ui::selectOption(comboBox, ui::findOption(comboBox, value));
-        comboBox.content.option = value;
+        ui::setComboValue(comboBox, value);
     }
 
     // Как selectOption: работает и до run() / As selectOption: works before run() too

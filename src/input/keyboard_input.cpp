@@ -1,5 +1,6 @@
 #include "gran/input/input_router.hpp"
 #include "gran/input/internal/text_history.hpp"
+#include "gran/ui/picker.hpp"
 
 namespace gran::input
 {
@@ -29,7 +30,7 @@ namespace gran::input
             if (scope == nullptr)
                 scope = state.root;
             changeFocus(state, nextFocusable(*scope, state.focus, backward));
-            if (state.focus != nullptr && state.focus->kind == ui::ElementKind::INPUT)
+            if (state.focus != nullptr && (state.focus->kind == ui::ElementKind::INPUT || state.focus->kind == ui::ElementKind::NUMBER_BOX))
                 selectAll(state, *state.focus);
         }
 
@@ -60,12 +61,37 @@ namespace gran::input
         {
             ui::Node* focus = state.focus;
 
-            if (popupKey(state, event) || (focus != nullptr && state.actions->editorKey(*focus, event)))
+            if (popupKey(state, event))
                 return true;
+            if (focus && focus->kind == ui::ElementKind::INPUT && focus->parent && focus->parent->content.tagBox
+                && event.key == platform::Key::ENTER)
+            {
+                auto& owner = *focus->parent;
+                if (ui::editTag(owner, *focus) && !owner.content.onChange.empty()) state.actions->action(owner.content.onChange, owner);
+                return true;
+            }
+            if (focus && focus->content.searchField && event.key == platform::Key::ESCAPE
+                && !focus->content.text.empty() && !focus->content.readOnly)
+                return internal::applyEdit(state, *focus, {0, focus->content.text.size(), {}, internal::EditKind::OTHER});
+            const auto version = state.actions->treeVersion();
+            if (focus != nullptr && state.actions->editorKey(*focus, event))
+            {
+                // Если обработчик сменил фокус, число подтверждается при BLUR.
+                // If the handler moved focus, BLUR commits the number.
+                if (state.focus == focus && state.actions->treeVersion() == version
+                    && focus->kind == ui::ElementKind::NUMBER_BOX
+                    && (event.key == platform::Key::ENTER || event.key == platform::Key::TAB))
+                    commitNumberBox(state, *focus, 0);
+                return true;
+            }
             if (menuBarKey(state, event) || tabsKey(state, event) || focusKey(state, event))
                 return true;
             if (focus == nullptr)
                 return state.selection != nullptr && navigateText(state, *state.selection, event);
+            if (focus->kind == ui::ElementKind::NUMBER_BOX && numberBoxKey(state, *focus, event.key))
+                return true;
+            if (focus->content.editableCombo && event.key == platform::Key::DOWN)
+                return openAttached(state, *focus);
             if (ui::isTextField(*focus))
                 return editText(state, *focus, event);
             if (!focus->content.selection.empty() && state.actions->listKey(*focus, event.key, event.modifiers))
@@ -77,7 +103,11 @@ namespace gran::input
             if (focus->kind == ui::ElementKind::GRID_HEADER_CELL && gridHeaderKey(*focus, event))
                 return true;
             if (focus->kind == ui::ElementKind::SLIDER && arrowDirection(event.key) != 0)
+            {
+                if (focus->content.rangeSlider)
+                    focus->content.upperThumb = (event.modifiers & platform::MODIFIER_SHIFT) != 0;
                 return stepSlider(state, *focus, arrowDirection(event.key));
+            }
             if (event.key == platform::Key::DOWN)
                 return openAttached(state, *focus);
             if (event.key != platform::Key::SPACE && event.key != platform::Key::ENTER)

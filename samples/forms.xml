@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window title="Gran UI — Forms" width="640" height="720">
+  <Resources>
+    <Variable name="locked" type="boolean" value="false"/>
+  </Resources>
+  <Scroll>
+    <Stack padding="16" spacing="8">
+      <Form id="profile" schema="forms/profile.xsd" document="forms/profile.xml" spacing="6">
+        <Text>Имя / Name</Text>
+        <Field id="name" accessibleName="Имя / Name" path="/profile/name" required="true" readonly="{$locked}"/>
+        <Text>Возраст / Age</Text>
+        <Field id="age" accessibleName="Возраст / Age" path="/profile/@age"/>
+      </Form>
+      <CheckBox text="Только чтение / Read only" checked="{$locked}"/>
+      <ComboBox id="city" editable="true" accessibleName="Город / City" placeholder="Город / City">
+        <MenuItem text="Волгоград" value="VOG"/>
+        <MenuItem text="Вологда" value="VGD"/>
+      </ComboBox>
+      <PasswordBox accessibleName="Пароль / Password" placeholder="Пароль / Password"/>
+      <Input accessibleName="Код / Code" placeholder="123-45" mask="###-##"/>
+      <DatePicker id="date" accessibleName="Дата / Date" value="2028-02-29"/>
+      <TimePicker id="time" accessibleName="Время / Time" value="12:30"/>
+      <ColorPicker id="color" accessibleName="Цвет / Color" value="#008000"/>
+      <RangeSlider id="range" accessibleName="Диапазон / Range" min="0" max="100" value="20" upper="75" step="5"/>
+      <TagBox id="tags" accessibleName="Метки / Tags" value="работа,дом" placeholder="Новая метка / New tag"/>
+    </Stack>
+  </Scroll>
+</Window>

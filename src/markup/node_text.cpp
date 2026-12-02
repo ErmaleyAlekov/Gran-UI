@@ -30,6 +30,18 @@ namespace gran::markup::internal
         }
     }
 
+    std::string directText(const beresta::Element& element)
+    {
+        std::string text;
+        for (const auto* child = element.getFirstChild(); child != nullptr; child = child->getNextSibling())
+        {
+            const auto type = child->getType();
+            if (type == beresta::NodeType::TEXT || type == beresta::NodeType::CDATA_SECTION)
+                text += static_cast<const beresta::CharacterNode*>(child)->getValue();
+        }
+        return text;
+    }
+
     // Переводы строк внутри сохраняются: поле показывает текст так, как он записан
     // The line breaks inside are kept: the field shows the text as it is written
     std::string fieldText(const std::string& text)
@@ -66,7 +78,7 @@ namespace gran::markup::internal
         if (kind == ui::ElementKind::TEXT_AREA && node.content.text.empty())
             node.content.text = fieldText(element.getTextContent());
         if (kind == ui::ElementKind::WEB_VIEW)
-            node.content.text = element.getTextContent();
+            node.content.text = directText(element);
         return false;
     }
 }

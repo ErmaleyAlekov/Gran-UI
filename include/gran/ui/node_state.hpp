@@ -29,6 +29,12 @@ namespace gran::ui
         std::shared_ptr<TextHistory> history;
         bool checked = false;
         float value = 0.0f;
+        float upperValue = 0.0f;
+        bool rangeSlider = false;
+        std::shared_ptr<const markup::FormDocument> form;
+        bool tagBox = false;
+        PickerKind picker = PickerKind::NONE;
+        bool editableCombo = false;
         std::string option;
         Vec2 scroll;
     };

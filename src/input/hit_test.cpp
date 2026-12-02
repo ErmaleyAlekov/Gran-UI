@@ -38,7 +38,7 @@ namespace gran::input
             // Слой (Popup, Dialog) проверяется отдельно (hitLayer), до дерева / A layer (a Popup, a Dialog) is checked separately (hitLayer), before the tree
             if (ui::isLayer(node) && &node != layer)
                 return nullptr;
-            if (!node.visible) return nullptr;
+            if (!ui::locallyVisible(node)) return nullptr;
             if (node.minimumHitSize >= 0) path.minimum = node.minimumHitSize;
             const auto transform = ui::nodeTransform(node);
             path.matrix = affineMultiply(path.matrix, transform);
@@ -72,6 +72,8 @@ namespace gran::input
     // Слой живёт в координатах окна: преобразования предков не применяются / A layer lives in window coordinates: the ancestor transforms are not applied
     ui::Node* hitLayer(ui::Node& popup, Vec2 point)
     {
+        if (ui::insideSuppressedWebFallback(popup))
+            return nullptr;
         return hitNode(popup, point, {{}, point, ui::inheritedHitSize(popup.parent)}, &popup);
     }
 }

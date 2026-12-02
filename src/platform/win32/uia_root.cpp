@@ -54,7 +54,11 @@ namespace gran::platform::win32
         *result = nullptr;
         if (!alive())
             return static_cast<HRESULT>(UIA_E_ELEMENTNOTAVAILABLE);
-        *result = elementFor(_host, _host->tree->focus);
+        if (_host->window != nullptr && ::GetFocus() == _host->window)
+        {
+            const auto* focus = _host->tree->focus;
+            *result = elementFor(_host, focus ? focus : _host->tree->root);
+        }
         return S_OK;
     }
 

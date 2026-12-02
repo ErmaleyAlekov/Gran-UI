@@ -4,9 +4,54 @@
 
 namespace gran::markup::internal
 {
+    // Поле с сообщением занимает одну ячейку Grid или единственное место ребёнка Scroll.
+    // The field and its message occupy a single grid cell or the single child slot of a scroll view.
+    std::unique_ptr<ui::Node> buildUiChild(const beresta::Element& element, BuildContext& context)
+    {
+        auto input = buildNode(element, context);
+        if (input->content.fieldPath.empty())
+            return input;
+        using P = style::PropertyId;
+        auto group = std::make_unique<ui::Node>();
+        group->kind = ui::ElementKind::STACK;
+        auto& properties = input->declared.base;
+        for (auto it = properties.begin(); it != properties.end();)
+        {
+            const auto id = it->first;
+            if (id == P::MARGIN || (id >= P::GROW && id <= P::Z_INDEX))
+            {
+                group->declared.base.push_back(*it);
+                it = properties.erase(it);
+            }
+            else ++it;
+        }
+        ui::appendChild(*group, std::move(input));
+        auto message = std::make_unique<ui::Node>();
+        message->kind = ui::ElementKind::TEXT;
+        message->content.fieldMessage = true;
+        message->visible = false;
+        ui::appendChild(*group, std::move(message));
+        return group;
+    }
+
     // Перебор видов по их именам (видов немного, поиск только при загрузке) / Walking the kinds by their names (there are few kinds, the lookup happens only at load time)
     bool elementKind(std::string_view name, ui::ElementKind& kind) noexcept
     {
+        if (name == "DatePicker" || name == "TimePicker" || name == "ColorPicker" || name == "Calendar")
+        {
+            kind = name == "Calendar" ? ui::ElementKind::GRID : ui::ElementKind::COMBO_BOX;
+            return true;
+        }
+        if (name == "RangeSlider")
+        {
+            kind = ui::ElementKind::SLIDER;
+            return true;
+        }
+        if (name == "Form" || name == "Field" || name == "SearchBox" || name == "PasswordBox" || name == "TagBox")
+        {
+            kind = name == "Form" || name == "TagBox" ? ui::ElementKind::STACK : ui::ElementKind::INPUT;
+            return true;
+        }
         for (int index = 0; index <= static_cast<int>(ui::LAST_MARKUP_KIND); ++index)
         {
             if (name == ui::elementName(static_cast<ui::ElementKind>(index)))
@@ -62,7 +107,7 @@ namespace gran::markup::internal
             if (isSlotElement(*child))
                 buildSlot(*child, node, context);
             else if (isUiElement(*child))
-                ui::appendChild(node, buildNode(*child, context));
+                ui::appendChild(node, buildUiChild(*child, context));
             else if (child->getLocalName() == "ItemTemplate")
                 node.itemTemplate = buildNode(*firstElementChild(*child), context);
         }

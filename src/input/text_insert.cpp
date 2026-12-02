@@ -47,7 +47,18 @@ namespace gran::input
             std::size_t kept = countUtf8(content.text) - countUtf8(content.text.substr(from, to - from));
             if (clean.empty() || content.readOnly || (limit > 0 && kept + countUtf8(clean) > limit))
                 return false;
-            return internal::applyEdit(state, input, internal::TextEdit{from, to, clean, kind});
+            std::size_t suffix = 0;
+            if (content.editableCombo && kind == internal::EditKind::TYPING && to == content.text.size())
+            {
+                const std::string prefix = content.text.substr(0, from) + clean;
+                const ui::Node* item = ui::comboSuggestion(input, prefix);
+                if (item && (!limit || countUtf8(item->content.text) <= limit))
+                {
+                    suffix = item->content.text.size() - prefix.size();
+                    clean.append(item->content.text, prefix.size(), suffix);
+                }
+            }
+            return internal::applyEdit(state, input, internal::TextEdit{from, to, clean, kind}, suffix);
         }
     }
 

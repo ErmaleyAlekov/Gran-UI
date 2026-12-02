@@ -60,13 +60,15 @@ Retained mode: each stage is recalculated only by dirty flags (`STYLE_DIRTY` →
 
 The engine draws the interface itself and does not use a browser for this. `<WebView>` is the only place where web content appears; it is displayed by the system browser through the `platform::WebView` interface (Bridge pattern):
 
-- `platform/webview2/` — Windows, WebView2. Compiled only with the SDK (`WEBVIEW2_SDK`); otherwise, `platform/web_view_fallback.cpp` returns `nullptr`, and the element remains a background.
-- The `WebView2Loader.dll` loader is connected via `LoadLibraryEx` (program directory and System32) on the first display of the element; COM is a single-threaded apartment of the window thread.
+- `platform/webview2/` — Windows, WebView2. Compiled only with the SDK (`WEBVIEW2_SDK`); otherwise, `platform/web_view_fallback.cpp` returns `nullptr`, and the element displays its fallback children.
+- At startup, `Application` checks `WebView2Loader.dll` through `LoadLibraryEx` (the program directory and System32),
+  checks for the runtime, and checks that the thread can enter a single-threaded COM apartment. `$webViewAvailable`
+  exposes that result. The browser is created on first display. Failure to create an individual browser restores its fallback content.
 - Creation is asynchronous: COM callbacks (`ComCallback`, without lambdas) hold a weak reference to the core, so closing during creation is safe; commands are queued until readiness.
 - After each frame, `app::syncWebViews` iterates through visible nodes, calculates the content block in physical pixels and the visible part (clipping `Scroll`/`overflow`), creates the browser on the first display, and only passes changes. The visible part is set by the child frame window, and the page inside it is shifted by the invisible part.
 - Page messages are queued and processed after window events (`deliverWebMessages`), not inside the browser callback.
 - Currently, the page is a child window above the engine frame. The next step is composition mode (`ICoreWebView2CompositionController` + DirectComposition): the page will become a visual between engine layers, pop-up layers will appear above it, rounding and transparency will be added; input will then be redirected by the engine.
-- macOS — WKWebView, Linux — WebKitGTK: the same `platform::WebView` interface.
+- Linux and macOS use the fallback implementation. WKWebView and WebKitGTK are planned extensions of the same `platform::WebView` interface.
 
 
 ### The platform contract (`platform::`)

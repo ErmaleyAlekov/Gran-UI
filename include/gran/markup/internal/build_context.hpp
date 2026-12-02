@@ -164,6 +164,7 @@ namespace gran::markup::internal
 
     // Дети-элементы узла и шаблон записи списка (<ItemTemplate>) / The element children of a node and the list record template (<ItemTemplate>)
     void buildChildren(const beresta::Element& element, ui::Node& node, BuildContext& context);
+    std::unique_ptr<ui::Node> buildUiChild(const beresta::Element& element, BuildContext& context);
 
     // ---- node_bindings.cpp ----
 
@@ -273,6 +274,8 @@ namespace gran::markup::internal
     // Текст тега TextArea как есть, без первого перевода строки после открывающего тега (как у <textarea>)
     // The TextArea tag text as is, without the first line break after the opening tag (as for <textarea>)
     std::string fieldText(const std::string& text);
+    // Текст и CDATA непосредственно внутри тега / Text and CDATA directly inside the tag
+    std::string directText(const beresta::Element& element);
 
     // ---- text_runs_builder.cpp ----
 

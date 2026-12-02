@@ -1,4 +1,5 @@
 #include "gran/ui/data_grid.hpp"
+#include "gran/markup/form.hpp"
 
 namespace gran::ui
 {
@@ -20,6 +21,7 @@ namespace gran::ui
             if (node.content.grid)
                 copy->content.grid = std::make_shared<GridState>(*node.content.grid);
             copy->visible = node.visible;
+            copy->suppressWebFallback = node.suppressWebFallback;
             copy->enabled = node.enabled;
             copy->line = node.line;
             copy->column = node.column;
@@ -27,6 +29,11 @@ namespace gran::ui
                 copy->itemTemplate = copyTree(*node.itemTemplate);
             for (const std::unique_ptr<Node>& child : node.children)
                 appendChild(*copy, copyTree(*child));
+            if (node.content.form && node.content.fieldPath.empty())
+            {
+                copy->content.form = std::make_shared<markup::FormDocument>(*node.content.form);
+                markup::initializeFormFields(*copy, copy->content.form);
+            }
             return copy;
         }
     }

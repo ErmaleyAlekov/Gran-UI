@@ -14,6 +14,25 @@
 
 namespace
 {
+    struct FocusMovingEditor : gran::input::ActionSink
+    {
+        gran::input::InputRouter* router = nullptr;
+        gran::ui::Node* next = nullptr;
+        int editingNotifications = 0;
+
+        void action(const std::string&, gran::ui::Node&) override {}
+
+        bool editorKey(gran::ui::Node&, const gran::platform::Event& event) override
+        {
+            if (event.key != gran::platform::Key::TAB)
+                return false;
+            router->focus(next);
+            return true;
+        }
+
+        void editingChanged() override { ++editingNotifications; }
+    };
+
     class ActionSinkStub : public gran::input::ActionSink
     {
     public:
@@ -356,6 +375,32 @@ namespace
     }
 
     // Копии полей снимка: его строки живут только внутри callback / Copies of the snapshot fields: its strings live only inside the callback
+    void testNumberBoxEditorTabCommitsOnce()
+    {
+        auto doc = support::layoutMarkup(
+            R"(<Window><Stack><NumberBox id="number" value="2"/><Input id="next"/></Stack></Window>)",
+            300, 200);
+        auto* number = gran::ui::findNode(*doc.root, "number");
+        FocusMovingEditor sink;
+        sink.next = gran::ui::findNode(*doc.root, "next");
+        TextLocatorStub locator;
+        gran::platform::HeadlessWindow window;
+        gran::input::InputRouter router(*doc.root, sink, &window, locator);
+        sink.router = &router;
+        router.focus(number);
+        sink.editingNotifications = 0;
+        number->content.text = "3";
+
+        gran::platform::Event tab;
+        tab.kind = gran::platform::EventKind::KEY_DOWN;
+        tab.key = gran::platform::Key::TAB;
+        router.handle(tab);
+        TEST_ASSERT(router.focused() == sink.next && number->content.value == 3.0f);
+        // Одно уведомление о смене фокуса и одно о подтверждении числа.
+        // One notification for the focus change and one for the numeric commit.
+        TEST_ASSERT(sink.editingNotifications == 2);
+    }
+
     struct Seen
     {
         std::string type;
@@ -408,6 +453,7 @@ namespace suites
 {
     void registerEventInputTests(test::TestRunner& runner)
     {
+        runner.add("number box: editor Tab focus change commits once", testNumberBoxEditorTabCommitsOnce);
         runner.add("events: double click", testDoubleClick);
         runner.add("events: minimum target click during a singular transform", testAnimatedTargetClick);
         runner.add("events: expanded hit target preserves clip and stacking", testExpandedTargetClipsAndStacks);

@@ -47,6 +47,13 @@ namespace gran::app
                 return "true";
             return "false";
         }
+        if (kind == ui::ElementKind::NUMBER_BOX)
+        {
+            float parsed = 0;
+            if (value.content.originalNumberText && !ui::parseNumberBox(value.content, parsed))
+                return *value.content.originalNumberText;
+            return ui::numberBoxText(ui::numberBoxDraft(value.content));
+        }
         if (kind == ui::ElementKind::SLIDER)
             return numberText(value.content.value);
         if (kind == ui::ElementKind::COMBO_BOX)
@@ -70,14 +77,24 @@ namespace gran::app
         else if (kind == ui::ElementKind::SLIDER)
             setSliderText(value, text);
         else if (kind == ui::ElementKind::COMBO_BOX)
-            ui::selectOption(value, ui::findOption(value, text));
+            ui::setComboValue(value, text);
         else
         {
             value.content.text = text;
             value.content.caret = text.size();
             value.content.anchor = text.size();
             if (select)
+            {
+                if (kind == ui::ElementKind::NUMBER_BOX)
+                {
+                    float parsed = 0;
+                    if (ui::parseNumberBox(value.content, parsed))
+                        ui::setNumberBoxValue(value, parsed);
+                    else
+                        value.content.originalNumberText = text;
+                }
                 value.content.anchor = 0;
+            }
         }
         ui::markDirty(value, ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);
     }

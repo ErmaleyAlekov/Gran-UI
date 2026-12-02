@@ -25,7 +25,7 @@ namespace gran::a11y
             case Role::CHECK_BOX: return PATTERN_TOGGLE;
             case Role::RADIO_BUTTON: case Role::TAB_ITEM: return PATTERN_SELECT;
             case Role::EDIT: case Role::COMBO_BOX: return PATTERN_TEXT;
-            case Role::SLIDER: case Role::PROGRESS_BAR: case Role::THUMB: return PATTERN_RANGE;
+            case Role::SPINNER: case Role::SLIDER: case Role::PROGRESS_BAR: case Role::THUMB: return PATTERN_RANGE;
             default: break;
         }
         if (!node.content.onClick.empty() && node.kind != ui::ElementKind::TREE_EXPANDER)
@@ -38,7 +38,7 @@ namespace gran::a11y
     {
         switch (roleOf(node))
         {
-            case Role::BUTTON: case Role::EDIT: case Role::CHECK_BOX: case Role::SLIDER: case Role::MENU_ITEM:
+            case Role::BUTTON: case Role::EDIT: case Role::CHECK_BOX: case Role::SPINNER: case Role::SLIDER: case Role::MENU_ITEM:
             case Role::COMBO_BOX: case Role::RADIO_BUTTON: case Role::TAB_ITEM: case Role::THUMB:
             // Строку и ячейку «фокусирует» текущая запись списка в фокусе (app::accessFocusOf)
             // A row and a cell are "focused" by the current record of the focused list (app::accessFocusOf)
@@ -54,9 +54,9 @@ namespace gran::a11y
     {
         Role role = roleOf(node);
 
-        if (role == Role::EDIT)
+        if (role == Role::EDIT || role == Role::SPINNER)
             return node.content.readOnly;
-        return role == Role::COMBO_BOX || role == Role::PROGRESS_BAR;
+        return (role == Role::COMBO_BOX && !node.content.editableCombo) || role == Role::PROGRESS_BAR;
     }
 
     // Копия запроса (строка) может не поместиться в память: исключение не уходит в ОС / The request copy (a string) may not fit into memory: the exception does not leave into the OS

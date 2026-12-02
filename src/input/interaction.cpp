@@ -1,4 +1,5 @@
 #include "gran/input/input_router.hpp"
+#include "gran/ui/picker.hpp"
 
 namespace gran::input
 {
@@ -74,11 +75,24 @@ namespace gran::input
     {
         if (disabled(&control))
             return;
+        if (control.kind == ui::ElementKind::BUTTON && control.parent && control.parent->content.tagBox)
+        {
+            auto& owner = *control.parent;
+            const bool changed = ui::editTag(owner, control);
+            if (state.hover && state.hover->parent == &owner && !state.hover->visible)
+                changeHover(state, nullptr);
+            changeFocus(state, owner.children.front().get());
+            if (changed && !owner.content.onChange.empty()) state.actions->action(owner.content.onChange, owner);
+            return;
+        }
         activateWindow(state, control);
         if (control.kind == ui::ElementKind::MENU_ITEM && ui::submenuOf(control) != nullptr)
             openSubmenu(state, control);
         else if (control.kind == ui::ElementKind::MENU_ITEM)
+        {
             chooseItem(state, control);
+            return;
+        }
         if (control.kind == ui::ElementKind::MENU_ITEM)
             return;
         openAttached(state, control);

@@ -6,7 +6,8 @@ namespace gran::platform::win32
 {
     // Элемент рождается со ссылкой 1 (её получает тот, кто его создал) / The element is born with reference 1 (its creator gets it)
     UiaElement::UiaElement(std::shared_ptr<UiaHost> host, const ui::Node* node)
-        : _host(std::move(host)), _node(node), _serial(0)
+        : _host(std::move(host)), _node(node), _serial(0),
+          _windowRoot(node != nullptr && _host->tree != nullptr && node == _host->tree->root)
     {
         if (_node != nullptr)
             _serial = _node->serial;

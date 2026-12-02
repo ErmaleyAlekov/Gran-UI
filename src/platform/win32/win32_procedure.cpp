@@ -97,6 +97,8 @@ namespace gran::platform::win32
             else
                 return false;
             self.push(event);
+            if (event.kind == EventKind::FOCUS_GAINED)
+                self.accessFocusChanged();
             return true;
         }
     }

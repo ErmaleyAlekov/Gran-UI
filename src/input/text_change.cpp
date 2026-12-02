@@ -1,5 +1,6 @@
 #include "gran/input/internal/text_history.hpp"
 #include "gran/input/internal/text_cursor.hpp"
+#include "gran/utils/utf8.hpp"
 
 #include <algorithm>
 #include <memory>
@@ -8,6 +9,30 @@ namespace gran::input::internal
 {
     namespace
     {
+        // Маска допускает незаконченный префикс. # — цифра, ? — один символ, обратная косая экранирует литерал.
+        // A mask accepts an incomplete prefix. # is a digit, ? is one character, backslash escapes a literal.
+        bool matchesMask(std::string_view text, std::string_view mask) noexcept
+        {
+            std::size_t symbol = 0;
+            std::size_t token = 0;
+            while (symbol < text.size())
+            {
+                if (token == mask.size())
+                    return false;
+                char32_t pattern = decodeUtf8(mask, token);
+                char32_t value = decodeUtf8(text, symbol);
+                if (pattern == '?' || (pattern == '#' && value >= '0' && value <= '9'))
+                    continue;
+                if (pattern == '#')
+                    return false;
+                if (pattern == '\\' && token < mask.size())
+                    pattern = decodeUtf8(mask, token);
+                if (value != pattern)
+                    return false;
+            }
+            return true;
+        }
+
         /*
         ** Шаг пишется до замены: ему нужны каретка и выделение «до». Поле с undo="false" историю не ведёт
         ** (и прежнюю, если атрибут сменили из кода, отпускает).
@@ -31,13 +56,15 @@ namespace gran::input::internal
     }
 
     // Границы правки ограничены текстом: вызывающие берут их из каретки и выделения / The edit bounds are clamped by the text: the callers take them from the caret and the selection
-    bool applyEdit(RouterState& state, ui::Node& input, const TextEdit& edit)
+    bool applyEdit(RouterState& state, ui::Node& input, const TextEdit& edit, std::size_t selectedSuffix)
     {
         ui::NodeContent& content = input.content;
         std::size_t to = std::min(edit.to, content.text.size());
         std::size_t from = std::min(edit.from, to);
 
-        if (content.readOnly || (from == to && edit.inserted.empty()))
+        if (content.readOnly || !content.relevant || (from == to && edit.inserted.empty()))
+            return false;
+        if (!content.inputMask.empty() && !matchesMask(std::string(content.text).replace(from, to - from, edit.inserted), content.inputMask))
             return false;
         if (content.undoable)
         {
@@ -55,7 +82,7 @@ namespace gran::input::internal
             content.history.reset();
         }
         content.caret = from + edit.inserted.size();
-        content.anchor = content.caret;
+        content.anchor = content.caret - std::min(selectedSuffix, edit.inserted.size());
         textChanged(state, input);
         return true;
     }

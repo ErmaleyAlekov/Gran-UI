@@ -1,4 +1,6 @@
 #include "gran/ui/node_state.hpp"
+#include "gran/markup/form.hpp"
+#include "gran/ui/picker.hpp"
 #include "node_state_walk.hpp"
 
 #include <algorithm>
@@ -41,19 +43,44 @@ namespace gran::ui
         */
         void restoreNode(Node& node, const SavedState& saved)
         {
+            if (saved.form && node.content.form && node.content.fieldPath.empty() && node.content.form->restore(*saved.form))
+                markup::initializeFormFields(node, node.content.form);
+            if (saved.tagBox && node.content.tagBox) setTags(node, saved.option);
+            if (saved.picker == PickerKind::CALENDAR && node.content.picker == PickerKind::CALENDAR)
+            {
+                node.content.text = node.content.option = saved.option;
+                node.content.pickerMonth = 0;
+                refreshCalendar(node);
+            }
             switch (node.kind)
             {
+                case ElementKind::NUMBER_BOX:
+                    setNumberBoxValue(node, saved.value);
+                    if (node.content.value == saved.value)
+                        restoreField(node, saved);
+                    break;
                 case ElementKind::INPUT: case ElementKind::TEXT_AREA:
                     restoreField(node, saved);
+                    if (node.kind == ElementKind::TEXT_AREA) node.layout.scrollOffset = saved.scroll;
+                    if (node.content.form) markup::validateFormField(node);
                     break;
                 case ElementKind::CHECKBOX: case ElementKind::RADIO_BUTTON: case ElementKind::SWITCH:
                     setChecked(node, saved.checked);
                     break;
                 case ElementKind::SLIDER: case ElementKind::PROGRESS_BAR:
                     node.content.value = std::min(node.content.maximum, std::max(node.content.minimum, saved.value));
+                    if (node.content.rangeSlider)
+                    {
+                        if (saved.rangeSlider) node.content.upperValue = std::clamp(saved.upperValue, node.content.minimum, node.content.maximum);
+                        node.content.value = std::min(node.content.value, node.content.upperValue);
+                    }
                     break;
                 case ElementKind::COMBO_BOX:
-                    selectOption(node, findOption(node, saved.option));
+                    if (node.content.picker != saved.picker) break;
+                    setComboValue(node, saved.option);
+                    if (node.content.editableCombo && saved.editableCombo
+                        && (node.content.picker == PickerKind::COLOR || node.content.text == saved.text))
+                        restoreField(node, saved);
                     break;
                 case ElementKind::TABS:
                     selectTab(node, saved.option);

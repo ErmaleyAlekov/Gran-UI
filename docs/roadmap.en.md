@@ -8,7 +8,7 @@
 > and deadlines **will change** as the engine develops: based on user feedback, what is discovered during implementation, and as new tasks appear. Dates are guidelines, not promises. Done items are moved to the [CHANGELOG](../CHANGELOG.en.md), versioning rules are in [docs/versioning.en.md](versioning.en.md).
 >
 > Updated: 2026-11-20 (step 2.2.6 — table and tree accessibility, a check of edits by code — is done; earlier 2.2.3–2.2.5; 0.2.0 is released; macOS M1–M6 are done,
-> the direction is paused until a real Mac; the user-customizable interface is section "C", release 0.4.0).
+> the direction is paused until a real Mac. The customizable interface in section "C" shipped in 0.3.0 and was verified for 0.4.0.)
 
 ## Table of Contents
 
@@ -77,9 +77,9 @@ the code editor (2.5) and the stabilization take longer. The manual checks set t
 |---|---|---|
 | **0.1.0** | released 2026-11-09 | First release with a tag: stage 1 completely, semantic versions, `gran_export.h`, sanitizer builds, the first manual check tasks (P.16), `release/0.1` branch |
 | **0.2.0** | released 2026-11-16 | 2.1 Window frame; macOS without a Mac — M1–M6 (the Cocoa window is preliminary, checked only in CI); CI on every push (P.1) with sanitizers and GPU debug layers (P.16); the release build by tag with Windows and Linux archives (P.2); `release/0.2` branch |
-| **0.3.0** | early December 2026 | 2.2 TreeView and DataGrid; ABI check on release branches (P.3, P.4); video memory accounting and a device loss test (R.2) |
-| **0.4.0** | mid-December 2026 | C. User-customizable interface: limits from the developer, an overlay patch, the edit mode, the palette and compound commands, user styles, profiles |
-| **0.5.0** | late December 2026 | 2.3 Input fields and forms; fallback content for `<WebView>` without a browser (R.5) |
+| **0.3.0** | released 2026-11-28 | 2.2 TreeView and DataGrid, ABI checks on release branches (P.3, P.4), video memory accounting and a device loss test (R.2), and the customizable interface (C.1–C.7) |
+| **0.4.0** | December 2, 2026 | 2.3 Input controls and forms, `<WebView>` fallback content (R.5), and verification of the customizable interface (C.1–C.7) |
+| **0.5.0** | late December 2026 | Scope to be confirmed after moving 2.3 and R.5 into 0.4.0 |
 | **0.6.0** | early January 2027 | 2.4 Feedback (notifications, indicators, wizard) |
 | **0.7.0** | January 2027 | 2.5 Text for editing (formatted text editor, code editor, IME) |
 | **0.8.0** | late January 2027 | 2.6 Charts for dashboards |
@@ -179,11 +179,11 @@ The section is compiled according to the recommendations of the project's lead d
 
 ### R.5 Embedded browser on Linux
 
-**Currently:** `<WebView>` works only on Windows (WebView2); on Linux, it is an empty block. **Risk:** programs that need web content on Linux receive a hole in the interface. **Options:**
+**Currently:** `<WebView>` works only on Windows (WebView2); on Linux it displays its fallback children. **Risk:** programs that need web content on Linux receive a hole in the interface. **Options:**
 1. **WebKitGTK via `dlopen`** (as already done with Vulkan): no dependency at build time, available in repositories of Astra, Alt, and RED OS, separate web process. Complexity—embedding a GTK window in an X11 engine window and synchronizing event loops.
 2. **Embedded Chromium (CEF):** consistent behavior everywhere, but +100–200 MB to the package and its own security update.
 3. **Leave WebView only for Windows:** honestly document it, and on other OSes show fallback content.
-**Recommendation:** immediately—option 3 as a mandatory foundation: child content of `<WebView>` is displayed when the browser is not available, and the `$webViewAvailable` variable for markup; then—option 1 for Linux, if a program needs it. CEF—only by direct request. **When:** fallback content—0.4; WebKitGTK—stage 3 or 4.
+**Recommendation:** option 3 is implemented: child content of `<WebView>` is displayed when the browser is not available, and the `$webViewAvailable` variable for markup; then—option 1 for Linux, if a program needs it. CEF—only by direct request. **When:** fallback content—0.4; WebKitGTK—stage 3 or 4.
 
 ## Stage 2. Controls for Large Programs
 
@@ -215,8 +215,11 @@ Steps (split on 2026-11-16; every step brings tests, snapshots, XSD, UIA, the C 
 
 ### 2.3 Input Fields and Forms
 
-- Elements: NumberBox/SpinBox, ComboBox with editing and autocomplete, search field, password, input mask, DatePicker and calendar, TimePicker, ColorPicker, RangeSlider, tag field.
-- **Forms in the spirit of XForms:** field type and constraints taken from XSD (length, pattern, range, enumeration); `required`, `readonly`, `relevant` — binding expressions; validation messages shown next to the field and taken from the message catalog.
+- [x] `NumberBox` with text entry and step buttons.
+- [x] ComboBox with editing and autocomplete, search field, password, input mask, DatePicker and calendar, TimePicker, ColorPicker, RangeSlider, tag field.
+- [x] **Forms in the spirit of XForms:** a form specifies the XML document schema and each field specifies the path to its value in the document. The XSD supplies field types and constraints (length, pattern, range, enumeration); `required`, `readonly`, `relevant` are binding expressions. Validation messages from the message catalog appear next to the field.
+
+See the [working example](../samples/forms.xml) and the [Windows screen reader check](../tests/manual/tasks/2026-12-01-forms-narrator.md).
 
 ### 2.4 Feedback
 
@@ -239,7 +242,7 @@ Steps (split on 2026-11-16; every step brings tests, snapshots, XSD, UIA, the C 
 
 See the [guide](guide.en.md#user-customization) for the implementation of C.1–C.7 and the editor example. [T-253](../tests/manual/tasks/2026-11-27-customization.md) covers the live window, screen reader, and profiles across upgrades.
 
-Decision of 2026-11-16 (the user): moved from "Future Ideas" into the plan, release 0.4.0 — right after DataGrid.
+Moved from "Future Ideas" into the plan on 2026-11-16. It shipped alongside DataGrid in 0.3.0, and verification of C.1–C.7 finished for 0.4.0.
 This is the showcase of the engine: every user of a program changes the interface to suit themselves — the placement,
 the functions and the styles — without touching XML and without breaking the program. Qt, WPF and Electron have nothing
 like it out of the box; for Gran UI it continues the fact that the interface is data checked by a schema.
@@ -427,7 +430,7 @@ Ideas discussed but not yet part of the plan. Their content may change significa
 
 ### User-Customizable Interface
 
-Moved into the plan on 2026-11-16 — section [C](#c-user-customizable-interface), release 0.4.0.
+Moved into the plan on 2026-11-16 and shipped in 0.3.0. See section [C](#c-user-customizable-interface).
 
 ### macOS
 

@@ -17,7 +17,7 @@ namespace gran::input
             const ui::Node* modal = modalLayer(state);
             bool above = false;
 
-            if (disabled(&node))
+            if (disabled(&node) || !node.content.relevant || ui::insideSuppressedWebFallback(node))
                 return false;
             if (modal == nullptr)
                 return true;
@@ -62,6 +62,8 @@ namespace gran::input
         // A number in the range from a client: a slider — the value, a splitter handle — the first pane length (and onChange)
         bool setRangeValue(RouterState& state, ui::Node& node, float value)
         {
+            if (node.kind == ui::ElementKind::NUMBER_BOX)
+                return !node.content.readOnly && changeNumberBox(state, node, value);
             if (node.kind == ui::ElementKind::SLIDER)
                 return setSliderValue(state, node, value);
             if (node.kind != ui::ElementKind::SPLITTER_HANDLE || node.parent == nullptr || !setSplit(*node.parent, value))

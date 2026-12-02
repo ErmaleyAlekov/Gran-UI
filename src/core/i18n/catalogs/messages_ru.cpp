@@ -7,6 +7,10 @@ namespace gran::i18n
         // Русские тексты сообщений; {N} — аргументы format()
         // Russian message texts; {N} are the format() arguments
         const MessageText TEXTS[] = {
+            {Message::FORM_PATH, "Путь поля должен указывать на одно простое значение: {0}"},
+            {Message::FORM_REQUIRED, "Заполните обязательное поле."},
+            {Message::FORM_FILES, "Для Form укажите пути schema и document."},
+            {Message::FORM_INVALID, "Значение не соответствует схеме: {0}"},
             {Message::CAPI_ARGUMENT, "недопустимый аргумент или размер структуры ABI"},
             {Message::CAPI_NODE, "узел с id \"{0}\" не найден"},
             {Message::CAPI_PROPERTY, "неподдерживаемое свойство узла \"{0}\""},
@@ -65,7 +69,7 @@ namespace gran::i18n
             {Message::WEBVIEW_QUEUE_LIMIT, "превышен предел очереди сообщений WebView"},
             {Message::TEXT_LAYOUT_LIMIT, "длина текста превышает предел байтовых смещений раскладки"},
             {Message::WEBVIEW_UNAVAILABLE, "встроенный браузер недоступен (код 0x{0}): нужен WebView2Loader.dll рядом с программой и среда WebView2 Runtime"},
-            {Message::WEBVIEW_NOT_BUILT, "программа собрана без встроенного браузера: <WebView> показывает только фон (сборка с WEBVIEW2_SDK — см. docs/building.md)"},
+            {Message::WEBVIEW_NOT_BUILT, "встроенный браузер недоступен при запуске, <WebView> показывает запасное содержимое (см. docs/building.md)"},
             {Message::APP_WRONG_ELEMENT, "элемент {0} здесь не подходит: нужен {1}"},
             {Message::PLATFORM_WINDOW_FAILED, "не удалось создать окно: {0}"},
             {Message::PLATFORM_FILE_DIALOG_FAILED, "системный диалог файлов не открылся (код 0x{0})"},
@@ -184,6 +188,8 @@ namespace gran::i18n
             {Message::SETTINGS_DAMAGED, "файл настроек повреждён и сохранён как .bad, взяты значения по умолчанию: {0}"},
             {Message::GPU_ADAPTER_NOT_FOUND, "GRAN_ADAPTER=\"{0}\": нет подходящего видеоадаптера с таким именем ({1})"},
             {Message::TOOLBAR_MORE, "Ещё"},
+            {Message::RANGE_LOWER_BOUND, "нижняя граница"},
+            {Message::RANGE_UPPER_BOUND, "верхняя граница"},
             {Message::GPU_BAD_FRAME, "неверные данные кадра: {0}"},
             {Message::APP_DRIVER_NOT_HEADLESS, "AppDriver работает только с приложением без окон ОС (AppOptions::headless)"},
             {Message::APP_DRIVER_NO_WINDOW, "AppDriver: нет окна \"{0}\" (окна открываются в start() и шагах цикла)"},

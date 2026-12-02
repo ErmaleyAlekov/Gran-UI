@@ -645,6 +645,16 @@
   <xs:group name="UiElement">
     <xs:choice>
       <xs:element name="Stack" type="StackType"/>
+      <xs:element name="Form" type="FormType"/>
+      <xs:element name="Field" type="FormFieldType"/>
+      <xs:element name="SearchBox" type="InputType"/>
+      <xs:element name="PasswordBox" type="InputType"/>
+      <xs:element name="RangeSlider" type="RangeSliderType"/>
+      <xs:element name="DatePicker" type="PickerType"/>
+      <xs:element name="Calendar" type="PickerType"/>
+      <xs:element name="TimePicker" type="PickerType"/>
+      <xs:element name="ColorPicker" type="PickerType"/>
+      <xs:element name="TagBox" type="PickerType"/>
       <xs:element name="Box" type="StackType"/>
       <xs:element name="Grid" type="GridType"/>
       <xs:element name="Canvas" type="CanvasType"/>
@@ -656,6 +666,7 @@
       <xs:element name="Input" type="InputType"/>
       <xs:element name="CheckBox" type="CheckBoxType"/>
       <xs:element name="Slider" type="SliderType"/>
+      <xs:element name="NumberBox" type="SliderType"/>
       <xs:element name="TextArea" type="TextAreaType"/>
       <xs:element name="Popup" type="PopupType"/>
       <xs:element name="MenuItem" type="MenuItemType"/>
@@ -817,6 +828,34 @@
     </xs:complexContent>
   </xs:complexType>
 
+  <xs:complexType name="PickerType" mixed="true">
+    <xs:complexContent>
+      <xs:extension base="ElementBase">
+        <xs:attribute name="value" type="xs:string"/>
+        <xs:attribute name="onChange" type="Action"/>
+        <xs:attribute name="placeholder" type="xs:string"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="FormType" mixed="true">
+    <xs:complexContent>
+      <xs:extension base="StackType">
+        <xs:attribute name="schema" type="xs:string" use="required"/>
+        <xs:attribute name="document" type="xs:string" use="required"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="FormFieldType" mixed="true">
+    <xs:complexContent>
+      <xs:extension base="InputType">
+        <xs:attribute name="path" type="xs:string" use="required"/>
+        <xs:attribute name="required" type="BindableBoolean"/>
+        <xs:attribute name="readonly" type="BindableBoolean"/>
+        <xs:attribute name="relevant" type="BindableBoolean"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
   <xs:complexType name="StackType" mixed="true">
     <xs:complexContent>
       <xs:extension base="ContainerBase">
@@ -966,6 +1005,7 @@
         <xs:attribute name="placeholder" type="xs:string"/>
         <xs:attribute name="maxLength" type="xs:positiveInteger"/>
         <xs:attribute name="password" type="xs:boolean"/>
+        <xs:attribute name="mask" type="xs:string"/>
         <xs:attribute name="readOnly" type="xs:boolean"/>
         <!-- false — правки поля не попадают в историю отмены / false — the field edits do not go to the undo history -->
         <xs:attribute name="undo" type="xs:boolean"/>
@@ -1257,6 +1297,7 @@
           <xs:element name="MenuItem" type="MenuItemType" minOccurs="0" maxOccurs="unbounded"/>
           <xs:element name="ItemTemplate" type="ComboItemTemplateType" minOccurs="0"/>
         </xs:sequence>
+        <xs:attribute name="editable" type="xs:boolean"/>
         <xs:attribute name="value" type="xs:string"/>
         <xs:attribute name="placeholder" type="xs:string"/>
         <xs:attribute name="onChange" type="Action"/>
@@ -1284,6 +1325,7 @@
   <xs:complexType name="WebViewType" mixed="true">
     <xs:complexContent>
       <xs:extension base="ElementBase">
+        <xs:group ref="UiElement" minOccurs="0" maxOccurs="unbounded"/>
         <xs:attribute name="source" type="xs:string"/>
         <xs:attribute name="onMessage" type="Action"/>
         <xs:assert test="not(@source and text()[normalize-space(.)])"/>
@@ -1533,6 +1575,15 @@
     A slider: min < max, min ≤ value ≤ max, the step is positive and not above the range. The min and max defaults
     are repeated in the assertions: the default values do not get into the tree the assertions see.
   -->
+  <xs:complexType name="RangeSliderType" mixed="true">
+    <xs:complexContent>
+      <xs:extension base="SliderType">
+        <xs:attribute name="upper" type="BindableDecimal" use="required"/>
+        <xs:assert test="starts-with(@upper, '{') or (@upper le (if (@max) then @max else 100) and @upper ge (if (@min) then @min else 0))"/>
+        <xs:assert test="not(@value) or starts-with(@value, '{') or starts-with(@upper, '{') or @upper ge @value"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
   <xs:complexType name="SliderType" mixed="true">
     <xs:complexContent>
       <xs:extension base="ElementBase">

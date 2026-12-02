@@ -22,6 +22,8 @@ namespace gran::binding
     // Новая версия — только при настоящем изменении: присваивание того же значения ничего не пересчитывает / A new version only on a real change: assigning the same value recomputes nothing
     void ExpressionBindings::setVariable(const data::Variable& variable)
     {
+        if (variable.name == data::WEB_VIEW_AVAILABLE && this->variable(variable.name))
+            return;
         std::string value = normalized(variable);
         VariableSlot& slot = _variables[variable.name];
 

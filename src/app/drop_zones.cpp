@@ -22,7 +22,7 @@ namespace gran::app
         {
             Rect bounds;
 
-            if (!node.visible)
+            if (!ui::locallyVisible(node))
                 return;
             if (!node.content.onDrop.empty() || clipsChildren(node))
                 bounds = rectIntersect(clip, affineBounds(ui::nodeToWindow(node), node.layout.frame));

@@ -13,6 +13,11 @@ namespace gran::app
         // Without an OS the browser has nowhere to go: the element stays a placeholder, as in a build without a browser
         if (win.shared.options.headless)
             return;
+        if (!slot.node->suppressWebFallback)
+        {
+            slot.webFailed(0);
+            return;
+        }
         options.devTools = win.shared.options.debugLayer;
         slot.view = platform::createWebView(*win.window, slot, options);
     }

@@ -3,15 +3,15 @@
 
 namespace gran::ui
 {
-    // Список — последний ребёнок вида Popup (его добавляет построитель разметки) / The list is the last child of the Popup kind (the markup builder adds it)
+    // Первым идёт список. У корневого элемента приложение затем добавляет служебные меню.
+    // The list comes first. The application later appends service menus to the window root.
     Node* comboList(Node& combo) noexcept
     {
         if (combo.kind != ElementKind::COMBO_BOX || combo.children.empty())
             return nullptr;
-        Node& last = *combo.children.back();
-        if (last.kind != ElementKind::POPUP)
-            return nullptr;
-        return &last;
+        for (const auto& child : combo.children)
+            if (child->kind == ElementKind::POPUP) return child.get();
+        return nullptr;
     }
 
     // Как у <option> в HTML: без value значением служит подпись / As for an HTML <option>: without value the label serves as the value
@@ -59,6 +59,8 @@ namespace gran::ui
                 return false;
             value = optionValue(*item);
             label = item->content.text;
+            if (combo.content.picker != PickerKind::NONE)
+                label = value;
         }
         for (const std::unique_ptr<Node>& child : list->children)
             setChecked(*child, child.get() == item);

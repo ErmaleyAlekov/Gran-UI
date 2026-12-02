@@ -40,7 +40,7 @@ namespace gran::markup::internal
                 if (isSlotElement(*child))
                     buildSlot(*child, node, context);
                 else
-                    ui::appendChild(node, buildNode(*child, context));
+                    ui::appendChild(node, buildUiChild(*child, context));
             }
             return assigned;
         }

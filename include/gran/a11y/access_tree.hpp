@@ -26,7 +26,7 @@ namespace gran::a11y
         RADIO_BUTTON, TAB, TAB_ITEM, PROGRESS_BAR, MENU_BAR, TOOL_BAR, SEPARATOR, STATUS_BAR, THUMB, PANE,
         // Пункт 2.2.6: таблица и её строка заголовков, заголовок столбца, строка и ячейка таблицы, дерево и его строка
         // Item 2.2.6: a table and its header row, a column header, a table row and cell, a tree and its row
-        DATA_GRID, HEADER, HEADER_ITEM, DATA_ITEM, CELL, TREE, TREE_ITEM
+        DATA_GRID, HEADER, HEADER_ITEM, DATA_ITEM, CELL, TREE, TREE_ITEM, SPINNER
     };
 
     /*

@@ -14,7 +14,7 @@ namespace gran::ui
             {
                 const Node* child = pending.back();
                 pending.pop_back();
-                if (!child->visible || isLayer(*child))
+                if (!locallyVisible(*child) || isLayer(*child))
                     continue;
                 if (!child->content.text.empty() && !out.empty())
                     out += ' ';
@@ -38,7 +38,7 @@ namespace gran::ui
             {
                 Node& node = *pending.back();
                 pending.pop_back();
-                if (!node.visible || isLayer(node))
+                if (!locallyVisible(node) || isLayer(node))
                     continue;
                 if (node.kind == ElementKind::STATUS_SECTION)
                 {

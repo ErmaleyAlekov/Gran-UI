@@ -18,7 +18,8 @@ namespace gran::layout::internal
                 || kind == ui::ElementKind::GRID_CELL || kind == ui::ElementKind::TREE_VIEW || kind == ui::ElementKind::TREE_ROW
                 || ui::isLayer(node))
                 return true;
-            return node.kind == ui::ElementKind::BUTTON && !node.children.empty();
+            return (kind == ui::ElementKind::BUTTON || (kind == ui::ElementKind::WEB_VIEW && !node.suppressWebFallback))
+                && !node.children.empty();
         }
 
         // Строка таблицы и строка заголовков раскладывают ячейки по столбцам таблицы / A table row and the header row lay out the cells by the table columns
@@ -41,6 +42,8 @@ namespace gran::layout::internal
             return measureDataGrid(node, contentAvailable, pass);
         if (isGridLine(node))
             return measureGridRow(node, contentAvailable, pass);
+        if (node.kind == ui::ElementKind::POPUP && node.parent && node.parent->content.picker != ui::PickerKind::NONE)
+            return measureGrid(node, contentAvailable, pass);
         if (isStackLike(node))
             return measureStack(node, contentAvailable, pass);
         if (node.kind == ui::ElementKind::GRID)
@@ -73,6 +76,8 @@ namespace gran::layout::internal
             arrangeDock(node, content, pass);
         else if (isGridLine(node))
             arrangeGridRow(node, content, pass);
+        else if (node.kind == ui::ElementKind::POPUP && node.parent && node.parent->content.picker != ui::PickerKind::NONE)
+            arrangeGrid(node, content, pass);
         else if (isStackLike(node))
             arrangeStack(node, content, pass);
         if (ui::toolBarMore(node) != nullptr)

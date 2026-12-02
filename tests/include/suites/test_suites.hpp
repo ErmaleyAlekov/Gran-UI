@@ -58,6 +58,9 @@ namespace suites
     void registerWin32KeyMenuTests(test::TestRunner& runner);
     void registerDialogTests(test::TestRunner& runner);
     void registerWidgetTests(test::TestRunner& runner);
+    void registerNumberBoxTests(test::TestRunner& runner);
+    void registerComboBoxTests(test::TestRunner& runner);
+    void registerFormControlsTests(test::TestRunner& runner);
     void registerEventRoutingTests(test::TestRunner& runner);
     void registerEventInputTests(test::TestRunner& runner);
     void registerDataListTests(test::TestRunner& runner);

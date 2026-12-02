@@ -2,6 +2,9 @@
 #include "gran/core/gran_exception.hpp"
 #include "gran/core/i18n.hpp"
 #include "gran/style/value_parsers.hpp"
+#include "gran/markup/form.hpp"
+#include "gran/ui/picker.hpp"
+#include <algorithm>
 
 namespace gran::app
 {
@@ -34,6 +37,8 @@ namespace gran::app
         node.content.history.reset();
         node.content.caret = value.size();
         node.content.anchor = value.size();
+        if (node.content.editableCombo) ui::syncComboText(node);
+        if (node.content.form) markup::validateFormField(node);
         ui::markDirty(node, ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);
     }
 
@@ -43,6 +48,19 @@ namespace gran::app
     {
         if (property == "text")
             writeText(node, value);
+        else if (property == "upper" && node.content.rangeSlider)
+        {
+            node.content.upperValue = std::clamp(style::parseNumber(value), node.content.value, node.content.maximum);
+            ui::markDirty(node, ui::DIRTY_PAINT);
+        }
+        else if (property == "option" && node.content.tagBox)
+            ui::setTags(node, value);
+        else if (property == "option" && node.content.picker == ui::PickerKind::CALENDAR)
+        {
+            node.content.text = node.content.option = value;
+            node.content.pickerMonth = 0;
+            ui::refreshCalendar(node);
+        }
         else if (property == "style")
             app.setStyle(node, value);
         else if (property == "checked")

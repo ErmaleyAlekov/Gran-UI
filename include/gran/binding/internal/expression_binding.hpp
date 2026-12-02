@@ -242,6 +242,9 @@ namespace gran::binding
         std::string sourceName;
         // Значение, записанное в узел последним (для двусторонней — прочитанное из узла после записи) / The value written into the node last (for a two-way one — read from the node after writing)
         std::string applied;
+        // Результат выражения до ограничения числа границами NumberBox.
+        // The expression result before NumberBox clamps the number to its bounds.
+        std::string evaluatedNumberBoxValue;
         // stale — ещё не вычислялась (двусторонняя запись не делается); forced — пересчитать, хотя зависимости те же (новый преобразователь)
         // stale — not evaluated yet (no two-way write is made); forced — recompute although the dependencies are the same (a new converter)
         bool stale = true;

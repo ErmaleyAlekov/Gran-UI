@@ -39,7 +39,7 @@ namespace gran::app
         // Вид, хранящий значение, которое правит пользователь / A kind holding the value the user edits
         bool isValueKind(ui::ElementKind kind) noexcept
         {
-            return kind == ui::ElementKind::INPUT || kind == ui::ElementKind::TEXT_AREA || kind == ui::ElementKind::COMBO_BOX
+            return kind == ui::ElementKind::NUMBER_BOX || kind == ui::ElementKind::INPUT || kind == ui::ElementKind::TEXT_AREA || kind == ui::ElementKind::COMBO_BOX
                 || kind == ui::ElementKind::CHECKBOX || kind == ui::ElementKind::SWITCH || kind == ui::ElementKind::SLIDER;
         }
     }

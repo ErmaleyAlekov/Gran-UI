@@ -97,7 +97,7 @@ namespace gran::layout::internal
     {
         for (const std::unique_ptr<ui::Node>& child : node.children)
         {
-            if (!child->visible)
+            if (!ui::locallyVisible(*child))
                 continue;
             if (ui::isLayer(*child))
             {

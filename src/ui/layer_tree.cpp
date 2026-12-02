@@ -13,12 +13,27 @@ namespace gran::ui
         return last;
     }
 
+    bool locallyVisible(const Node& node) noexcept
+    {
+        return node.visible && node.content.relevant && (!node.parent || !node.parent->suppressWebFallback);
+    }
+
+    bool insideSuppressedWebFallback(const Node& node) noexcept
+    {
+        for (const Node* parent = node.parent; parent; parent = parent->parent)
+        {
+            if (parent->suppressWebFallback)
+                return true;
+        }
+        return false;
+    }
+
     // Скрытый предок прячет всё поддерево (закрытый слой — тоже) / A hidden ancestor hides the whole subtree (a closed layer too)
     bool isShown(const Node& node) noexcept
     {
         for (const Node* current = &node; current != nullptr; current = current->parent)
         {
-            if (!current->visible)
+            if (!locallyVisible(*current))
                 return false;
         }
         return true;
@@ -31,7 +46,11 @@ namespace gran::ui
         if (subtree.kind == ElementKind::COMBO_BOX)
         {
             std::string value = subtree.content.option;
-            selectOption(subtree, findOption(subtree, value));
+            Node* item = findOption(subtree, value);
+            selectOption(subtree, item);
+            if (!item && subtree.content.editableCombo)
+                subtree.content.text = value;
+            if (subtree.content.picker != PickerKind::NONE) subtree.content.text = value;
             subtree.content.option = value;
         }
         for (const std::unique_ptr<Node>& child : subtree.children)

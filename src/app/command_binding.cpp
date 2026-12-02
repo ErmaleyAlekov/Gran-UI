@@ -21,6 +21,11 @@ namespace gran::app
             ui::internal::Preorder traversal(node, true);
             while (auto* current = traversal.next())
             {
+                if (!only && current->kind == ui::ElementKind::WEB_VIEW)
+                {
+                    const auto* available = win.shared.lists.variable(data::WEB_VIEW_AVAILABLE);
+                    current->suppressWebFallback = available && available->value == "true";
+                }
                 if (!current->content.command.empty() && (only == nullptr || *only == current->content.command))
                     bindNode(win, *current);
             }

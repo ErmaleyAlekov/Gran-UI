@@ -22,7 +22,7 @@ namespace gran::app
         {
             Rect childClip = clip;
 
-            if (!node.visible)
+            if (!ui::locallyVisible(node))
                 return;
             if (node.kind == ui::ElementKind::WEB_VIEW)
                 placeWebView(win, node, clip, pass);
@@ -30,6 +30,22 @@ namespace gran::app
                 childClip = rectIntersect(clip, affineBounds(ui::nodeToWindow(node), node.layout.frame));
             for (const std::unique_ptr<ui::Node>& child : node.children)
                 walk(win, *child, childClip, pass);
+        }
+    }
+
+    // После выхода из колбэка можно закрыть браузер и показать детей / After the callback the browser can be closed and its children shown
+    void applyWebFailures(AppWindow& win)
+    {
+        for (const auto& slot : win.webSlots)
+        {
+            if (!slot->failed)
+                continue;
+            slot->view.reset();
+            if (slot->node->suppressWebFallback)
+            {
+                slot->node->suppressWebFallback = false;
+                ui::markDirty(*slot->node, ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);
+            }
         }
     }
 

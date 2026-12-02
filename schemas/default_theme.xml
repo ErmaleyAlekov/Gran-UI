@@ -25,6 +25,7 @@
       <Disabled opacity="0.5"/>
       <Invalid borderColor="#d92d20" boxShadow="0 0 0 3 rgba(217, 45, 32, 0.18)"/>
     </Style>
+    <Style name="NumberBox" basedOn="Input"/>
     <Style name="TextArea" basedOn="Input" lineHeight="1.4"/>
     <Style name="CheckBox" cursor="pointer">
       <Disabled opacity="0.5"/>

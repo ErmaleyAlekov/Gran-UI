@@ -10,6 +10,20 @@ Version sections: "Added", "Changed", "Incompatible Changes", "Deprecated", "Rem
 
 ## [Unreleased]
 
+### Added
+
+- `<NumberBox>` supports numeric entry, mouse and arrow-key stepping, two-way binding and UI Automation RangeValue.
+- `<WebView>` displays its child elements when the browser is unavailable. The boolean `$webViewAvailable` is available before the first window loads.
+- Editable combo boxes support free text and completion from the option list. Markup now supports search, password and masked inputs, calendars, date, time and color pickers, two-thumb ranges and tags.
+- Forms bind fields to paths in an XML document and validate edits against its XSD. A message appears beside a field when validation fails. The application can read the accepted document. [Example](samples/forms.xml).
+
+### Fixed
+
+- WebView2 availability accounts for the current thread’s COM apartment. Hidden popups inside a WebView no longer intercept pointer input.
+- Windows Narrator can traverse a window from the keyboard when focus returns to a window with no active field. Numeric fields expose their read-only state, and range sliders announce the active endpoint.
+- Tabbing out of a numeric field commits it once. Changes to the bound value refresh the draft. Selecting the same date again preserves the full date.
+- Form fields support XPath paths with predicates. Compatible fields preserve drafts, caret position, edit history and scroll position when restored.
+
 ## [0.3.0] — 2026-11-28
 
 ### Added

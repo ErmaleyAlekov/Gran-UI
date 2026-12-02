@@ -39,7 +39,7 @@ namespace gran::a11y
             {
                 const auto* child = pending.back();
                 pending.pop_back();
-                if (!child->visible || hiddenText(*child))
+                if (!ui::locallyVisible(*child) || hiddenText(*child))
                     continue;
                 if (!child->content.text.empty() && !out.empty())
                     out += ' ';

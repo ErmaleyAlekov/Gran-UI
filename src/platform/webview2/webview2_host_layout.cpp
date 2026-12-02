@@ -4,6 +4,11 @@
 
 namespace gran::platform
 {
+    bool webViewAvailable() noexcept
+    {
+        return webview2::runtimeInstalled();
+    }
+
     /*
     ** Нет загрузчика WebView2Loader.dll рядом с программой или COM не входит в однопоточный
     ** апартамент — браузер недоступен: получатель узнаёт об этом сразу, вызов возвращает nullptr.

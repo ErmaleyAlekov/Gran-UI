@@ -223,6 +223,7 @@ namespace gran::input
         ui::Node* pressed = nullptr;
         ui::Node* focus = nullptr;
         ui::Node* drag = nullptr;
+        bool pendingRangeThumb = false;
         ui::Node* selection = nullptr;
         ui::Node* selecting = nullptr;
         const ui::Node* goalNode = nullptr;
@@ -558,9 +559,14 @@ namespace gran::input
     bool setSliderValue(RouterState& state, ui::Node& slider, float value);
 
     // Значение ползунка по координате мыши (с шагом) и действие onChange / The slider value by the mouse coordinate (with the step) and the onChange action
-    void dragSlider(RouterState& state, ui::Node& slider, float x);
+    void dragSlider(RouterState& state, ui::Node& slider, float x, bool begin = false);
 
     // Клавиши стрелок у ползунка; true — значение изменилось / The arrow keys on a slider; true — the value changed
+    bool changeNumberBox(RouterState& state, ui::Node& node, float value);
+    void commitNumberBox(RouterState& state, ui::Node& node, int direction);
+    bool numberBoxKey(RouterState& state, ui::Node& node, platform::Key key);
+    int numberBoxArrow(const ui::Node& node, Vec2 point) noexcept;
+
     bool stepSlider(RouterState& state, ui::Node& slider, int direction);
 
     // ---- span_links.cpp ----

@@ -12,7 +12,7 @@ namespace gran::a11y
                 return true;
             for (const std::unique_ptr<ui::Node>& child : current.children)
             {
-                if (child->visible && containsIn(*child, node))
+                if (ui::locallyVisible(*child) && containsIn(*child, node))
                     return true;
             }
             return false;

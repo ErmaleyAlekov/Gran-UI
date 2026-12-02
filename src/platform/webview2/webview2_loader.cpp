@@ -47,26 +47,37 @@ namespace gran::platform::webview2
         }
 
         // Загрузчик рядом с программой или в System32 / The loader next to the program or in System32
-        CreateEnvironmentFunction loadFactory() noexcept
+        HMODULE loader() noexcept
         {
-            HMODULE module = LoadLibraryExW(L"WebView2Loader.dll", nullptr,
+            static HMODULE const module = LoadLibraryExW(L"WebView2Loader.dll", nullptr,
                 LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
 
-            if (module == nullptr)
-                return nullptr;
-            return reinterpret_cast<CreateEnvironmentFunction>(
-                reinterpret_cast<void*>(GetProcAddress(module, "CreateCoreWebView2EnvironmentWithOptions")));
+            return module;
         }
     }
 
     // Один раз на процесс; модуль загрузчика не выгружается (среда браузера живёт до конца) / Once per process; the loader module is not unloaded (the browser environment lives until the end)
     CreateEnvironmentFunction environmentFactory() noexcept
     {
-        static const CreateEnvironmentFunction FACTORY = loadFactory();
+        static const auto FACTORY = loader() ? reinterpret_cast<CreateEnvironmentFunction>(
+            reinterpret_cast<void*>(GetProcAddress(loader(), "CreateCoreWebView2EnvironmentWithOptions"))) : nullptr;
 
         if (FACTORY == nullptr || !enterApartment())
             return nullptr;
         return FACTORY;
+    }
+
+    bool runtimeInstalled() noexcept
+    {
+        if (environmentFactory() == nullptr)
+            return false;
+        using Version = HRESULT (STDAPICALLTYPE*)(PCWSTR, LPWSTR*);
+        auto query = reinterpret_cast<Version>(reinterpret_cast<void*>(
+            GetProcAddress(loader(), "GetAvailableCoreWebView2BrowserVersionString")));
+        LPWSTR version = nullptr;
+        bool available = query && SUCCEEDED(query(nullptr, &version)) && version && *version;
+        CoTaskMemFree(version);
+        return available;
     }
 
     // Рядом с программой писать нельзя (Program Files), поэтому — локальные данные пользователя

@@ -80,7 +80,7 @@ int main()
 копии записей списков), изменённые перестраиваются на месте — сам изменившийся узел остаётся тем же объектом,
 его потомки строятся заново. Добавление или удаление ребёнка перестраивает родителя. Модели не трогаются.
 Иначе дерево заменяется целиком (ниже). В обоих случаях состояние пользователя — текст `Input`/`TextArea`
-с кареткой и историей, отметки, значения Slider/ProgressBar, выбор ComboBox и Tabs, прокрутка `Scroll` и
+с кареткой и историей, отметки, значения NumberBox, Slider и ProgressBar, выбор ComboBox и Tabs, прокрутка `TextArea` и `Scroll` и
 фокус — переходит на новые узлы с тем же `id`, а у узлов без `id` — по месту относительно ближайшего предка с `id`.
 
 При полной замене:
@@ -198,13 +198,15 @@ app.saveMarkupFile("layout.xml");                   // разметка с но�
 - `setVariable(name, std::string)`: переменная `$name` выражений `{…}` с прежним типом (новая — строка);
   `setVariableNumber(name, double)`, `setVariableBoolean(name, bool)` задают тип явно;
   `variable(name) -> std::optional<std::string>` — значение текстом (логическое — `"true"`/`"false"`).
+  Системная логическая переменная `webViewAvailable` доступна до загрузки разметки и защищена от перезаписи.
 - `setConverter(name, binding::Converter{toView, toSource})`: преобразователь для `{выражение ; name}`;
   пустой `toSource` делает привязку односторонней. Исключение из преобразователя оставляет свойство прежним.
 - `refreshBindings()`: пересчитать выражения сейчас (движок и так делает это перед каждым кадром и после компоновки).
   Подробнее — [руководство](guide.md#выражения-привязки).
-- `setValue(node, float)`: значение Slider/ProgressBar с ограничением границами.
+- `setValue(node, float)` задаёт значение NumberBox, Slider или ProgressBar в пределах диапазона.
 - `setChecked(node, bool)`: CheckBox/Switch/RadioButton; выбор радиокнопки снимает соседей группы.
-- `selectOption(comboBox, value)`: выбор по значению; неизвестное значение снимает выбор.
+- `selectOption(comboBox, value)` выбирает пункт по значению. Для обычного ComboBox неизвестное значение снимает выбор. Редактируемый ComboBox принимает его как свободный текст.
+- У `<Form>` в C++ принятый XML доступен через `node.content.form->xml()` из `<gran/markup/form.hpp>`. В Си и обёртках этот XML читается как свойство `document` через `gran_app_read` или соответствующий метод чтения.
 - `selectTab(tabs, value)`: выбор страницы; неизвестное значение сохраняет прежний выбор.
 - `runCommand(id) -> bool`: выполнить `<Command id>` (окна по порядку, главное первым) от корня её окна;
   `false` — команды нет или она выключена.
@@ -366,6 +368,8 @@ Win32 `Get/SetWindowPlacement` (`rcNormalPosition`, развёрнутость �
 корня и `StaticGravity`. Разметка: `WindowSpec::layout`, `data::Variable::persist`, атрибут `persist` (тип `PersistList`).
 
 ## WebView
+
+`variable("webViewAvailable")` сообщает о доступности среды браузера при запуске. Если среда недоступна или конкретный браузер не создался, `<WebView>` показывает дочерние элементы. [Пример](../samples/web_view.xml)
 
 `onWebMessage(name, WebMessageHandler)` задаёт обработчик `void(ui::Node&, const std::string&)`.
 `postWebMessage(node, text)` передаёт строку странице; до готовности браузера сообщения ждут в очереди.

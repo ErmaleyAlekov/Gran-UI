@@ -7,6 +7,10 @@ namespace gran::i18n
         // Английские тексты сообщений; {N} — аргументы format()
         // English message texts; {N} are the format() arguments
         const MessageText TEXTS[] = {
+            {Message::FORM_PATH, "A field path must select one simple value: {0}"},
+            {Message::FORM_REQUIRED, "This field is required."},
+            {Message::FORM_FILES, "A Form requires schema and document paths."},
+            {Message::FORM_INVALID, "The value does not satisfy the schema: {0}"},
             {Message::CAPI_ARGUMENT, "invalid argument or ABI structure size"},
             {Message::CAPI_NODE, "node with id \"{0}\" was not found"},
             {Message::CAPI_PROPERTY, "unsupported node property \"{0}\""},
@@ -65,7 +69,7 @@ namespace gran::i18n
             {Message::WEBVIEW_QUEUE_LIMIT, "WebView message queue limit exceeded"},
             {Message::TEXT_LAYOUT_LIMIT, "Text exceeds the layout byte offset limit"},
             {Message::WEBVIEW_UNAVAILABLE, "the embedded browser is unavailable (code 0x{0}): WebView2Loader.dll next to the program and the WebView2 Runtime are needed"},
-            {Message::WEBVIEW_NOT_BUILT, "the program is built without the embedded browser: <WebView> shows only its background (build with WEBVIEW2_SDK — see docs/building.md)"},
+            {Message::WEBVIEW_NOT_BUILT, "the embedded browser is unavailable at startup, <WebView> displays its fallback content (see docs/building.en.md)"},
             {Message::APP_WRONG_ELEMENT, "element {0} does not fit here: {1} is needed"},
             {Message::PLATFORM_WINDOW_FAILED, "failed to create window: {0}"},
             {Message::PLATFORM_FILE_DIALOG_FAILED, "the system file dialog failed to open (code 0x{0})"},
@@ -184,6 +188,8 @@ namespace gran::i18n
             {Message::SETTINGS_DAMAGED, "the settings file is damaged and kept as .bad, the default values are used: {0}"},
             {Message::GPU_ADAPTER_NOT_FOUND, "GRAN_ADAPTER=\"{0}\": no suitable video adapter with this name ({1})"},
             {Message::TOOLBAR_MORE, "More"},
+            {Message::RANGE_LOWER_BOUND, "lower bound"},
+            {Message::RANGE_UPPER_BOUND, "upper bound"},
             {Message::GPU_BAD_FRAME, "invalid frame data: {0}"},
             {Message::APP_DRIVER_NOT_HEADLESS, "AppDriver works only with an application without OS windows (AppOptions::headless)"},
             {Message::APP_DRIVER_NO_WINDOW, "AppDriver: no window \"{0}\" (windows open in start() and loop steps)"},
