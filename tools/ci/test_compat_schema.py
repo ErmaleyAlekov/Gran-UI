@@ -34,6 +34,36 @@ class CompatibilityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare(old, schema(f"<xs:sequence>{last}{first}</xs:sequence>"), False, False)
 
+    def test_reviewed_webview_group(self):
+        body = '<xs:complexContent><xs:extension base="ElementBase">{}</xs:extension></xs:complexContent>'
+        group = '<xs:group ref="UiElement" minOccurs="0" maxOccurs="unbounded"/>'
+        old, new = schema(body.format("")), schema(body.format(group))
+        compare(old, new, False, False, "schema/WebViewType", webview_transition=True)
+        for strict, path, transition in (
+            (True, "schema/WebViewType", True), (False, "schema/OtherType", True),
+            (False, "schema/WebViewType", False),
+        ):
+            with self.assertRaises(ValueError):
+                compare(old, new, strict, False, path, webview_transition=transition)
+        with self.assertRaises(ValueError):
+            required = schema(body.format(group.replace('minOccurs="0"', 'minOccurs="1"')))
+            compare(old, required, False, False, "schema/WebViewType", webview_transition=True)
+
+    def test_unknown_extension_with_wildcard_rejects_group(self):
+        body = ('<xs:complexContent><xs:extension base="WildcardBase">'
+                '<xs:openContent><xs:any processContents="skip"/></xs:openContent>'
+                '{}</xs:extension></xs:complexContent>')
+        group = '<xs:group ref="UiElement" minOccurs="0" maxOccurs="unbounded"/>'
+        with self.assertRaises(ValueError):
+            compare(schema(body.format("")), schema(body.format(group)), False, False, "schema/OtherType",
+                    webview_transition=True)
+
+    def test_optional_group_does_not_replace_existing_content(self):
+        old = schema('<xs:sequence><xs:element name="Existing"/></xs:sequence>')
+        new = schema('<xs:group ref="Elements" minOccurs="0"/>')
+        with self.assertRaises(ValueError):
+            compare(old, new, False, False)
+
     def test_release_assertion(self):
         existing = '<xs:assert test="not(contains(@value, &quot;$&quot;))"/>'
         reviewed = '<xs:assert test="not(@min) or number(@value) ge @min"/>'

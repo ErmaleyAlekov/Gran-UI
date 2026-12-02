@@ -10,6 +10,7 @@ BOOLEAN_FIXES = {
     "not((@required = 'true' or @required = '1') and exists(@default))":
         "not(@required = true() and exists(@default))",
 }
+WEBVIEW_EXTENSION = "schema/WebViewType/complexContent/extension"
 
 
 def identity(node):
@@ -26,7 +27,15 @@ def addition(parent, child):
     return parent.tag == XSD + "schema" and child.tag in (XSD + "simpleType", XSD + "complexType")
 
 
-def compare(old, new, strict, boolean_fixes, path="schema"):
+def reviewed_webview_group(path, old, new, before, node):
+    return (path == WEBVIEW_EXTENSION and old.get("base") == "ElementBase"
+            and all(child.tag in (XSD + "attribute", XSD + "assert") for child in before)
+            and node.tag == XSD + "group"
+            and node.attrib == {"ref": "UiElement", "minOccurs": "0", "maxOccurs": "unbounded"}
+            and sum(child.tag == XSD + "group" for child in new) == 1)
+
+
+def compare(old, new, strict, boolean_fixes, path="schema", *, webview_transition=False):
     attrs = dict(old.attrib)
     transition = boolean_fixes and not strict
     if (transition and path == "schema/PlainAction/union/simpleType/restriction/pattern"
@@ -45,9 +54,10 @@ def compare(old, new, strict, boolean_fixes, path="schema"):
             continue
         label = path + "/" + (node.get("name") or node.tag.removeprefix(XSD))
         if index < len(before) and identity(before[index]) == identity(node):
-            compare(before[index], node, strict, boolean_fixes, label)
+            compare(before[index], node, strict, boolean_fixes, label, webview_transition=webview_transition)
             index += 1
-        elif strict or not addition(new, node):
+        elif strict or not (addition(new, node) or (
+                webview_transition and reviewed_webview_group(path, old, new, before, node))):
             raise ValueError(f"XSD {label}: unexpected declaration {node.attrib}")
     if index < len(before):
         raise ValueError(f"XSD {path}: missing declaration {before[index].attrib}")

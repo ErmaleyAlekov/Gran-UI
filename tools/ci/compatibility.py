@@ -11,19 +11,44 @@ from compat_corpus import SCHEMA, validate_corpus
 from compat_schema import compare
 
 
+def previous_minor_tag(before=None):
+    tags = subprocess.check_output(["git", "tag", "--merged", "HEAD", "--sort=-v:refname"], text=True)
+    for tag in tags.splitlines():
+        match = re.fullmatch(r"v(\d+)\.(\d+)\.0", tag)
+        if match and (before is None or tuple(map(int, match.groups())) < before):
+            return tag
+    raise ValueError("No reachable release baseline; fetch the release tags and history")
+
+
+def header_version():
+    header = Path("include/gran/gran_version.h").read_text(encoding="utf-8")
+    parts = dict(re.findall(r"^#define GRAN_VERSION_(MAJOR|MINOR|PATCH) (\d+)$", header, re.MULTILINE))
+    return tuple(int(parts[key]) for key in ("MAJOR", "MINOR", "PATCH"))
+
+
 def baseline(branch):
     if not branch:
         raise ValueError("Missing target branch")
-    release = re.fullmatch(r"release/(\d+\.\d+)", branch)
+    release = re.fullmatch(r"release/(\d+)\.(\d+)", branch)
     if release:
-        return f"v{release[1]}.0", True
+        tag = f"v{release[1]}.{release[2]}.0"
+        found = subprocess.run(["git", "show-ref", "--verify", "--quiet", f"refs/tags/{tag}"], check=False)
+        if found.returncode != 1:
+            found.check_returncode()
+            return tag, True
+        # До первого тега ветка выпуска сохраняет совместимость с прошлой минорной версией.
+        # Before its first tag, the release branch keeps compatibility with the previous minor version.
+        target = tuple(map(int, release.groups()))
+        if header_version() != (*target, 0):
+            raise ValueError(f"Missing required release baseline {tag}; fetch the release tags and history")
+        previous = previous_minor_tag(before=target)
+        if target[1] > 0 and previous != f"v{target[0]}.{target[1] - 1}.0":
+            raise ValueError(f"Missing reachable release baseline v{target[0]}.{target[1] - 1}.0; "
+                             "fetch the release tags and history")
+        return previous, False
     if branch.startswith("release/"):
         raise ValueError(f"Unknown release branch: {branch}")
-    tags = subprocess.check_output(["git", "tag", "--merged", "HEAD", "--sort=-v:refname"], text=True)
-    for tag in tags.splitlines():
-        if re.fullmatch(r"v\d+\.\d+\.0", tag):
-            return tag, False
-    raise ValueError("No reachable release baseline; fetch the release tags and history")
+    return previous_minor_tag(), False
 
 
 def main():
@@ -35,7 +60,8 @@ def main():
     tag, strict = baseline(args.branch)
     print(f"Compatibility: {args.branch} / {tag}", flush=True)
     previous = subprocess.check_output(["git", "show", f"{tag}:{SCHEMA}"])
-    compare(ET.fromstring(previous), ET.parse(SCHEMA).getroot(), strict, tag == "v0.2.0" and not strict)
+    compare(ET.fromstring(previous), ET.parse(SCHEMA).getroot(), strict, tag == "v0.2.0" and not strict,
+            webview_transition=tag == "v0.3.0")
     with tempfile.TemporaryDirectory() as temporary:
         directory = Path(temporary)
         check_abi(tag, strict, args.library, directory)
