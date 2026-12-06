@@ -1,6 +1,7 @@
 #include "framework/test_framework.hpp"
 #include "suites/test_suites.hpp"
 #include "gran/app/app_driver.hpp"
+#include "gran/platform/host.hpp"
 #include "gran/render/text_engine.hpp"
 
 namespace
@@ -73,8 +74,10 @@ namespace
         driver.start();
         auto& node = *app.find("code");
         const auto lineEnd = node.content.text.find('\n');
+        const auto documentModifier = gran::platform::hostOs() == gran::platform::HostOs::MACOS
+            ? 0 : gran::platform::MODIFIER_CONTROL;
         driver.click(node);
-        driver.press(gran::platform::Key::HOME, gran::platform::MODIFIER_CONTROL);
+        driver.press(gran::platform::Key::HOME, documentModifier);
         driver.press(gran::platform::Key::DOWN);
         TEST_ASSERT(node.content.caret > 0 && node.content.caret < lineEnd);
         const float initialHeight = node.layout.contentSize.height;
@@ -87,7 +90,7 @@ namespace
         TEST_ASSERT(node.layout.scrollOffset.y > 0 && node.layout.contentSize.height > initialHeight);
         driver.click(node);
         TEST_ASSERT(node.content.caret > lineEnd);
-        driver.press(gran::platform::Key::END, gran::platform::MODIFIER_CONTROL);
+        driver.press(gran::platform::Key::END, documentModifier);
         driver.settle();
         TEST_ASSERT(node.content.caret == node.content.text.size());
         const auto box = node.layout.frame;

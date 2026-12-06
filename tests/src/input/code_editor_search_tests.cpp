@@ -3,6 +3,7 @@
 #include "gran/app/app_driver.hpp"
 #include "gran/capi/gran.h"
 #include "gran/capi/internal/bridge.hpp"
+#include "gran/platform/host.hpp"
 #include "gran/render/internal/scene_internal.hpp"
 
 namespace
@@ -51,7 +52,7 @@ namespace
         TEST_ASSERT(editor.content.text == u8"猫 日 ёж");
         driver.press(Key::ESCAPE);
         TEST_ASSERT(!query.visible && !replacement.visible);
-        driver.press(Key::END, MODIFIER_CONTROL);
+        driver.press(Key::END, hostOs() == HostOs::MACOS ? 0 : MODIFIER_CONTROL);
         driver.type("!");
         TEST_ASSERT(editor.content.text == u8"猫 日 ёж!");
     }

@@ -2,6 +2,7 @@
 #include "suites/test_suites.hpp"
 #include "gran/app/app_driver.hpp"
 #include "gran/capi/internal/bridge.hpp"
+#include "gran/platform/host.hpp"
 #include "gran/render/internal/scene_internal.hpp"
 #include "gran/text/internal/code_folds.hpp"
 
@@ -130,7 +131,7 @@ namespace
         driver.press(Key::DOWN);
         TEST_ASSERT(field.caret == field.text.find("after"));
         TEST_ASSERT(ui::toggleCodeFold(node, 3));
-        driver.press(Key::END, MODIFIER_CONTROL);
+        driver.press(Key::END, hostOs() == HostOs::MACOS ? 0 : MODIFIER_CONTROL);
         TEST_ASSERT(field.caret == field.text.size() && !doc.folds(field.text)->hiding(4));
         app.codeSearch(node, "codeSetQuery", "needle");
         app.codeSearch(node, "codeFindNext");

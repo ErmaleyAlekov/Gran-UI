@@ -93,7 +93,7 @@ namespace
         TEST_ASSERT(box.content.text == "Banana" && box.content.anchor == 1 && box.content.caret == 6);
         driver.press(gran::platform::Key::Z, gran::platform::MODIFIER_CONTROL);
         TEST_ASSERT(box.content.text.empty());
-        driver.press(gran::platform::Key::Y, gran::platform::MODIFIER_CONTROL);
+        driver.press(gran::platform::Key::Z, gran::platform::MODIFIER_CONTROL | gran::platform::MODIFIER_SHIFT);
         TEST_ASSERT(box.content.text == "Banana" && box.content.anchor == 1 && box.content.caret == 6);
     }
 
