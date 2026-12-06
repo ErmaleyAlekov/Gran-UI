@@ -3,6 +3,7 @@
 #include "gran/core/i18n.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace gran
 {
@@ -26,13 +27,17 @@ namespace gran
             ui::setNumberBoxValue(node, value);
             return;
         }
-        requireKinds(node, ui::ElementKind::PROGRESS_BAR, ui::ElementKind::SLIDER, "ProgressBar, Slider, NumberBox");
+        if (!ui::hasNumericValue(node.kind))
+            throw GranException(ErrorCode::INVALID_ARGUMENT, i18n::format(i18n::Message::APP_WRONG_ELEMENT,
+                {ui::elementName(node.kind), "Gauge, ProgressBar, Slider, NumberBox"}));
+        if (node.kind == ui::ElementKind::GAUGE && !std::isfinite(value))
+            throw GranException(ErrorCode::INVALID_ARGUMENT, i18n::format(i18n::Message::GAUGE_INVALID_RANGE));
         const auto maximum = node.content.rangeSlider ? node.content.upperValue : node.content.maximum;
         value = std::min(maximum, std::max(node.content.minimum, value));
         if (node.content.value == value)
             return;
         node.content.value = value;
-        ui::markDirty(node, ui::DIRTY_PAINT);
+        ui::requestPaint(node);
     }
 
     /*

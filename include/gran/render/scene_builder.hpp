@@ -9,6 +9,8 @@
 
 #include <vector>
 
+namespace gran::input { struct OpenLayer; struct DocumentSelection; }
+
 namespace gran::render
 {
     enum class DropEdge { INSIDE, LEFT, RIGHT, TOP, BOTTOM };
@@ -28,6 +30,8 @@ namespace gran::render
         const ui::Node* editDrop = nullptr;
         const ui::Node* editWindow = nullptr;
         DropEdge dropEdge = DropEdge::INSIDE;
+        const std::vector<input::OpenLayer>* openLayers = nullptr;
+        const input::DocumentSelection* documentSelection = nullptr;
     };
 
     // Ресурсы, которые сцена наполняет по ходу обхода / The resources the scene fills while walking
@@ -49,6 +53,8 @@ namespace gran::render
         const ui::Node* editDrop = nullptr;
         const ui::Node* editWindow = nullptr;
         DropEdge dropEdge = DropEdge::INSIDE;
+        const std::vector<input::OpenLayer>* openLayers = nullptr;
+        const input::DocumentSelection* documentSelection = nullptr;
     };
 
     // Результат: экземпляры, отсечения (0 — «без отсечения»), сегменты, цвет фона

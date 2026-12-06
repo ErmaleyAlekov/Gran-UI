@@ -26,13 +26,13 @@ namespace gran::binding
             return node.content.text;
         if (attribute == "upper" && node.content.rangeSlider)
             return beresta::xpath::numberToString(node.content.upperValue);
-        if (attribute == "checked" && node.content.checked)
+        if ((attribute == "checked" || attribute == "expanded") && node.content.checked)
             return "true";
-        if (attribute == "checked")
+        if (attribute == "checked" || attribute == "expanded")
             return "false";
         if (attribute != "value")
             return std::string();
-        if (node.kind == ui::ElementKind::SLIDER || node.kind == ui::ElementKind::PROGRESS_BAR || node.kind == ui::ElementKind::NUMBER_BOX)
+        if (ui::hasNumericValue(node.kind))
             return beresta::xpath::numberToString(node.content.value);
         return node.content.option;
     }
@@ -43,6 +43,7 @@ namespace gran::binding
 
         if (attribute == "text")
             return ui::isTextField(node);
+        if (attribute == "expanded") return kind == ui::ElementKind::EXPANDER;
         if (attribute == "upper") return node.content.rangeSlider;
         if (attribute == "checked")
             return kind == ui::ElementKind::CHECKBOX || kind == ui::ElementKind::SWITCH
@@ -56,6 +57,6 @@ namespace gran::binding
     bool booleanTarget(const std::string& attribute) noexcept
     {
         return attribute == "visible" || attribute == "enabled" || attribute == "checked"
-            || attribute == "required" || attribute == "readonly" || attribute == "relevant";
+            || attribute == "expanded" || attribute == "indeterminate" || attribute == "required" || attribute == "readonly" || attribute == "relevant";
     }
 }

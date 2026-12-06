@@ -90,8 +90,10 @@ namespace gran::render::internal
         scale.quarter = static_cast<std::uint16_t>(quarter);
         instance.kind = KIND_GLYPH;
         instance.fill = colorPackPremultiplied(paint.color);
-        for (const text::PositionedGlyph& glyph : layout.glyphs)
+        const auto end = std::min(paint.last, layout.glyphs.size());
+        for (auto index = paint.first; index < end; ++index)
         {
+            const auto& glyph = layout.glyphs[index];
             if (paint.run != ALL_RUNS && glyph.run != paint.run)
                 continue;
             Vec2 logical{origin.x + glyph.x, origin.y + glyph.y};
@@ -113,6 +115,7 @@ namespace gran::render::internal
     */
     void paintText(const ui::Node& node, const PaintState& state, SceneContext& context)
     {
+        if (node.content.codeEditor) { paintCodeEditor(node, state, context); return; }
         const std::string& content = displayedText(node);
         Rect box = contentRect(node);
         const text::TextLayout& layout = context.resources.text.layoutFor(node, box.width);
@@ -124,8 +127,7 @@ namespace gran::render::internal
             paint.color.a *= 0.5f;
         if (runs)
             paintRunBackgrounds(place, state, context);
-        if (context.resources.selection == &node)
-            paintSelection(place, state, context);
+        paintSelection(place, state, context);
         if (runs)
             paintRunGlyphs(place, state, context);
         else if (!content.empty())

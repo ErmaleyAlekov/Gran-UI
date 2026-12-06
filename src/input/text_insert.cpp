@@ -5,8 +5,6 @@
 
 namespace gran::input
 {
-    namespace
-    {
         /*
         ** Вставляемый текст по виду поля: в однострочном переводы строк и табуляции — пробелы,
         ** в многострочном \r\n и одиночный \r — перевод строки \n (буфер обмена Windows хранит \r\n).
@@ -14,7 +12,7 @@ namespace gran::input
         ** The inserted text by the field kind: in a single-line one the line breaks and tabs are spaces,
         ** in a multi-line one \r\n and a lone \r are the line break \n (the Windows clipboard keeps \r\n).
         */
-        std::string fieldInput(const ui::Node& input, const std::string& text)
+        std::string internal::fieldInput(const ui::Node& input, const std::string& text)
         {
             bool multiLine = input.kind == ui::ElementKind::TEXT_AREA;
             std::string clean;
@@ -34,11 +32,13 @@ namespace gran::input
             return clean;
         }
 
+    namespace
+    {
         // Вставка вместо выделения; maxLength — в символах после замены / An insertion instead of the selection; maxLength is in characters after the replacement
         bool insertAs(RouterState& state, ui::Node& input, const std::string& text, internal::EditKind kind)
         {
             ui::NodeContent& content = input.content;
-            std::string clean = fieldInput(input, text);
+            std::string clean = internal::fieldInput(input, text);
             std::size_t from = content.caret;
             std::size_t to = content.caret;
             std::size_t limit = content.maxLength;

@@ -37,9 +37,19 @@ namespace gran::markup::internal
     // Перебор видов по их именам (видов немного, поиск только при загрузке) / Walking the kinds by their names (there are few kinds, the lookup happens only at load time)
     bool elementKind(std::string_view name, ui::ElementKind& kind) noexcept
     {
+        if (name == "CodeEditor")
+        {
+            kind = ui::ElementKind::TEXT_AREA;
+            return true;
+        }
         if (name == "DatePicker" || name == "TimePicker" || name == "ColorPicker" || name == "Calendar")
         {
             kind = name == "Calendar" ? ui::ElementKind::GRID : ui::ElementKind::COMBO_BOX;
+            return true;
+        }
+        if (name == "Wizard" || name == "WizardPage")
+        {
+            kind = name == "Wizard" ? ui::ElementKind::DIALOG : ui::ElementKind::STACK;
             return true;
         }
         if (name == "RangeSlider")
@@ -52,8 +62,10 @@ namespace gran::markup::internal
             kind = name == "Form" || name == "TagBox" ? ui::ElementKind::STACK : ui::ElementKind::INPUT;
             return true;
         }
-        for (int index = 0; index <= static_cast<int>(ui::LAST_MARKUP_KIND); ++index)
+        for (int index = 0; index <= static_cast<int>(ui::LAST_ELEMENT_KIND); ++index)
         {
+            if (index > static_cast<int>(ui::LAST_MARKUP_KIND) && index < static_cast<int>(ui::ElementKind::INFO_BAR))
+                continue;
             if (name == ui::elementName(static_cast<ui::ElementKind>(index)))
             {
                 kind = static_cast<ui::ElementKind>(index);

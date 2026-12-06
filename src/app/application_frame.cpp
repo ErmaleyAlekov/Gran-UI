@@ -120,7 +120,6 @@ namespace gran
             const markup::Theme& theme = markup::defaultTheme();
             float scale = win.window->scale();
             Size pixels = win.window->pixelSize();
-            const ui::Node* caret = win.router->focused();
 
             win.animator.setTime(now());
             applyWebFailures(win);
@@ -131,16 +130,18 @@ namespace gran
             // Выражения {…}: ввод и код с прошлого кадра могли сменить их зависимости / The {…} expressions: the input and the code since the previous frame might change their dependencies
             win.shared.lists.updateExpressions();
             ui::resolveStyles(root, win.windowStyle, theme.kinds, &win.animator);
-            win.animating = win.animator.tick();
             if ((root.dirty & ui::DIRTY_LAYOUT) != 0)
                 layoutFrame(win, Size{pixels.width / scale, pixels.height / scale});
+            win.animating = win.animator.tick();
+            win.router->syncVisibleLayers();
             revealCaret(win);
+            const ui::Node* caret = win.router->focused();
             if (caret == nullptr || !ui::isTextField(*caret) || !win.caretVisible)
                 caret = nullptr;
             const auto status = win.renderer->render(root, win.windowStyle, scale,
                 render::FrameMarks{caret, win.router->selected(), win.router->mnemonicsShown(),
                     layoutMark(win, win.shared.editSelection), layoutMark(win, win.shared.editDrop),
-                    win.shared.editMode && win.shared.windows.front().get() == &win ? &root : nullptr, win.shared.dropEdge});
+                    win.shared.editMode && win.shared.windows.front().get() == &win ? &root : nullptr, win.shared.dropEdge, &win.router->openLayers(), &win.router->documentSelection()});
             if (status == rhi::FrameStatus::DEVICE_LOST)
             {
                 win.deviceLost = true;

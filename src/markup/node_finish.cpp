@@ -24,6 +24,8 @@ namespace gran::markup::internal
     void finishNode(const beresta::Element& element, ui::Node& node)
     {
         const auto tag = element.getLocalName();
+        if (tag == "WizardPage") node.content.wizardPart = ui::WizardPart::PAGE;
+        if (tag == "Wizard") ui::buildWizard(node);
         if (tag == "TagBox")
         {
             node.content.tagBox = true;

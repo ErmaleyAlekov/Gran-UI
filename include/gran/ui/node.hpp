@@ -7,6 +7,8 @@
 #include "gran/vector/shape.hpp"
 #include "gran/platform/window_frame.hpp"
 #include "gran/undo/undo_stack.hpp"
+#include "gran/text/internal/code_document.hpp"
+#include "gran/ui/code_search.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -26,6 +28,9 @@ namespace gran::markup { class FormDocument; }
 namespace gran::ui
 {
     struct GridState;
+    struct ChartState;
+    struct GaugeSpec;
+    enum class WizardPart : std::uint8_t { NONE, DIALOG, PAGE, FOOTER, BACK, NEXT, CANCEL };
     enum class PickerKind { NONE, DATE, CALENDAR, TIME, COLOR };
 
     /*
@@ -54,14 +59,15 @@ namespace gran::ui
         DIALOG, COMBO_BOX, RADIO_BUTTON, SWITCH, PROGRESS_BAR, TABS, TAB, ICON, MENU_BAR,
         TOOL_BAR, TOOL_GROUP, SEPARATOR, STATUS_BAR, STATUS_SECTION, SPLITTER, DOCK_HOST, DOCK_PANEL, DATA_GRID, TREE_VIEW, NUMBER_BOX,
         TAB_BAR, TAB_HEADER, TOOL_MORE, SIZE_GRIP, SPLITTER_HANDLE, DOCK_STRIP, DOCK_TITLE, DOCK_HANDLE, GRID_HEADER,
-        GRID_HEADER_CELL, GRID_ROW, GRID_CELL, TREE_ROW, TREE_EXPANDER
+        GRID_HEADER_CELL, GRID_ROW, GRID_CELL, TREE_ROW, TREE_EXPANDER, INFO_BAR, GROUP_BOX, BUSY_INDICATOR, EXPANDER, CHART,
+        GAUGE, SIGNAL_INDICATOR
     };
 
-    // Последний вид, который пишется в разметке / The last kind written in the markup
+    // Последний вид перед внутренними узлами / Last markup kind before the internal nodes
     constexpr ElementKind LAST_MARKUP_KIND = ElementKind::NUMBER_BOX;
 
     // Последний вид вообще: по нему считается число видов (таблицы стилей и имён) / The last kind at all: the kind count is computed from it (the style and name tables)
-    constexpr ElementKind LAST_ELEMENT_KIND = ElementKind::TREE_EXPANDER;
+    constexpr ElementKind LAST_ELEMENT_KIND = ElementKind::SIGNAL_INDICATOR;
 
     /*
     ** Клавиша отправки многострочного поля (onSubmit). CONTROL_ENTER: Enter — новая строка,
@@ -168,7 +174,8 @@ namespace gran::ui
         DIRTY_STYLE = 1,
         DIRTY_LAYOUT = 2,
         DIRTY_PAINT = 4,
-        DIRTY_DESCENDANT = 8
+        DIRTY_DESCENDANT = 8,
+        DIRTY_FRAME = 16
     };
 
     /*
@@ -237,6 +244,12 @@ namespace gran::ui
         bool rangeSlider = false;
         bool upperThumb = false;
         bool searchField = false;
+        std::shared_ptr<ChartState> chart;
+        std::shared_ptr<const GaugeSpec> gauge;
+        bool codeEditor = false;
+        SearchPart searchPart = SearchPart::NONE;
+        CodeMatch codeMatch;
+        text::internal::CodeDocument codeDocument;
         std::optional<std::string> originalNumberText;
         bool tagBox = false;
         PickerKind picker = PickerKind::NONE;
@@ -251,6 +264,7 @@ namespace gran::ui
         std::size_t anchor = 0;
         // Наименьшее число видимых строк TextArea (как rows у <textarea>) / The least visible line count of a TextArea (as rows of <textarea>)
         std::size_t rows = 2;
+        bool indeterminate = false;
         bool checked = false;
         // Кнопка раскрытия TREE_EXPANDER: у строки дерева есть ветка (checked — ветка раскрыта); ставит привязка списка
         // The TREE_EXPANDER expander button: the tree row has a branch (checked — the branch is expanded); the list binding sets it
@@ -276,6 +290,8 @@ namespace gran::ui
         // Popup: the anchor frame in window coordinates (a zero height — a point); passive — a tooltip (does not catch the mouse)
         Rect popupAnchor;
         bool popupPassive = false;
+        bool toast = false;
+        WizardPart wizardPart = WizardPart::NONE;
         // Button: id слоя (Popup или Dialog), который кнопка открывает сама (щелчок, Enter, пробел, стрелка вниз)
         // Button: the id of the layer (a Popup or a Dialog) the button opens by itself (a click, Enter, space, the down arrow)
         std::string popup;
@@ -399,6 +415,9 @@ namespace gran::ui
         // A negative value inherits the minimum hit extent from the parent.
         float minimumHitSize = -1;
         bool enabled = true;
+        // Положение бегунка или фаза индикатора; до первого кадра используется статический вид.
+        // Knob position or indicator phase; before the first frame the static appearance is used.
+        float controlPosition = -1.0f;
         bool styled = false;
         std::uint16_t stateMask = 0;
         std::uint8_t dirty = DIRTY_STYLE | DIRTY_LAYOUT | DIRTY_PAINT;
@@ -468,6 +487,8 @@ namespace gran::ui
     // ---- node_kinds.cpp ----
 
     // Поле правки текста: однострочное Input или многострочное TextArea / A text editing field: a single-line Input or a multi-line TextArea
+    bool hasNumericValue(ElementKind kind) noexcept;
+    void requestPaint(Node& node) noexcept;
     bool isTextField(const Node& node) noexcept;
 
     // Числовое поле: принятое значение и область стрелок / Numeric field: committed value and arrow area
@@ -684,6 +705,8 @@ namespace gran::ui
 
     // Отметка узла: content.checked, бит CHECKED и перерисовка (если изменилась) / The node mark: content.checked, the CHECKED bit and a repaint (if it changed)
     void setChecked(Node& node, bool checked);
+    bool isExpanderHeader(const Node& node) noexcept;
+    bool setExpanded(Node& expander, bool expanded);
 
     /*
     ** Группа выбора «один из»: RadioButton с именем group — все такие во всём дереве, без имени —
@@ -717,6 +740,10 @@ namespace gran::ui
     // Полоса заголовков заново по страницам и выбор по content.option (пусто или нет такой — первая)
     // The header strip anew by the pages and the choice by content.option (empty or no such one — the first)
     void syncTabs(Node& tabs);
+    void buildWizard(Node& dialog);
+    void refreshWizard(Node& dialog);
+    bool selectWizardPage(Node& dialog, const std::string& id);
+    Node* adjacentWizardPage(Node& dialog, bool forward) noexcept;
 
     // Выбрать страницу со значением value: заголовок, видимость страниц, перекомпоновка; true — выбор изменился
     // Selecting the page with the value value: the header, the page visibility, a relayout; true — the choice changed

@@ -2,6 +2,11 @@
 
 namespace gran::ui
 {
+    bool hasNumericValue(ElementKind kind) noexcept
+    {
+        return kind == ElementKind::GAUGE || kind == ElementKind::PROGRESS_BAR || kind == ElementKind::SLIDER || kind == ElementKind::NUMBER_BOX;
+    }
+
     // Оба вида правятся одним кодом ввода; различаются переносами и клавишей Enter
     // Both kinds are edited by the same input code; they differ in line breaks and the Enter key
     bool isTextField(const Node& node) noexcept
@@ -31,7 +36,7 @@ namespace gran::ui
     // Диалог — тот же слой, что и меню, но модальный и по центру окна / A dialog is the same layer as a menu, but modal and centered in the window
     bool isLayer(const Node& node) noexcept
     {
-        return node.kind == ElementKind::POPUP || node.kind == ElementKind::DIALOG;
+        return node.kind == ElementKind::POPUP || node.kind == ElementKind::DIALOG || node.content.toast;
     }
 
     // Состояние DISABLED меняет вид (стиль Disabled), поэтому узел перерисовывается со стилем

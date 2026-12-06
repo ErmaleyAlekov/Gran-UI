@@ -13,6 +13,16 @@ namespace gran::app
     {
     }
 
+    // Провайдеры ОС могут пережить окно. Отсоединяем их до разрушения маршрутизатора.
+    // OS providers can outlive the window. Disconnect them before destroying the router.
+    AppWindow::~AppWindow()
+    {
+        access.router = nullptr;
+        access.root = nullptr;
+        if (window)
+            window->setAccessTree(nullptr);
+    }
+
     // Узел вне всех окон (копия шаблона до вставки) относится к главному окну; окон нет — разметка не загружена
     // A node outside all the windows (a template copy before insertion) belongs to the main window; no windows — the markup is not loaded
     AppWindow& windowOf(Application::State& state, const ui::Node& node)

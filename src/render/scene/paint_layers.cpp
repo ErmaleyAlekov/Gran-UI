@@ -1,4 +1,7 @@
+#include "gran/ui/layer_visit.hpp"
 #include "gran/render/internal/scene_internal.hpp"
+
+#include "gran/input/input_router.hpp"
 
 #include <cmath>
 
@@ -25,39 +28,31 @@ namespace gran::render::internal
                 return;
             emitBox(ControlBox{context.viewport, 0.0f, color, color, 0.0f}, 0.0f, base, context);
         }
+
+        void paintLayer(const ui::Node& layer, const PaintState& base, SceneContext& context)
+        {
+            if (layer.kind == ui::ElementKind::DIALOG)
+                paintScrim(layer, base, context);
+            context.layer = &layer;
+            paintNode(layer, base, context);
+            context.layer = nullptr;
+        }
     }
 
-    /*
-    ** Открытые слои поверх всего дерева в порядке дерева: без отсечений и преобразований предков
-    ** (слой живёт в координатах окна), со своим преобразованием и прозрачностью. Слои внутри слоя
-    ** (подменю, список ComboBox, меню в диалоге) рисуются сразу после него — над ним.
-    **
-    ** The open layers over the whole tree in tree order: without the ancestor clips and transforms
-    ** (a layer lives in window coordinates), with its own transform and opacity. The layers inside a layer
-    ** (a submenu, a ComboBox list, a menu in a dialog) are painted right after it — over it.
-    */
+    // В окне рисуем по порядку открытия, в отдельной сцене без маршрутизатора — по порядку документа.
+    // A window paints layers in opening order; a standalone scene without a router uses document order.
     void paintPopups(const ui::Node& node, const PaintState& base, SceneContext& context)
     {
-        std::vector<const ui::Node*> pending;
-        for (auto it = node.children.rbegin(); it != node.children.rend(); ++it)
-            pending.push_back(it->get());
-        while (!pending.empty())
+        if (context.resources.openLayers)
         {
-            const ui::Node* child = pending.back();
-            pending.pop_back();
-            if (!ui::locallyVisible(*child))
-                continue;
-            if (ui::isLayer(*child))
+            for (const input::OpenLayer& entry : *context.resources.openLayers)
             {
-                if (child->kind == ui::ElementKind::DIALOG)
-                    paintScrim(*child, base, context);
-                context.layer = child;
-                paintNode(*child, base, context);
-                context.layer = nullptr;
+                if (ui::isShown(*entry.node))
+                    paintLayer(*entry.node, base, context);
             }
-            for (auto it = child->children.rbegin(); it != child->children.rend(); ++it)
-                pending.push_back(it->get());
+            return;
         }
+        ui::visitVisibleLayers(node, [&](const ui::Node& layer) { paintLayer(layer, base, context); });
     }
 
     // Стрелка — в середине правого отступа (ComboBox) или у правого края содержимого (пункт с подменю); у пункта без подменю — подпись сочетания
@@ -70,6 +65,11 @@ namespace gran::render::internal
         Chevron mark{Vec2{content.x + content.width - size, content.y + content.height * 0.5f}, Vec2{1.0f, 0.0f},
             size, colorWithOpacity(style.color, 0.65f)};
 
+        if (ui::isExpanderHeader(node))
+        {
+            mark.center.x = content.x + content.width + style.padding.right * 0.5f;
+            if (node.parent->content.checked) mark.direction = Vec2{0.0f, 1.0f};
+        }
         if (node.kind == ui::ElementKind::MENU_ITEM && (ui::submenuOf(node) == nullptr || ui::isMenuBarItem(node)))
         {
             paintShortcut(node, state, context);

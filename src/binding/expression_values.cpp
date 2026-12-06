@@ -9,7 +9,7 @@ namespace gran::binding
         // Число у ползунка и индикатора, значение выбора у прочих (ComboBox, Tabs, RadioButton…) / A number for a slider and a progress bar, the choice value for the others (ComboBox, Tabs, RadioButton…)
         beresta::xpath::XPathValue valueProperty(const ui::Node& node)
         {
-            if (node.kind == ui::ElementKind::SLIDER || node.kind == ui::ElementKind::PROGRESS_BAR || node.kind == ui::ElementKind::NUMBER_BOX)
+            if (ui::hasNumericValue(node.kind))
                 return beresta::xpath::XPathValue::fromNumber(node.content.value);
             return beresta::xpath::XPathValue::fromString(node.content.option);
         }
@@ -54,7 +54,7 @@ namespace gran::binding
             return XPathValue::fromNumber(node->layout.frame.height);
         if (property == "text")
             return XPathValue::fromString(node->content.text);
-        if (property == "checked")
+        if (property == "checked" || (property == "expanded" && node->kind == ui::ElementKind::EXPANDER))
             return XPathValue::fromBoolean(node->content.checked);
         if (property == "visible")
             return XPathValue::fromBoolean(node->visible);

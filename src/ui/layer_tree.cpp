@@ -15,6 +15,12 @@ namespace gran::ui
 
     bool locallyVisible(const Node& node) noexcept
     {
+        if (node.content.wizardPart == WizardPart::PAGE && node.parent
+            && node.parent->content.wizardPart == WizardPart::DIALOG && node.parent->content.option != node.id)
+            return false;
+        if (node.parent && node.parent->kind == ElementKind::EXPANDER && node.kind == ElementKind::STACK
+            && !node.parent->content.checked)
+            return false;
         return node.visible && node.content.relevant && (!node.parent || !node.parent->suppressWebFallback);
     }
 

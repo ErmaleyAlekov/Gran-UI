@@ -12,9 +12,11 @@ namespace gran
         // The kinds whose children are UI elements (a Scroll has exactly one child, a Text has runs)
         bool acceptsElements(const ui::Node& node) noexcept
         {
+            if (node.content.wizardPart == ui::WizardPart::DIALOG) return false;
             switch (node.kind)
             {
             case ui::ElementKind::STACK: case ui::ElementKind::BOX: case ui::ElementKind::GRID:
+            case ui::ElementKind::INFO_BAR: case ui::ElementKind::GROUP_BOX:
             case ui::ElementKind::CANVAS: case ui::ElementKind::BUTTON: case ui::ElementKind::POPUP:
             case ui::ElementKind::DIALOG: case ui::ElementKind::WEB_VIEW:
                 return true;

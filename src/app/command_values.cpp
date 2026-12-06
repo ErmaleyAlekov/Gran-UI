@@ -33,6 +33,7 @@ namespace gran::app
     // Field text keeps caret and selection bounds inside the new content; a value from code resets the field edit history.
     static void writeText(ui::Node& node, const std::string& value)
     {
+        if (node.content.codeEditor && node.content.text != value) node.content.codeDocument = {};
         node.content.text = value;
         node.content.history.reset();
         node.content.caret = value.size();

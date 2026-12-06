@@ -267,8 +267,25 @@ Timers do not create threads and trigger no earlier than the deadline on the nex
 missed periods are not caught up. Time is counted from the start, including before `run()`.
 
 `showPopup(popup, anchor)`, `showPopupAt(popup, Vec2)` and `hidePopup(popup)` manage popup layers.
+
+`Application::showToast(const ui::Node& owner, std::string message, unsigned durationMs = 4000)` shows a passive
+notification in the lower-right corner of the owner's window. A new notification replaces the previous one
+and restarts the timer. The XML action `gran:showToast:id:message` resolves the ID in the invoking node's window.
 `showDialog(dialog)` and `hideDialog(dialog)` manage modal layers inside the window.
 These methods are intended for a running `run()`; the dialog returns focus after closing.
+
+## CodeEditor
+
+`Application::codeSearch(ui::Node& editor, const std::string& command, const std::string& argument = {})`
+runs panel and search commands for the editor. See the [guide](guide.en.md#code-editor) for commands and shortcuts.
+
+The `gran::ui::codeSnapshot(const Node&)` function in `gran/ui/code_tokens.hpp` returns an owned copy of the text
+and its version. Capture the snapshot on the UI thread, process it in the background and submit results on
+the UI thread. `setCodeTokens(node, version, tokens)` accepts non-overlapping half-open UTF‑8 byte ranges and
+RGBA colors with components from 0 to 1. `setCodeFolds(node, version, ranges)` in `gran/ui/code_folds.hpp` takes
+separate or nested ranges of zero-based logical line numbers, with both endpoints included.
+Both setters return `false` for a stale version and reject an entire invalid batch for the current version.
+An empty list clears highlighting or fold markers for that version.
 
 ## Windows and the program
 

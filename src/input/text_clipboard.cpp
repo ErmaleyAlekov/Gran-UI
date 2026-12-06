@@ -8,7 +8,15 @@ namespace gran::input::internal
         std::size_t from = 0;
         std::size_t to = 0;
 
-        if (state.window == nullptr || node.content.password || !selectionRange(node.content, from, to))
+        if (state.window == nullptr || node.content.password) return false;
+        if (state.documentSelection.slices.count(&node))
+        {
+            auto text = selectedDocumentText(state.documentSelection);
+            if (text.empty()) return false;
+            state.window->setClipboardText(text);
+            return true;
+        }
+        if (!selectionRange(node.content, from, to))
             return false;
         state.window->setClipboardText(node.content.text.substr(from, to - from));
         return true;

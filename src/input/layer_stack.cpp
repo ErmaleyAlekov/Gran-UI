@@ -18,7 +18,7 @@ namespace gran::input
     {
         for (std::size_t index = state.layers.size(); index > 0; --index)
         {
-            if (!state.layers[index - 1].node->content.popupPassive)
+            if (!state.layers[index - 1].node->content.popupPassive && ui::isShown(*state.layers[index - 1].node))
                 return state.layers[index - 1].node;
         }
         return nullptr;
@@ -30,7 +30,7 @@ namespace gran::input
     {
         for (std::size_t index = state.layers.size(); index > 0; --index)
         {
-            if (state.layers[index - 1].node->kind == ui::ElementKind::DIALOG)
+            if (state.layers[index - 1].node->kind == ui::ElementKind::DIALOG && ui::isShown(*state.layers[index - 1].node))
                 return state.layers[index - 1].node;
         }
         return nullptr;

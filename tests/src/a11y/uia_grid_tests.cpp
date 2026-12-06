@@ -66,8 +66,11 @@ namespace
 
 namespace suites
 {
+    void registerControlPatternTests(test::TestRunner& runner);
+
     void registerUiaGridTests(test::TestRunner& runner)
     {
+        registerControlPatternTests(runner);
 #ifdef _WIN32
         runner.add("uia fragment: focused HWND with no focused child", []() {
             auto window = gran::platform::createWindow(gran::platform::WindowDesc{});

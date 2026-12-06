@@ -62,6 +62,8 @@ namespace gran::app
             std::uint16_t markupStates = static_cast<std::uint16_t>(style::stateBit(style::State::DISABLED) | style::stateBit(style::State::CHECKED));
             std::uint16_t kept = static_cast<std::uint16_t>(node.stateMask & ~markupStates);
 
+            if (node.content.wizardPart == ui::WizardPart::DIALOG && fresh.content.wizardPart == ui::WizardPart::DIALOG)
+                fresh.visible = node.visible;
             node = std::move(fresh);
             node.parent = parent;
             node.appendedByApplication = appended;

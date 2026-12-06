@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window title="Грань UI — состояние синхронизации" width="520" height="400">
+  <Resources>
+    <Variable name="syncing" type="boolean" value="true"/>
+  </Resources>
+  <Stack padding="20" spacing="12">
+    <GroupBox labeledBy="title">
+      <Text id="title" fontWeight="600">Синхронизация файлов</Text>
+      <Switch text="Ожидать ответа сервера" checked="{$syncing}"/>
+      <ProgressBar accessibleName="Загрузка файлов" indeterminate="{$syncing}" value="100" height="8"/>
+    </GroupBox>
+    <InfoBar visible="{$syncing}" orientation="horizontal" align="center">
+      <BusyIndicator width="20" height="20" accessibleName="Выполняется запрос"/>
+      <Text>Ожидание ответа сервера</Text>
+    </InfoBar>
+    <InfoBar visible="{not($syncing)}"><Text>Файлы синхронизированы</Text></InfoBar>
+    <Expander id="details">
+      <Button id="detailsHeader">Подробности</Button>
+      <Stack padding="6"><Text>Изменения сохраняются для этого окна.</Text></Stack>
+    </Expander>
+    <Button onClick="gran:showToast:title:Настройки синхронизации сохранены">Сохранить настройки</Button>
+    <Button id="setup" onClick="gran:showDialog:connection">Настроить подключение</Button>
+    <Wizard id="connection" accessibleName="Подключение" width="360" spacing="12"
+            onSubmit="gran:showToast:setup:Подключение сохранено">
+      <WizardPage id="server"><Text>Адрес сервера</Text><Input id="address" placeholder="localhost"/></WizardPage>
+      <WizardPage id="summary"><Text>Проверьте адрес перед сохранением.</Text><Text value="{$address.text}"/></WizardPage>
+    </Wizard>
+  </Stack>
+</Window>

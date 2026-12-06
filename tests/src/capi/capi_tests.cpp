@@ -85,6 +85,7 @@ namespace
     {
         gran_app* app = nullptr;
         TEST_ASSERT(gran_app_create(nullptr, &app) == GRAN_OK);
+        const std::unique_ptr<gran_app, decltype(&gran_app_destroy)> owner(app, gran_app_destroy);
         TEST_ASSERT(app != nullptr);
 
         const char* xml = R"(<Window><Stack><Text id="text">Привет, мир!</Text><CheckBox id="check"/><Slider id="slider" min="0" max="10"/></Stack></Window>)";
@@ -104,13 +105,14 @@ namespace
         TEST_ASSERT_EQ(result, "🌲 & <текст>");
         gran_string_free(result);
 
-        gran_app_destroy(app);
+
     }
 
     void testModelOperations()
     {
         gran_app* app = nullptr;
         TEST_ASSERT(gran_app_create(nullptr, &app) == GRAN_OK);
+        const std::unique_ptr<gran_app, decltype(&gran_app_destroy)> owner(app, gran_app_destroy);
         TEST_ASSERT(app != nullptr);
 
         const char* xml = R"(<Window><Stack id="root"><Stack id="list" items="rows"><ItemTemplate><Text>{name}</Text></ItemTemplate></Stack></Stack></Window>)";
@@ -152,13 +154,14 @@ namespace
         gran::app::executeBuiltin(state, "gran:remove:added", *app->application.find("root"));
         TEST_ASSERT(gran_app_read(app, "added", "text", &result) == GRAN_INVALID_ARGUMENT);
 
-        gran_app_destroy(app);
+
     }
 
     void testInvalidIdProperty()
     {
         gran_app* app = nullptr;
         TEST_ASSERT(gran_app_create(nullptr, &app) == GRAN_OK);
+        const std::unique_ptr<gran_app, decltype(&gran_app_destroy)> owner(app, gran_app_destroy);
         TEST_ASSERT(app != nullptr);
 
         const char* xml = R"(<Window><Text id="text">Hello</Text></Window>)";
@@ -190,7 +193,7 @@ namespace
         TEST_ASSERT(postStatus == GRAN_OK);
         TEST_ASSERT(gran_app_load(app, "<Window><Button text=\"x\" onClick=\"gran:close\"/></Window>", 0) == GRAN_OK);
         TEST_ASSERT(gran_app_load(app, "<Window><Button text=\"x\" onClick=\"gran:noSuchCommand\"/></Window>", 0) != GRAN_OK);
-        gran_app_destroy(app);
+
     }
 
     void testModelSourceFormat()

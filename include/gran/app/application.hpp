@@ -348,6 +348,7 @@ namespace gran
 
         // Фокус ввода из кода (nullptr — снять); до run() — запоминается / The input focus from code (nullptr — remove); before run() — remembered
         void focus(ui::Node* node);
+        bool codeSearch(ui::Node& editor, const std::string& command, const std::string& argument = {});
 
         // ---- application_data.cpp: данные и разметка во время работы (только поток интерфейса) ----
         // ---- application_data.cpp: data and markup at run time (the UI thread only) ----
@@ -517,6 +518,10 @@ namespace gran
 
         // Скрыть слой (Esc, щелчок мимо и выбор пункта меню скрывают его сами) / Hide the layer (Esc, a click outside and choosing a menu item hide it themselves)
         void hidePopup(ui::Node& popup);
+
+        // Краткое сообщение в окне узла. Новое сообщение заменяет предыдущее и начинает отсчёт заново.
+        // A brief message in the owner's window. A new message replaces the previous one and restarts its duration.
+        void showToast(const ui::Node& owner, std::string message, unsigned durationMs = 4000);
 
         // ---- application_dialogs.cpp: диалоги и выпадающие списки / dialogs and drop-down lists ----
 

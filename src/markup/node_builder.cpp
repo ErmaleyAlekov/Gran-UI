@@ -28,6 +28,9 @@ namespace gran::markup::internal
             {
                 if (element.getLocalName() == "Form" && (attribute.name == "schema" || attribute.name == "document"))
                     continue;
+                if (node.kind == ui::ElementKind::GAUGE && (attribute.name == "kind" || attribute.name == "unit")) continue;
+                if (node.kind == ui::ElementKind::CHART && (attribute.name == "kind" || attribute.name == "labelField" ||
+                    attribute.name == "xField" || attribute.name == "stacked" || attribute.name == "legend")) continue;
                 if (attribute.name.rfind("on", 0) == 0 && attribute.value.rfind("{", 0) == 0)
                     throwAttributeError(element, attribute.name, i18n::format(i18n::Message::MARKUP_PARAM_OUTSIDE));
                 if (attribute.name == "id")
@@ -53,6 +56,7 @@ namespace gran::markup::internal
             if (tag == "DatePicker" || tag == "Calendar") count += 49 + (tag == "DatePicker");
             if (tag == "TimePicker") count += 61;
             if (tag == "ColorPicker") count += 13;
+            if (tag == "Wizard") count += 4;
             if (tag == "Field") count += 2;
             if (tag == "TagBox")
             {
@@ -123,13 +127,16 @@ namespace gran::markup::internal
         countNode(element, context);
         node->domElement = &element;
         elementKind(element.getLocalName(), node->kind);
+        node->content.codeEditor = element.getLocalName() == "CodeEditor";
         node->line = element.getSourceLocation().line;
         node->column = element.getSourceLocation().column;
         readNodeAttributes(element, *node, context);
         readStates(element, node->declared, context);
         if (node->kind == ui::ElementKind::ICON)
             readIconShape(element, *node);
-        if (node->kind == ui::ElementKind::DATA_GRID)
+        if (node->kind == ui::ElementKind::GAUGE) readGauge(element, *node, context);
+        else if (node->kind == ui::ElementKind::CHART) readChart(element, *node, context);
+        else if (node->kind == ui::ElementKind::DATA_GRID)
             readDataGrid(element, *node, context);
         else if (!readTagText(element, *node, context))
             buildChildren(element, *node, context);

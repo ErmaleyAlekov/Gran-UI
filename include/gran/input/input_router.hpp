@@ -1,6 +1,8 @@
 #ifndef GRAN_INPUT_INPUT_ROUTER_HPP
 #define GRAN_INPUT_INPUT_ROUTER_HPP
 
+#include "gran/input/document_selection.hpp"
+
 #include "gran/a11y/access_tree.hpp"
 #include "gran/platform/window.hpp"
 #include "gran/ui/command.hpp"
@@ -153,6 +155,7 @@ namespace gran::input
 
         // Байт UTF-8 места каретки, ближайшего к точке окна point / The UTF-8 byte of the caret place nearest to the window point
         virtual std::size_t offsetAt(const ui::Node& node, Vec2 point) = 0;
+        virtual bool toggleFoldAt(ui::Node&, Vec2) { return false; }
 
         // Байт начала (end = false) или конца строки, на которой стоит байт offset / The byte of the start (end = false) or the end of the line holding the byte offset
         virtual std::size_t lineEdge(const ui::Node& node, std::size_t offset, bool end) = 0;
@@ -178,6 +181,7 @@ namespace gran::input
     {
         ui::Node* node = nullptr;
         ui::Node* returnFocus = nullptr;
+        bool fromVisibility = false;
     };
 
     /*
@@ -226,6 +230,7 @@ namespace gran::input
         bool pendingRangeThumb = false;
         ui::Node* selection = nullptr;
         ui::Node* selecting = nullptr;
+        DocumentSelection documentSelection;
         const ui::Node* goalNode = nullptr;
         std::size_t goalCaret = 0;
         float goalX = 0.0f;
@@ -313,6 +318,7 @@ namespace gran::input
         // Узел, выделение которого видно (Text или поле ввода в фокусе), или nullptr
         // The node whose selection is visible (a Text or the focused input), or nullptr
         const ui::Node* selected() const noexcept;
+        const DocumentSelection& documentSelection() const noexcept { return _state.documentSelection; }
 
         // Видны ли подчёркивания букв доступа меню (Alt зажат или меню открыты с клавиатуры) / Whether the menu access letter underlines are shown (Alt held or the menus are open from the keyboard)
         bool mnemonicsShown() const noexcept;
@@ -321,6 +327,7 @@ namespace gran::input
 
         // Фокус из кода (nullptr — снять); поле ввода получает каретку без выделения / The focus from code (nullptr — remove); an input gets the caret without a selection
         void focus(ui::Node* node);
+        bool codeSearch(ui::Node& editor, const std::string& command, const std::string& argument);
 
         // Поддерево удаляется из дерева: ссылки на его узлы обнуляются / The subtree is removed from the tree: the references to its nodes are cleared
         void forget(const ui::Node& subtree) noexcept;
@@ -334,6 +341,11 @@ namespace gran::input
 
         // Закрыть слой (фокус из него возвращается туда, где был до открытия) / Closing a layer (the focus in it returns where it was before opening)
         void closePopup(ui::Node& popup);
+        // Стек снизу вверх действителен до следующего события ввода / Bottom-to-top stack valid until the next input event
+        const std::vector<OpenLayer>& openLayers() const noexcept;
+        void syncVisibleLayers();
+        bool settleHiddenInput();
+        const ui::Node* nodeAt(Vec2 point) const;
 
         // Узел под мышью / The node under the mouse
         const ui::Node* hovered() const noexcept;
@@ -542,6 +554,9 @@ namespace gran::input
     // Выбор у флажка и переключателя (смена отметки), радиокнопки и заголовка вкладки; прочие виды — ничего
     // The choice of a check box and a switch (toggling the mark), a radio button and a tab header; other kinds — nothing
     void changeChoice(RouterState& state, ui::Node& control);
+    void repairHiddenInput(RouterState& state);
+    bool activateWizardButton(RouterState& state, ui::Node& button);
+    bool changeExpansion(RouterState& state, ui::Node& header, bool expanded);
 
     // Стрелка у члена группы (радиокнопки, заголовка вкладки): фокус и выбор — соседу; false — не обработано
     // An arrow on a group member (a radio button, a tab header): the focus and the choice go to a neighbor; false — not handled
@@ -577,7 +592,7 @@ namespace gran::input
     // ---- popup_layer.cpp ----
 
     // Самый верхний узел в точке: открытые слои (кроме пассивных) сверху вниз, затем дерево / The topmost node at the point: the open layers (except passive ones) top down, then the tree
-    ui::Node* pickNode(RouterState& state, Vec2 point);
+    ui::Node* pickNode(const RouterState& state, Vec2 point);
 
     // Открыть слой; повторное открытие поднимает его наверх / Opening a layer; opening again raises it to the top
     void openLayer(RouterState& state, ui::Node& popup, const Rect& anchor, bool passive);

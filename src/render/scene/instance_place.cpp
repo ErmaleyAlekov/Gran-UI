@@ -85,6 +85,12 @@ namespace gran::render::internal
             style.padding.bottom + style.borderWidth.bottom, style.padding.left + style.borderWidth.left};
 
         Rect box = rectDeflate(node.layout.frame, insets);
+        if (node.content.codeEditor)
+        {
+            float header = ui::searchHeight(node, box.height);
+            box.y += header;
+            box.height -= header;
+        }
         if (node.kind == ui::ElementKind::NUMBER_BOX)
             box.width = std::clamp(ui::numberBoxStrip(node).x - box.x, 0.0f, box.width);
         return box;

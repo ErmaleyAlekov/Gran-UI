@@ -13,6 +13,7 @@ namespace gran::layout::internal
             if (kind == ui::ElementKind::STACK || kind == ui::ElementKind::BOX || kind == ui::ElementKind::TABS
                 || kind == ui::ElementKind::TAB || kind == ui::ElementKind::TAB_BAR || kind == ui::ElementKind::MENU_BAR
                 || kind == ui::ElementKind::TOOL_BAR || kind == ui::ElementKind::TOOL_GROUP || kind == ui::ElementKind::STATUS_BAR
+                || kind == ui::ElementKind::EXPANDER || kind == ui::ElementKind::INFO_BAR || kind == ui::ElementKind::GROUP_BOX
                 || kind == ui::ElementKind::STATUS_SECTION || kind == ui::ElementKind::SPLITTER || kind == ui::ElementKind::DOCK_STRIP
                 || kind == ui::ElementKind::DOCK_PANEL || kind == ui::ElementKind::DATA_GRID || kind == ui::ElementKind::GRID_HEADER_CELL
                 || kind == ui::ElementKind::GRID_CELL || kind == ui::ElementKind::TREE_VIEW || kind == ui::ElementKind::TREE_ROW

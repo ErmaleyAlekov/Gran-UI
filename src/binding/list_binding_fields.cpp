@@ -20,7 +20,7 @@ namespace gran::binding
         {
             for (std::string C::* member : BOUND_FIELDS)
             {
-                if (member == &C::text && ui::hasSpans(node))
+                if (member == &C::text && (ui::hasSpans(node) || node.content.codeEditor))
                     continue;
                 if (data::hasPlaceholders(node.content.*member))
                     fields.push_back({&node, member, node.content.*member});

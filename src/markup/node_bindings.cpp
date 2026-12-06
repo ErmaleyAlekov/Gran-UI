@@ -19,7 +19,7 @@ namespace gran::markup::internal
         // У этих видов value — значение выбора или число; у прочих (Input…) value — это текст / For these kinds value is a choice value or a number; for the others (Input…) value is the text
         bool holdsValue(ui::ElementKind kind) noexcept
         {
-            return kind == ui::ElementKind::NUMBER_BOX || kind == ui::ElementKind::SLIDER || kind == ui::ElementKind::PROGRESS_BAR
+            return ui::hasNumericValue(kind)
                 || kind == ui::ElementKind::MENU_ITEM || kind == ui::ElementKind::COMBO_BOX
                 || kind == ui::ElementKind::RADIO_BUTTON || kind == ui::ElementKind::TABS || kind == ui::ElementKind::TAB;
         }
@@ -60,8 +60,7 @@ namespace gran::markup::internal
             addBinding(element, node, "value", attribute.value);
             return true;
         }
-        if (value && holdsValue(node.kind) && node.kind != ui::ElementKind::SLIDER
-            && node.kind != ui::ElementKind::NUMBER_BOX && node.kind != ui::ElementKind::PROGRESS_BAR && !binding::hasExpressions(attribute.value))
+        if (value && holdsValue(node.kind) && !ui::hasNumericValue(node.kind) && !binding::hasExpressions(attribute.value))
             return false;
         if (value && !holdsValue(node.kind))
         {
@@ -69,7 +68,7 @@ namespace gran::markup::internal
             return true;
         }
         if (!value && name != "visible" && name != "enabled" && name != "checked" && name != "required"
-            && name != "readonly" && name != "relevant" && name != "upper" && style::findProperty(name) == nullptr)
+            && name != "expanded" && name != "indeterminate" && name != "readonly" && name != "relevant" && name != "upper" && style::findProperty(name) == nullptr)
             return false;
         addBinding(element, node, name, attribute.value);
         return true;
@@ -91,7 +90,7 @@ namespace gran::markup::internal
         for (const auto& text : TEXTS)
         {
             std::string& field = node.content.*text.member;
-            if (text.member == &C::text && ui::hasSpans(node))
+            if (text.member == &C::text && (ui::hasSpans(node) || node.content.codeEditor))
                 continue;
             if (!binding::hasExpressions(field))
                 continue;

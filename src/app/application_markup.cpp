@@ -26,7 +26,7 @@ namespace gran
                 throw GranException(ErrorCode::INVALID_ARGUMENT,
                     i18n::format(i18n::Message::MARKUP_NOT_LIVE, {ui::elementName(node.kind)}));
             std::unique_ptr<ui::Node> fresh = markup::editMarkupAttribute(win->document, node, name, value);
-            bool stateValue = name == "text" || name == "value" || name == "checked";
+            bool stateValue = name == "text" || name == "value" || name == "checked" || name == "expanded" || name == "start";
             app::rebuildInPlace(*win, node, std::move(fresh), !stateValue);
         }
     }

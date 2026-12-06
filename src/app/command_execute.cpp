@@ -1,6 +1,7 @@
 #include "gran/app/commands.hpp"
 #include "gran/core/gran_exception.hpp"
 #include "gran/core/i18n.hpp"
+#include "gran/text/internal/piece_table.hpp"
 
 namespace gran::app
 {
@@ -59,10 +60,22 @@ namespace gran::app
         if (windowCommand(app, command) || namedCommand(app, command, target, argument)) return;
         if (command == "focus" && target.empty()) { app.focus(nullptr); return; }
         ui::Node& node = requireNode(app, target);
+        if (command == "codeAutoFolds") { ui::useAutomaticCodeFolds(node); return; }
+        if (command == "codeToggleFold" && node.content.codeEditor)
+        {
+            auto& doc = node.content.codeDocument.lines(node.content.text);
+            auto line = argument.empty() ? doc.lineOf(std::min(doc.size(), node.content.caret)) : limitValue(argument);
+            ui::toggleCodeFold(node, line);
+            return;
+        }
+        if (command.compare(0, 4, "code") == 0 && app.codeSearch(node, command, argument)) return;
         if (command == "focus") app.focus(&node);
         else if (command == "remove") app.remove(node);
         else if (command == "showDialog") app.showDialog(node);
         else if (command == "hideDialog") app.hideDialog(node);
+        else if ((command == "expand" || command == "collapse" || command == "toggle") && node.kind == ui::ElementKind::EXPANDER)
+            ui::setExpanded(node, command == "toggle" ? !node.content.checked : command == "expand");
+        else if (command == "showToast") app.showToast(node, argument);
         else if (command == "showPopup") app.showPopup(node, requireNode(app, argument));
         else if (command == "hidePopup") app.hidePopup(node);
         else if (command == "navigate") app.navigate(node, argument);

@@ -84,7 +84,7 @@ namespace gran::platform::win32
 
         if (required == nullptr)
             return E_POINTER;
-        *required = FALSE;
+        *required = SUCCEEDED(status) && _node->kind == ui::ElementKind::TABS && a11y::anySelected(*_node);
         return status;
     }
 
@@ -104,7 +104,8 @@ namespace gran::platform::win32
             return static_cast<HRESULT>(UIA_E_ELEMENTNOTAVAILABLE);
         a11y::Role role = a11y::roleOf(*_node);
         const ui::Node* collection = a11y::collectionOf(*_node);
-        if ((role != a11y::Role::DATA_ITEM && role != a11y::Role::TREE_ITEM) || collection == nullptr)
+        if (role == a11y::Role::TAB_ITEM) collection = ui::tabsOf(const_cast<ui::Node&>(*_node));
+        if ((role != a11y::Role::TAB_ITEM && role != a11y::Role::DATA_ITEM && role != a11y::Role::TREE_ITEM) || collection == nullptr)
             return S_OK;
         *container = elementFor(_host, collection);
         if (*container == nullptr)

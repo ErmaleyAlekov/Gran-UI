@@ -41,6 +41,11 @@ namespace gran::input
 
         if (control != nullptr && disabled(control))
             control = nullptr;
+        if (hit && hit == control && hit->content.codeEditor && state.text && state.text->toggleFoldAt(*hit, event.position))
+        {
+            changeFocus(state, hit);
+            return;
+        }
         bool keep = keepsEditing(state, control);
         ui::Node* draggable = draggableOf(hit, control);
         if (draggable == nullptr)

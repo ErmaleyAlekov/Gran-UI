@@ -30,11 +30,14 @@ namespace gran::app
             win.access.changed = nullptr;
             win.access.added.clear();
             win.access.requests.clear();
+            win.access.router = nullptr;
             win.router.reset();
             win.renderer.reset();
             win.gridEdit.reset();
             win.dropNode = nullptr;
             win.revealNode = nullptr;
+            win.pendingToast.clear();
+            win.toastDeadline = -1.0;
             win.tooltipSource = nullptr;
             win.tooltipShown = win.tooltipSuppressed = false;
             forgetWebViews(win, *win.document.root);
@@ -56,6 +59,7 @@ namespace gran::app
             win.pendingFocus = next.pendingFocus;
             if (!win.window) return;
             win.access.root = win.document.root.get();
+            win.access.router = win.router.get();
             win.window->setAccessTree(&win.access);
             win.animating = win.caretVisible = win.changed = true;
             ui::markDirty(*win.document.root, ui::DIRTY_STYLE | ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);

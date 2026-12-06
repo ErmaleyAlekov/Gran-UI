@@ -59,7 +59,7 @@ namespace gran::markup::internal
             }
             for (const std::unique_ptr<ui::Node>& child : node.children)
             {
-                if (!isRuntimeChild(node, *child))
+                if (child->content.wizardPart != ui::WizardPart::FOOTER && !isRuntimeChild(node, *child))
                     children.push_back(child.get());
             }
             std::vector<const beresta::Element*> before = uiElementChildren(previous);
@@ -84,6 +84,7 @@ namespace gran::markup
         ui::ElementKind kind = parent.kind;
         ui::ElementKind own = child.kind;
 
+        if (child.content.wizardPart == ui::WizardPart::FOOTER) return false;
         if (child.appendedByApplication && child.domElement == nullptr)
             return true;
         if (child.domElement != nullptr || !parent.content.items.empty())

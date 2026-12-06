@@ -75,8 +75,9 @@ namespace gran::markup::internal
             node.content.text = element.getTextContent();
         if ((kind == ui::ElementKind::TEXT || kind == ui::ElementKind::BUTTON) && node.content.text.empty())
             node.content.text = collapseSpaces(element.getTextContent());
-        if (kind == ui::ElementKind::TEXT_AREA && node.content.text.empty())
-            node.content.text = fieldText(element.getTextContent());
+        if (kind == ui::ElementKind::TEXT_AREA && node.content.text.empty()
+            && !(node.content.codeEditor && element.hasAttribute("value")))
+            node.content.text = node.content.codeEditor ? directText(element) : fieldText(element.getTextContent());
         if (kind == ui::ElementKind::WEB_VIEW)
             node.content.text = directText(element);
         return false;

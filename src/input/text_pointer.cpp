@@ -9,7 +9,7 @@ namespace gran::input
     {
         if (control != nullptr && ui::isTextField(*control))
             return control;
-        if (control == nullptr && hit != nullptr && hit->kind == ui::ElementKind::TEXT && !disabled(hit))
+        if (control == nullptr && hit != nullptr && selectableDocumentText(*hit))
             return hit;
         return nullptr;
     }
@@ -32,6 +32,7 @@ namespace gran::input
 
         if (state.selection != &node)
             clearSelection(state);
+        state.documentSelection = {};
         state.selection = &node;
         state.selecting = &node;
         if (event.clicks >= 2)
@@ -45,6 +46,14 @@ namespace gran::input
     {
         if (state.selecting == nullptr || state.text == nullptr)
             return;
+        if (state.selecting->kind == ui::ElementKind::TEXT)
+        {
+            auto* hit = pickNode(state, point);
+            auto* target = textTarget(hit, controlOf(hit));
+            if (target && target != state.selecting && extendDocumentSelection(state, *target, state.text->offsetAt(*target, point))) return;
+            if (!target && !state.documentSelection.order.empty()) return;
+        }
+        state.documentSelection = {};
         internal::placeCaret(*state.selecting, state.text->offsetAt(*state.selecting, point), true);
     }
 
@@ -52,6 +61,7 @@ namespace gran::input
     // The layout inspector temporarily takes input while preserving the edited text range.
     void clearSelection(RouterState& state, bool preserveRange)
     {
+        state.documentSelection = {};
         if (state.selection == nullptr)
             return;
         if (preserveRange)
@@ -67,6 +77,7 @@ namespace gran::input
     {
         if (state.selection != &node)
             clearSelection(state);
+        state.documentSelection = {};
         state.selection = &node;
         node.content.anchor = 0;
         internal::placeCaret(node, node.content.text.size(), true);

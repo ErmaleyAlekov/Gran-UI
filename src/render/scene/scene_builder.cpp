@@ -53,8 +53,11 @@ namespace gran::render::internal
             if (kind == ui::ElementKind::WEB_VIEW)
                 return;
             if (kind == ui::ElementKind::CHECKBOX || kind == ui::ElementKind::SLIDER || kind == ui::ElementKind::RADIO_BUTTON
-                || kind == ui::ElementKind::SWITCH || kind == ui::ElementKind::PROGRESS_BAR)
+                || kind == ui::ElementKind::SWITCH || kind == ui::ElementKind::PROGRESS_BAR || kind == ui::ElementKind::BUSY_INDICATOR)
                 paintControl(node, inner, context);
+            else if (kind == ui::ElementKind::CHART && node.content.chart) paintChart(node, inner, context);
+            else if (kind == ui::ElementKind::GAUGE) paintGauge(node, inner, context);
+            else if (kind == ui::ElementKind::SIGNAL_INDICATOR) paintSignal(node, inner, context);
             else if (kind == ui::ElementKind::NUMBER_BOX)
                 paintNumberBox(node, inner, context);
             else if (kind == ui::ElementKind::IMAGE)
@@ -66,9 +69,9 @@ namespace gran::render::internal
             else if (kind == ui::ElementKind::TREE_EXPANDER)
                 paintExpander(node, inner, context);
             // Подпись страницы Tab рисует её заголовок, а не страница / The Tab page label is painted by its header, not by the page
-            else if ((node.children.empty() && kind != ui::ElementKind::TAB) || ui::hasSpans(node) || marked)
+            else if ((node.children.empty() && kind != ui::ElementKind::TAB) || ui::hasSpans(node) || marked || node.content.codeEditor)
                 paintText(node, inner, context);
-            if (marked)
+            if (marked || ui::isExpanderHeader(node))
                 paintMark(node, inner, context);
         }
     }

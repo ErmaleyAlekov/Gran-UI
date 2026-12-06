@@ -5,6 +5,7 @@
 #include "gran/ui/style_pass.hpp"
 
 #include <cstdint>
+#include <unordered_map>
 #include <vector>
 
 namespace gran::animation
@@ -95,6 +96,16 @@ namespace gran::animation
         // Шаг анимаций по кадрам; true — какая-то ещё идёт на видимом узле / A keyframe animation step; true — some still runs on a visible node
         bool tickKeyframes();
 
+        struct ControlRun
+        {
+            float from;
+            float target;
+            double start;
+        };
+
+        void syncControl(ui::Node& node);
+        bool tickControls();
+        std::unordered_map<ui::Node*, ControlRun> _controls;
         std::vector<NodeAnimation> _animations;
         std::vector<KeyframeRun> _runs;
         const style::StyleSheet* _sheet = nullptr;

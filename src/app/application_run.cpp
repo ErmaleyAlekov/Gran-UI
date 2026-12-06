@@ -77,12 +77,15 @@ namespace gran
 
                 if (!win.window)
                     continue;
+                win.changed = win.router->settleHiddenInput() || win.changed;
                 if (win.presentationRetry >= 0 && win.presentationRetry <= time)
                     app::pollFramePresentation(win);
                 win.changed = app::blinkCaret(win, time) || win.changed;
                 win.changed = app::updateTooltip(win, time) || win.changed;
-                if (all || win.changed || win.animating)
+                win.changed = app::updateToast(win, time) || win.changed;
+                if (all || win.changed || win.animating || (win.document.root->dirty & (ui::DIRTY_LAYOUT | ui::DIRTY_FRAME)) != 0)
                 {
+                    win.document.root->dirty &= ~ui::DIRTY_FRAME;
                     win.changed = false;
                     app::renderFrame(win);
                     rendered = true;

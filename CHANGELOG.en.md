@@ -10,6 +10,35 @@ Version sections: "Added", "Changed", "Incompatible Changes", "Deprecated", "Rem
 
 ## [Unreleased]
 
+### Added
+- Added linear and radial industrial gauges with labeled color ranges and a status indicator with bindable text, color and UI Automation announcements.
+- Model-backed line, area, bar and pie charts support axes, legends, tooltips and live updates.
+- CodeEditor can fold blocks using brackets, indentation or versioned ranges from the application.
+- `CodeEditor` uses a piece table to edit source text and supports undo and redo.
+- CodeEditor supports find and replace through Ctrl+F/Ctrl+H and application commands.
+- Added versioned text snapshots and application-provided token colors for CodeEditor in C++, C, Python, C# and Java.
+- `CodeEditor` lays out logical lines on demand, wraps them to the viewport width and numbers the first visual row of each line.
+
+- Drag selection and copying across `Text` paragraphs work in either direction. The clipboard separates paragraphs with line breaks.
+
+- UI Automation clients can expand a ComboBox, query the selected tab and scroll a Scroll control along either axis by percentage, small increments or pages.
+
+- The XML library `samples/components/navigation.xml` provides `Breadcrumbs`, `Crumb` and `CurrentCrumb`. [Sample](samples/breadcrumbs.xml).
+
+- `<ProgressBar indeterminate="true"/>` displays a moving segment for work of unknown duration. The mode can be bound to a Boolean variable. `<BusyIndicator/>` displays a ring, and the `Switch` knob moves smoothly between states.
+- `showToast` displays a transient message in the lower-right corner of a window. Markup can use `gran:showToast:id:message` without a C++ handler.
+- `<Expander>` supports a button header, a two-way `expanded` binding and the UI Automation ExpandCollapse pattern.
+- A `<Wizard>` opens as a modal dialog with navigation buttons. Finishing calls `onSubmit`, and cancelling restores focus without submitting.
+- The inline `<InfoBar>` announces a message when it appears or changes through UI Automation. `<GroupBox>` exposes its children as a group that can be named. Both containers accept dynamically appended markup.
+
+### Fixed
+
+- Reopening a popup brings it above previously opened layers. UI Automation hit testing follows the same order as pointer input.
+- When a binding hides an explicitly opened layer, showing it again through the binding restores its document order. When the focused button disappears, focus advances to the next available control.
+- InfoBar omits selected ComboBox values from announcements. Built-in notification and dialog actions resolve their targets in the invoking window.
+- Redo restores the selected autocomplete suffix. The CodeEditor search panel runs the stored query when it first opens.
+- Short charts show one Y-axis label, and a numeric X axis without values omits the zero label. A short status indicator keeps the start of a multiline label visible.
+
 ## [0.4.0] — 2026-12-02
 
 ### Added

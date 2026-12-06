@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window title="Gran UI — состояние установки" width="760" height="300" background="#edf1f3">
+  <Resources>
+    <Style name="panel" background="#ffffff" borderRadius="8" padding="14" spacing="8" grow="1"/>
+    <Variable name="pressure" type="number" value="64"/>
+    <Variable name="temperature" type="number" value="78"/>
+    <Variable name="signal" value="В работе"/>
+    <Variable name="lamp" value="#218565"/>
+  </Resources>
+  <Stack padding="16" spacing="10">
+    <SignalIndicator id="pump" accessibleName="Насос" text="{$signal}" accentColor="{$lamp}" height="24"/>
+    <Stack orientation="horizontal" spacing="14" grow="1">
+      <Stack style="panel">
+        <Text fontWeight="700">Давление</Text>
+        <Gauge id="pressureGauge" accessibleName="Давление" min="0" max="100" value="{$pressure}" unit="кПа" grow="1">
+          <GaugeRange from="0" to="25" color="#c69b35" label="Низкое"/>
+          <GaugeRange from="25" to="80" color="#218565" label="Норма"/>
+          <GaugeRange from="80" to="100" color="#bd4c43" label="Высокое"/>
+        </Gauge>
+        <Slider accessibleName="Изменить давление" min="0" max="100" value="{$pressure}"/>
+      </Stack>
+      <Stack style="panel">
+        <Text fontWeight="700">Температура</Text>
+        <Gauge id="temperatureGauge" accessibleName="Температура" kind="radial" min="-20" max="120" value="{$temperature}" unit="°C" grow="1">
+          <GaugeRange from="-20" to="70" color="#397ab2" label="Норма"/>
+          <GaugeRange from="70" to="95" color="#c69b35" label="Нагрев"/>
+          <GaugeRange from="95" to="120" color="#bd4c43" label="Перегрев"/>
+        </Gauge>
+        <Slider accessibleName="Изменить температуру" min="-20" max="120" value="{$temperature}"/>
+      </Stack>
+    </Stack>
+  </Stack>
+</Window>

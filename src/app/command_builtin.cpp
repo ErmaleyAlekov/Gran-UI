@@ -1,6 +1,7 @@
 #include "gran/app/internal/app_state.hpp"
 #include "gran/app/commands.hpp"
 #include "gran/core/gran_exception.hpp"
+#include "gran/core/i18n.hpp"
 
 #include "gran/log/log.hpp"
 
@@ -104,6 +105,23 @@ namespace gran::app
                 state.owner->releasePointer(node);
             else if (call.command == "showPopup" && call.argument.empty())
                 state.owner->showPopup(requireNode(*state.owner, call.target), node);
+            else if (call.command == "showToast" || call.command == "showDialog" || call.command == "hideDialog"
+                || call.command == "expand" || call.command == "collapse" || call.command == "toggle")
+            {
+                auto& window = windowOf(state, node);
+                auto* target = call.target.empty() ? nullptr : ui::findNode(*window.document.root, call.target);
+                if (target == nullptr)
+                    throw GranException(ErrorCode::INVALID_ARGUMENT, i18n::format(i18n::Message::CAPI_NODE, {call.target}));
+                auto& resolved = *target;
+                if (call.command == "showToast") state.owner->showToast(resolved, call.argument);
+                else if (call.command == "showDialog") state.owner->showDialog(resolved);
+                else if (call.command == "hideDialog") state.owner->hideDialog(resolved);
+                else if (resolved.kind == ui::ElementKind::EXPANDER)
+                    ui::setExpanded(resolved, call.command == "toggle" ? !resolved.content.checked : call.command == "expand");
+                else
+                    throw GranException(ErrorCode::INVALID_ARGUMENT, i18n::format(i18n::Message::APP_WRONG_ELEMENT,
+                        {ui::elementName(resolved.kind), "Expander"}));
+            }
             else
                 executeCommand(*state.owner, call.command, call.target, call.argument);
         }

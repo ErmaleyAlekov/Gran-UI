@@ -64,6 +64,9 @@ namespace gran::ui
                     if (node.kind == ElementKind::TEXT_AREA) node.layout.scrollOffset = saved.scroll;
                     if (node.content.form) markup::validateFormField(node);
                     break;
+                case ElementKind::EXPANDER:
+                    setExpanded(node, saved.checked);
+                    break;
                 case ElementKind::CHECKBOX: case ElementKind::RADIO_BUTTON: case ElementKind::SWITCH:
                     setChecked(node, saved.checked);
                     break;
@@ -81,6 +84,9 @@ namespace gran::ui
                     if (node.content.editableCombo && saved.editableCombo
                         && (node.content.picker == PickerKind::COLOR || node.content.text == saved.text))
                         restoreField(node, saved);
+                    break;
+                case ElementKind::DIALOG:
+                    if (node.content.wizardPart == WizardPart::DIALOG) selectWizardPage(node, saved.option);
                     break;
                 case ElementKind::TABS:
                     selectTab(node, saved.option);

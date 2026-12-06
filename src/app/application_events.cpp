@@ -122,6 +122,9 @@ namespace gran::app
         const ui::Node* focus = win.router->focused();
         double tooltip = tooltipWait(win, time);
         double caret = -1.0;
+        double toast = toastWait(win, time);
+        if (toast >= 0.0 && (tooltip < 0.0 || toast < tooltip))
+            tooltip = toast;
 
         if (!win.access.requests.empty())
             return 0.0;

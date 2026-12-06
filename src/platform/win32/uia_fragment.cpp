@@ -110,7 +110,7 @@ namespace gran::platform::win32
             return S_OK;
         if (state == Presence::GONE)
             return static_cast<HRESULT>(UIA_E_ELEMENTNOTAVAILABLE);
-        *rect = screenRect(*_host, *_node);
+        if (!a11y::overflowSelection(*_node)) *rect = screenRect(*_host, *_node);
         return S_OK;
     }
 

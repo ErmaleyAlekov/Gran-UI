@@ -80,7 +80,14 @@ namespace gran::render::internal
             Rect box = contentRect(node);
             float t = rangeFraction(content, content.value);
 
-            if (t <= 0.0f)
+            if (content.indeterminate)
+            {
+                const float phase = node.controlPosition < 0.0f ? 0.5f : node.controlPosition;
+                const float start = phase * 1.32f - 0.32f;
+                box.x += box.width * std::max(0.0f, start);
+                t = std::min(1.0f, start + 0.32f) - std::max(0.0f, start);
+            }
+            if (t <= 0.0f || box.width <= 0.0f || box.height <= 0.0f)
                 return;
             emitBox(ControlBox{Rect{box.x, box.y, box.width * t, box.height}, box.height * 0.5f, node.computed.accentColor,
                 Color{}, 0.0f}, 0.0f, state, context);
@@ -96,6 +103,8 @@ namespace gran::render::internal
             paintRadioButton(node, state, context);
         else if (node.kind == ui::ElementKind::SWITCH)
             paintSwitch(node, state, context);
+        else if (node.kind == ui::ElementKind::BUSY_INDICATOR)
+            paintBusyIndicator(node, state, context);
         else if (node.kind == ui::ElementKind::PROGRESS_BAR)
             paintProgressBar(node, state, context);
         else

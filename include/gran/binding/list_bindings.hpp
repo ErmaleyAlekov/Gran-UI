@@ -24,6 +24,7 @@ namespace gran::binding { class ReloadCheckpoint; }
 namespace gran::binding
 {
     class ListBinding;
+    class ChartBinding;
     class ExpressionBindings;
     class ExpressionFilter;
 
@@ -324,6 +325,7 @@ namespace gran::binding
         std::map<std::string, std::unique_ptr<data::SelectionModel>, std::less<>> _selections;
         std::unique_ptr<ExpressionBindings> _expressions;
         std::vector<std::unique_ptr<ListBinding>> _bindings;
+        std::vector<std::unique_ptr<ChartBinding>> _charts;
     };
 }
 

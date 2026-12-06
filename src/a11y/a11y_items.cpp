@@ -41,12 +41,16 @@ namespace gran::a11y
     */
     ExpandState expandStateOf(const ui::Node& node) noexcept
     {
+        if (ui::isExpanderHeader(node))
+            return node.parent->content.checked ? ExpandState::EXPANDED : ExpandState::COLLAPSED;
         const ui::Node* expander = itemExpander(node);
 
         if (expander == nullptr)
         {
             const ui::Node* submenu = nullptr;
-            if (node.kind == ui::ElementKind::MENU_ITEM)
+            if (node.kind == ui::ElementKind::COMBO_BOX)
+                submenu = ui::comboList(const_cast<ui::Node&>(node));
+            else if (node.kind == ui::ElementKind::MENU_ITEM)
                 submenu = ui::submenuOf(node);
             if (submenu == nullptr)
                 return ExpandState::NONE;

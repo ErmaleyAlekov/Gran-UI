@@ -259,7 +259,7 @@
     <xs:union memberTypes="xs:NCName">
       <xs:simpleType>
         <xs:restriction base="xs:string">
-          <xs:pattern value="gran:(close|minimize|maximize|restore|reload|focus|remove|showDialog|hideDialog|showPopup|hidePopup|navigate|loadHtml|postMessage|appendMarkup|capturePointer|releasePointer|runCommand|enableCommand|disableCommand|undo|redo|clearUndo|setUndoClean|setUndoLimit|setVariable|toggleVariable|expand|collapse|toggle|dockShow|dockHide|dockToggle|dockReset)(:.*)?|gran:customize|gran:profiles|gran:createElement|gran:paste|gran:layout:(create|rebind|dismiss|parameters|move|hide|resize|insert|shortcut|step|compose|style|preview|switch|save|import|export|resetScope|reset)"/>
+          <xs:pattern value="gran:(close|minimize|maximize|restore|reload|focus|remove|showDialog|hideDialog|showToast|showPopup|hidePopup|navigate|loadHtml|postMessage|appendMarkup|capturePointer|releasePointer|runCommand|enableCommand|disableCommand|undo|redo|clearUndo|setUndoClean|setUndoLimit|setVariable|toggleVariable|expand|collapse|toggle|dockShow|dockHide|dockToggle|dockReset)(:.*)?|gran:customize|gran:profiles|gran:createElement|gran:paste|gran:layout:(create|rebind|dismiss|parameters|move|hide|resize|insert|shortcut|step|compose|style|preview|switch|save|import|export|resetScope|reset)"/>
         </xs:restriction>
       </xs:simpleType>
     </xs:union>
@@ -668,24 +668,33 @@
       <xs:element name="Slider" type="SliderType"/>
       <xs:element name="NumberBox" type="SliderType"/>
       <xs:element name="TextArea" type="TextAreaType"/>
+      <xs:element name="CodeEditor" type="TextAreaType"/>
       <xs:element name="Popup" type="PopupType"/>
       <xs:element name="MenuItem" type="MenuItemType"/>
       <xs:element name="WebView" type="WebViewType"/>
+      <xs:element name="Wizard" type="WizardType"/>
       <xs:element name="Dialog" type="DialogType"/>
       <xs:element name="ComboBox" type="ComboBoxType"/>
       <xs:element name="RadioButton" type="RadioButtonType"/>
       <xs:element name="Switch" type="CheckBoxType"/>
+      <xs:element name="BusyIndicator" type="BusyIndicatorType"/>
       <xs:element name="ProgressBar" type="ProgressBarType"/>
       <xs:element name="Tabs" type="TabsType"/>
       <xs:element name="MenuBar" type="MenuBarType"/>
       <xs:element name="ToolBar" type="ToolBarType"/>
       <xs:element name="ToolGroup" type="ToolBarType"/>
       <xs:element name="Separator" type="SeparatorType"/>
+      <xs:element name="InfoBar" type="StackType"/>
+      <xs:element name="Expander" type="ExpanderType"/>
+      <xs:element name="GroupBox" type="StackType"/>
       <xs:element name="StatusBar" type="StatusBarType"/>
       <xs:element name="StatusSection" type="ToolBarType"/>
       <xs:element name="Splitter" type="SplitterType"/>
       <xs:element name="DockHost" type="DockHostType"/>
       <xs:element name="DataGrid" type="DataGridType"/>
+      <xs:element name="Chart" type="ChartType"/>
+      <xs:element name="Gauge" type="GaugeType"/>
+      <xs:element name="SignalIndicator" type="SignalIndicatorType"/>
       <xs:element name="TreeView" type="TreeViewType"/>
       <!-- Место для содержимого экземпляра — только в теле <Component> / A place for the instance content — only in a <Component> body -->
       <xs:element name="Slot" type="SlotType"/>
@@ -837,6 +846,20 @@
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
+  <xs:complexType name="ExpanderType" mixed="true">
+    <xs:complexContent>
+      <xs:extension base="ElementBase">
+        <xs:sequence>
+          <xs:element name="Button" type="ButtonType"/>
+          <xs:element name="Stack" type="StackType"/>
+        </xs:sequence>
+        <xs:attribute name="expanded" type="BindableBoolean" default="false"/>
+        <xs:attribute name="onChange" type="Action"/>
+        <xs:assert test="not(text()[normalize-space(.)])"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
   <xs:complexType name="FormType" mixed="true">
     <xs:complexContent>
       <xs:extension base="StackType">
@@ -1037,7 +1060,9 @@
         <xs:attribute name="onChange" type="Action"/>
         <xs:attribute name="onSubmit" type="Action"/>
         <xs:assert test="not(@value and text()[normalize-space(.)])"/>
-        <xs:assert test="not(@maxLength) or not(@value) or string-length(@value) &lt;= @maxLength"/>
+        <xs:assert test="not(@maxLength) or not(@value) or string-length(@value) &lt;= @maxLength
+                         or (local-name() = 'CodeEditor' and starts-with(@value, '{') and substring(@value, string-length(@value)) = '}')"/>
+        <xs:assert test="local-name() != 'CodeEditor' or not(@maxLength) or @value or string-length(.) &lt;= @maxLength"/>
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
@@ -1254,6 +1279,14 @@
     </xs:complexContent>
   </xs:complexType>
 
+  <xs:complexType name="BusyIndicatorType" mixed="true">
+    <xs:complexContent>
+      <xs:extension base="ElementBase">
+        <xs:assert test="not(text()[normalize-space(.)])"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
   <xs:complexType name="MenuBarType" mixed="true">
     <xs:complexContent>
       <xs:extension base="ElementBase">
@@ -1274,6 +1307,21 @@
     It stands in the window center, the window under it is dimmed (the scrim property), the input outside the dialog
     is blocked, Tab moves only inside. closable="false" — Esc does not close the dialog.
   -->
+  <xs:complexType name="WizardType" mixed="true">
+    <xs:complexContent>
+      <xs:extension base="ElementBase">
+        <xs:sequence><xs:element name="WizardPage" type="StackType" minOccurs="1" maxOccurs="unbounded"/></xs:sequence>
+        <xs:attributeGroup ref="StackAttributes"/>
+        <xs:attribute name="onChange" type="Action"/>
+        <xs:attribute name="onSubmit" type="Action"/>
+        <xs:attribute name="start" type="xs:NCName"/>
+        <xs:assert test="every $p in WizardPage satisfies exists($p/@id) and count(WizardPage[@id = $p/@id]) = 1"/>
+        <xs:assert test="not(@start) or @start = WizardPage/@id"/>
+        <xs:assert test="not(text()[normalize-space(.)])"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
   <xs:complexType name="DialogType" mixed="true">
     <xs:complexContent>
       <xs:extension base="ContainerBase">
@@ -1369,6 +1417,7 @@
   <xs:complexType name="ProgressBarType" mixed="true">
     <xs:complexContent>
       <xs:extension base="ElementBase">
+        <xs:attribute name="indeterminate" type="BindableBoolean" default="false"/>
         <xs:attribute name="min" type="xs:decimal" default="0"/>
         <xs:attribute name="max" type="xs:decimal" default="100"/>
         <xs:attribute name="value" type="BindableDecimal"/>
@@ -1411,6 +1460,72 @@
     no input); the typed text is a case-insensitive substring, for a numeric column also "&gt;100", "&lt;=5", "=0", "&lt;&gt;3". The filter
     is put on the <SortFilter> proxy or the <TreeList> flat tree on top of their filter expression (a tree shows the ancestors too).
   -->
+  <xs:complexType name="SignalIndicatorType" mixed="true">
+    <xs:complexContent>
+      <xs:extension base="ElementBase">
+        <xs:attribute name="text" type="xs:string" use="required"/>
+        <xs:assert test="not(text()[normalize-space(.)])"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="GaugeType" mixed="true">
+    <xs:complexContent>
+      <xs:extension base="ElementBase">
+        <xs:sequence>
+          <xs:element name="GaugeRange" minOccurs="0" maxOccurs="unbounded">
+            <xs:complexType>
+              <xs:attribute name="from" type="xs:decimal" use="required"/>
+              <xs:attribute name="to" type="xs:decimal" use="required"/>
+              <xs:attribute name="color" type="xs:string" use="required"/>
+              <xs:attribute name="label" type="xs:string"/>
+              <xs:assert test="@from lt @to"/>
+            </xs:complexType>
+          </xs:element>
+        </xs:sequence>
+        <xs:attribute name="kind" default="linear">
+          <xs:simpleType><xs:restriction base="xs:string">
+            <xs:enumeration value="linear"/><xs:enumeration value="radial"/>
+          </xs:restriction></xs:simpleType>
+        </xs:attribute>
+        <xs:attribute name="unit" type="xs:string"/>
+        <xs:attribute name="min" type="xs:decimal" default="0"/>
+        <xs:attribute name="max" type="xs:decimal" default="100"/>
+        <xs:attribute name="value" type="BindableDecimal"/>
+        <xs:assert test="(if (@min) then @min else 0) lt (if (@max) then @max else 100)"/>
+        <xs:assert test="not(@value) or starts-with(@value, '{') or (@value ge (if (@min) then @min else 0) and @value le (if (@max) then @max else 100))"/>
+        <xs:assert test="not(text()[normalize-space(.)])"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="ChartType" mixed="true">
+    <xs:complexContent>
+      <xs:extension base="ElementBase">
+        <xs:sequence>
+          <xs:element name="ChartSeries" maxOccurs="unbounded">
+            <xs:complexType>
+              <xs:attribute name="field" type="ModelName" use="required"/>
+              <xs:attribute name="title" type="xs:string"/>
+              <xs:attribute name="color" type="xs:string"/>
+            </xs:complexType>
+          </xs:element>
+        </xs:sequence>
+        <xs:attribute name="items" type="ModelName" use="required"/>
+        <xs:attribute name="kind" default="line">
+          <xs:simpleType><xs:restriction base="xs:string">
+            <xs:enumeration value="line"/><xs:enumeration value="bar"/>
+            <xs:enumeration value="area"/><xs:enumeration value="pie"/>
+          </xs:restriction></xs:simpleType>
+        </xs:attribute>
+        <xs:attribute name="labelField" type="ModelName"/>
+        <xs:attribute name="xField" type="ModelName"/>
+        <xs:attribute name="stacked" type="xs:boolean"/>
+        <xs:attribute name="legend" type="xs:boolean"/>
+        <xs:assert test="not(text()[normalize-space(.)])"/>
+        <xs:assert test="not(@kind = 'pie') or count(ChartSeries) = 1"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
   <xs:complexType name="DataGridType" mixed="true">
     <xs:complexContent>
       <xs:extension base="ElementBase">

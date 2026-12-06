@@ -1,5 +1,7 @@
 #include "gran/binding/internal/expression_binding.hpp"
 #include "gran/binding/internal/list_binding.hpp"
+#include "gran/binding/internal/chart_binding.hpp"
+#include <algorithm>
 
 #include <utility>
 
@@ -54,6 +56,9 @@ namespace gran::binding
     void ListBindings::discardDocumentBindings(const ui::Node& subtree)
     {
         _expressions->forget(subtree);
+        _charts.erase(std::remove_if(_charts.begin(), _charts.end(), [&](const auto& chart) {
+            return contains(subtree, &chart->container());
+        }), _charts.end());
         for (std::size_t index = 0; index < _bindings.size();)
         {
             if (!contains(subtree, &_bindings[index]->container()))

@@ -48,6 +48,12 @@ namespace
     <Param name="amount" type="number"/>
     <Text>{1 + $amount}</Text>
   </Component>
+  <Component name="Script">
+    <Param name="source" required="true"/>
+    <CodeEditor placeholder="{$source}"><![CDATA[
+  {$source}
+]]></CodeEditor>
+  </Component>
 </Library>)";
 
     // Файл библиотеки рядом с тестами (относительно каталога запуска) / The library file next to the tests (relative to the run directory)
@@ -93,6 +99,17 @@ namespace
         TEST_ASSERT(app.find("c1.caption")->content.text == "Hello");
         TEST_ASSERT(app.find("c1.field")->content.labeledBy == "c1.caption");
         TEST_ASSERT(app.find("c1.open")->content.onClick.empty());
+    }
+
+    void testComponentScriptLiteral()
+    {
+        writeLibrary();
+        gran::Application app;
+        app.loadString(window(R"(<t:Script id="script" source="replace-me"/>)"));
+        const auto& script = *app.find("script");
+        TEST_ASSERT(script.content.codeEditor);
+        TEST_ASSERT(script.content.placeholder == "replace-me");
+        TEST_ASSERT(script.content.text == "\n  {$source}\n");
     }
 
     void testComponentDefaultsAndSlots()
@@ -338,9 +355,13 @@ namespace
 
 namespace suites
 {
+    void testBreadcrumbNavigation();
+    void testHiddenNavigationFocus();
+
     void registerComponentTests(test::TestRunner& runner)
     {
         runner.add("ComponentTests_Expands", testComponentExpands);
+        runner.add("ComponentTests_ScriptLiteral", testComponentScriptLiteral);
         runner.add("ComponentTests_DefaultsAndSlots", testComponentDefaultsAndSlots);
         runner.add("ComponentTests_Nested", testComponentNested);
         runner.add("ComponentTests_ForwardedSlot", testComponentForwardedSlot);
@@ -355,5 +376,7 @@ namespace suites
         runner.add("ComponentTests_Bindings", testComponentBindings);
         runner.add("ComponentTests_Fragment", testComponentFragment);
         runner.add("ComponentTests_Reload", testComponentReload);
+        runner.add("ComponentTests_BreadcrumbNavigation", testBreadcrumbNavigation);
+        runner.add("ComponentTests_HiddenNavigationFocus", testHiddenNavigationFocus);
     }
 }

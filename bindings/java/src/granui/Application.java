@@ -781,6 +781,45 @@ public final class Application implements AutoCloseable {
         source.set(ADDRESS,40,record.get(ADDRESS,8)); source.set(JAVA_LONG,48,(long)fields.size());
         return source;
     }
+    public record CodeSnapshot(String text, long version) {}
+    public record CodeToken(long begin, long end, float r, float g, float b, float a) {}
+    public record CodeFold(long firstLine, long lastLine) {}
+
+    public boolean setCodeFolds(String target, long version, List<CodeFold> ranges) {
+        try (Arena scope = Arena.ofConfined()) {
+            MemorySegment data = ranges.isEmpty() ? MemorySegment.NULL : scope.allocate(16L * ranges.size(), 8);
+            for (int i = 0; i < ranges.size(); ++i) {
+                data.set(JAVA_LONG, 16L * i, ranges.get(i).firstLine());
+                data.set(JAVA_LONG, 16L * i + 8, ranges.get(i).lastLine());
+            }
+            MemorySegment applied = scope.allocate(JAVA_INT);
+            status("gran_code_editor_set_folds", app, utf8(scope, target), version, data, (long)ranges.size(), applied);
+            return applied.get(JAVA_INT, 0) != 0;
+        }
+    }
+
+    public CodeSnapshot codeSnapshot(String target) {
+        try (Arena scope = Arena.ofConfined()) {
+            MemorySegment version = scope.allocate(JAVA_LONG);
+            String text = ownedString("gran_code_editor_snapshot", app, utf8(scope, target), version);
+            return new CodeSnapshot(text, version.get(JAVA_LONG, 0));
+        }
+    }
+    public boolean setCodeTokens(String target, long version, List<CodeToken> tokens) {
+        try (Arena scope = Arena.ofConfined()) {
+            MemorySegment data = tokens.isEmpty() ? MemorySegment.NULL : scope.allocate(32L * tokens.size(), 8);
+            for (int i = 0; i < tokens.size(); ++i) {
+                CodeToken token = tokens.get(i);
+                long at = 32L * i;
+                data.set(JAVA_LONG, at, token.begin()); data.set(JAVA_LONG, at + 8, token.end());
+                data.set(JAVA_FLOAT, at + 16, token.r()); data.set(JAVA_FLOAT, at + 20, token.g());
+                data.set(JAVA_FLOAT, at + 24, token.b()); data.set(JAVA_FLOAT, at + 28, token.a());
+            }
+            MemorySegment applied = scope.allocate(JAVA_INT);
+            status("gran_code_editor_set_tokens", app, utf8(scope, target), version, data, (long)tokens.size(), applied);
+            return applied.get(JAVA_INT, 0) != 0;
+        }
+    }
     public void modelMove(String model, long from, long count, long to) {
         try (Arena scope=Arena.ofConfined()) { status("gran_model_move",app,utf8(scope,model),from,count,to); }
     }

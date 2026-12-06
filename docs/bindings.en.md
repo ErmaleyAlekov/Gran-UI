@@ -273,6 +273,19 @@ the close handler gets the result (`""` — the close button or closing with the
 | `mount_resources(bytes or a path)` — a `gran_rcc --blob` block | `MountResources(byte[])` | `mountResources(byte[])` | `gran_resources_mount` (the bytes are copied) |
 | `load_settings(app_name=None, path=None)`, `setting(name, default)` → `str`/`float`/`bool`/`list`, `set_setting(name, value)` (the type — by the value), `remove_setting`, `save_settings` | `LoadSettings`, `GetSetting` → `object?`, `SetSetting` (string/double/bool/list), `RemoveSetting`, `SaveSettings` | `loadSettings`, `getSetting` → `Object`, `setSetting`, `removeSetting`, `saveSettings` | `gran_settings_load/_get/_set/_list_item/_set_list/_remove/_save` (`GRAN_SETTING_*`) |
 
+### Code editor
+
+Use `code_snapshot` (Python), `CodeSnapshot` (C#), or `codeSnapshot` (Java) to get the text and its version
+on the UI thread. Analysis can run in the background. On the UI thread, pass the editor ID, version, and
+token or range list to `set_code_tokens` / `set_code_folds`, `SetCodeTokens` / `SetCodeFolds`, or
+`setCodeTokens` / `setCodeFolds`, respectively. The methods return `false` for a stale version.
+
+A `CodeToken` contains a half-open UTF‑8 byte range and four RGBA components from 0 to 1. A `CodeFold`
+contains the first and last zero-based logical line numbers, both inclusive. Use the regular `command`
+method (`Command` in C#) with the editor ID as the target for find and replace. For example, call
+`app.command("codeSetQuery", "editor", "needle")` and then `app.command("codeShowFind", "editor")` in Python.
+See [commands and shortcuts](guide.en.md#code-editor).
+
 ## C ABI
 
 All strings are UTF-8 with a null terminator. Returned `char*` are only freed by
@@ -292,6 +305,13 @@ The DLL remains loaded until the process ends: registered Win32 classes and COM 
 
 Python uses standard `ctypes`, C# — P/Invoke (.NET 9), Java — standard Foreign Function & Memory API (JDK 22+, checked on JDK 25; 64-bit process).
 JNA, JNI bridge, Python extension, or third-party packages are not needed.
+
+`gran_code_editor_snapshot(app, target, &version, &text)` allocates a UTF‑8 string. Release it with
+`gran_string_free(text)`. `gran_code_editor_set_tokens` and `gran_code_editor_set_folds` take the version,
+array pointer, element count, and output `int *applied`. The array must be valid for the duration of the call.
+Successful publication returns `GRAN_OK` with `applied = 1`. A stale version returns `GRAN_OK` with
+`applied = 0`. An invalid batch for the current version fails with an argument error. Pass `NULL` with a
+zero count for an empty array. Use `gran_app_command` for editor commands.
 
 ## Running Examples and Checks
 

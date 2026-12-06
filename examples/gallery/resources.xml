@@ -7,6 +7,11 @@
   without files beside the program: gran_gallery res:/samples/program.xml.
 -->
 <Bundle name="gallery">
+  <File path="../../samples/breadcrumbs.xml" alias="samples/breadcrumbs.xml"/>
+  <File path="../../samples/code_editor.xml" alias="samples/code_editor.xml"/>
+  <File path="../../samples/charts.xml" alias="samples/charts.xml"/>
+  <File path="../../samples/hmi.xml" alias="samples/hmi.xml"/>
+  <File path="../../samples/components/navigation.xml" alias="samples/components/navigation.xml"/>
   <File path="../../samples/program.xml" alias="samples/program.xml"/>
   <File path="../../samples/program_dialog.xml" alias="samples/program_dialog.xml"/>
   <File path="../../samples/tool_window.xml" alias="samples/tool_window.xml"/>

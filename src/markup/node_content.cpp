@@ -15,7 +15,7 @@ namespace gran::markup::internal
             {"popup", &C::popup}, {"group", &C::group}, {"accessibleName", &C::accessibleName},
             {"labeledBy", &C::labeledBy}, {"dragFormat", &C::dragFormat}, {"dragData", &C::dragData},
             {"acceptDrop", &C::acceptDrop},
-            {"command", &C::command}, {"mask", &C::inputMask}, {"path", &C::fieldPath}};
+            {"start", &C::option}, {"command", &C::command}, {"mask", &C::inputMask}, {"path", &C::fieldPath}};
 
         // Числовые поля / The numeric fields
         const struct { const char* name; float C::* member; } NUMBERS[] = {
@@ -23,7 +23,7 @@ namespace gran::markup::internal
 
         // Логические поля / The boolean fields
         const struct { const char* name; bool C::* member; } BOOLEANS[] = {
-            {"checked", &C::checked}, {"password", &C::password}, {"readOnly", &C::readOnly}, {"undo", &C::undoable}, {"virtual", &C::virtualize},
+            {"expanded", &C::checked}, {"indeterminate", &C::indeterminate}, {"checked", &C::checked}, {"password", &C::password}, {"readOnly", &C::readOnly}, {"undo", &C::undoable}, {"virtual", &C::virtualize},
             {"closable", &C::closable}, {"draggable", &C::draggable}, {"sizeGrip", &C::sizeGrip},
             {"readonly", &C::readOnly}, {"required", &C::required}, {"relevant", &C::relevant}};
 
@@ -69,7 +69,7 @@ namespace gran::markup::internal
         {
             ui::ElementKind kind = node.kind;
 
-            if (kind == ui::ElementKind::SLIDER || kind == ui::ElementKind::PROGRESS_BAR || kind == ui::ElementKind::NUMBER_BOX)
+            if (ui::hasNumericValue(kind))
                 node.content.value = style::parseNumber(value);
             else if (kind == ui::ElementKind::MENU_ITEM || kind == ui::ElementKind::COMBO_BOX || kind == ui::ElementKind::RADIO_BUTTON
                 || kind == ui::ElementKind::TABS || kind == ui::ElementKind::TAB)

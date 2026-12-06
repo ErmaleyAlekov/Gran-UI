@@ -22,6 +22,14 @@ namespace gran::ui
         return *parent.children[index];
     }
 
+    void requestPaint(Node& node) noexcept
+    {
+        markDirty(node, DIRTY_PAINT);
+        Node* root = &node;
+        while (root->parent) root = root->parent;
+        root->dirty |= DIRTY_FRAME;
+    }
+
     // Имена в порядке ElementKind / The names in the ElementKind order
     const char* elementName(ElementKind kind) noexcept
     {
@@ -31,7 +39,7 @@ namespace gran::ui
             "ToolBar", "ToolGroup", "Separator", "StatusBar", "StatusSection", "Splitter",
             "DockHost", "DockPanel", "DataGrid", "TreeView", "NumberBox", "TabBar", "TabHeader", "ToolBarMore", "SizeGrip", "SplitterHandle", "DockStrip",
             "DockTitle", "DockHandle", "GridHeader", "GridHeaderCell", "GridRow", "GridCell",
-            "TreeRow", "TreeExpander"};
+            "TreeRow", "TreeExpander", "InfoBar", "GroupBox", "BusyIndicator", "Expander", "Chart", "Gauge", "SignalIndicator"};
 
         // Имя на каждый вид: новый вид без имени не соберётся / A name per kind: a new kind without a name does not compile
         static_assert(sizeof(NAMES) / sizeof(NAMES[0]) == static_cast<std::size_t>(LAST_ELEMENT_KIND) + 1, "elementName table");

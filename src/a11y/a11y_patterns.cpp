@@ -21,11 +21,16 @@ namespace gran::a11y
                 if (ui::submenuOf(node) != nullptr)
                     return PATTERN_INVOKE | PATTERN_EXPAND;
                 return PATTERN_INVOKE;
-            case Role::BUTTON: return PATTERN_INVOKE;
+            case Role::BUTTON: return ui::isExpanderHeader(node) ? PATTERN_INVOKE | PATTERN_EXPAND : PATTERN_INVOKE;
             case Role::CHECK_BOX: return PATTERN_TOGGLE;
             case Role::RADIO_BUTTON: case Role::TAB_ITEM: return PATTERN_SELECT;
-            case Role::EDIT: case Role::COMBO_BOX: return PATTERN_TEXT;
-            case Role::SPINNER: case Role::SLIDER: case Role::PROGRESS_BAR: case Role::THUMB: return PATTERN_RANGE;
+            case Role::EDIT: return PATTERN_TEXT;
+            case Role::COMBO_BOX: return ui::comboList(const_cast<ui::Node&>(node)) ? PATTERN_TEXT | PATTERN_EXPAND : PATTERN_TEXT;
+            case Role::TAB: return node.content.onClick.empty() ? PATTERN_SELECTION : PATTERN_SELECTION | PATTERN_INVOKE;
+            case Role::SCROLL: return node.content.onClick.empty() ? PATTERN_SCROLL : PATTERN_SCROLL | PATTERN_INVOKE;
+            case Role::SPINNER: case Role::SLIDER: case Role::THUMB: return PATTERN_RANGE;
+            case Role::PROGRESS_BAR:
+                return node.kind == ui::ElementKind::BUSY_INDICATOR || node.content.indeterminate ? 0 : PATTERN_RANGE;
             default: break;
         }
         if (!node.content.onClick.empty() && node.kind != ui::ElementKind::TREE_EXPANDER)

@@ -1,3 +1,4 @@
+#include "gran/render/internal/editor_navigation.hpp"
 #include "gran/render/internal/scene_internal.hpp"
 
 #include <cmath>
@@ -23,7 +24,12 @@ namespace gran::render
 
         if (node.kind != ui::ElementKind::TEXT_AREA)
             return false;
-        if (!node.content.text.empty())
+        if (node.content.codeEditor)
+        {
+            ui::revealCodeOffset(node, node.content.caret);
+            top = internal::editorCaretTop(engine, node);
+        }
+        else if (!node.content.text.empty())
         {
             const text::TextLayout& layout = engine.layoutFor(node, box.width);
             text::CaretStop caret = internal::caretStopAt(layout, toDisplayOffset(node, node.content.caret),

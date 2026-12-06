@@ -12,17 +12,17 @@ namespace gran::input
     ** The layers are checked top down; a passive one (a tooltip) lets the mouse through to what is under it.
     ** A dialog is modal: a point outside it hits nothing — neither the tree nor the layers below.
     */
-    ui::Node* pickNode(RouterState& state, Vec2 point)
+    ui::Node* pickNode(const RouterState& state, Vec2 point)
     {
         for (std::size_t index = state.layers.size(); index > 0; --index)
         {
             ui::Node& layer = *state.layers[index - 1].node;
-            if (layer.content.popupPassive)
+            if (layer.content.popupPassive || !ui::isShown(layer))
                 continue;
             ui::Node* hit = hitLayer(layer, point);
             if (hit != nullptr)
                 return hit;
-            if (layer.kind == ui::ElementKind::DIALOG && !ui::insideSuppressedWebFallback(layer))
+            if (layer.kind == ui::ElementKind::DIALOG)
                 return nullptr;
         }
         return hitTest(*state.root, point);
@@ -39,15 +39,17 @@ namespace gran::input
     */
     void openLayer(RouterState& state, ui::Node& popup, const Rect& anchor, bool passive)
     {
-        if (ui::insideSuppressedWebFallback(popup))
+        if (!ui::isLayer(popup) || !state.root || !within(&popup, *state.root) || ui::insideSuppressedWebFallback(popup))
             return;
+        if (popup.content.wizardPart == ui::WizardPart::DIALOG) ui::refreshWizard(popup);
         OpenLayer entry{&popup, state.focus};
 
         for (std::size_t index = 0; index < state.layers.size(); ++index)
         {
             if (state.layers[index].node != &popup)
                 continue;
-            entry.returnFocus = state.layers[index].returnFocus;
+            if (!state.layers[index].fromVisibility)
+                entry.returnFocus = state.layers[index].returnFocus;
             state.layers.erase(state.layers.begin() + static_cast<std::ptrdiff_t>(index));
             break;
         }
@@ -118,7 +120,7 @@ namespace gran::input
         for (std::size_t index = state.layers.size(); index > 0 && !blocked; --index)
         {
             ui::Node& layer = *state.layers[index - 1].node;
-            if (layer.content.popupPassive || ui::insideSuppressedWebFallback(layer))
+            if (layer.content.popupPassive || !ui::isShown(layer))
                 continue;
             if (hitLayer(layer, point) != nullptr)
                 break;

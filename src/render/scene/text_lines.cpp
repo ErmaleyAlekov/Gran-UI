@@ -1,3 +1,4 @@
+#include "gran/render/internal/editor_navigation.hpp"
 #include "gran/render/internal/scene_internal.hpp"
 
 #include <algorithm>
@@ -46,6 +47,7 @@ namespace gran::render
     */
     std::size_t textLineEdge(TextEngine& engine, const ui::Node& node, std::size_t offset, bool end)
     {
+        if (node.content.codeEditor) return internal::editorEdge(engine, node, offset, end);
         Rect box = internal::contentRect(node);
         const text::TextLayout& layout = engine.layoutFor(node, box.width);
         std::string shown = displayedText(node);
@@ -75,6 +77,7 @@ namespace gran::render
     */
     std::size_t textLineMove(TextEngine& engine, const ui::Node& node, std::size_t offset, int lines, float& goalX)
     {
+        if (node.content.codeEditor) return internal::editorMove(engine, node, offset, lines, goalX);
         Rect box = internal::contentRect(node);
         const text::TextLayout& layout = engine.layoutFor(node, box.width);
         std::string shown = displayedText(node);

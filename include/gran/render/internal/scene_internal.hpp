@@ -75,6 +75,8 @@ namespace gran::render::internal
         Color color;
         float size = 0.0f;
         std::uint16_t run = ALL_RUNS;
+        std::size_t first = 0;
+        std::size_t last = SIZE_MAX;
     };
 
     // Текст узла на месте: узел, его раскладка и левый верхний угол раскладки / The node text in place: the node, its layout and the layout top-left corner
@@ -206,6 +208,11 @@ namespace gran::render::internal
 
     // Каретка поля ввода: вертикальная черта высотой в строку / The input caret: a vertical bar of the line height
     void paintCaret(const ui::Node& node, Vec2 top, float height, const PaintState& state, SceneContext& context);
+    void paintCodeEditor(const ui::Node& node, const PaintState& state, SceneContext& context);
+    void paintChart(const ui::Node& node, const PaintState& state, SceneContext& context);
+    void paintGauge(const ui::Node& node, const PaintState& state, SceneContext& context);
+    void paintSignal(const ui::Node& node, const PaintState& state, SceneContext& context);
+    void paintShape(const vector::Shape& shape, const Rect& box, Color color, const PaintState& state, SceneContext& context);
 
     // Каретка поля в месте байта content.caret (строка и x — по раскладке) / The field caret at the byte content.caret (the line and x — by the layout)
     void paintTextCaret(const TextPlace& place, const PaintState& state, SceneContext& context);
@@ -300,6 +307,7 @@ namespace gran::render::internal
     void paintRadioButton(const ui::Node& node, const PaintState& state, SceneContext& context);
 
     // Переключатель: дорожка с бегунком / A switch: a track with a knob
+    void paintBusyIndicator(const ui::Node& node, const PaintState& state, SceneContext& context);
     void paintSwitch(const ui::Node& node, const PaintState& state, SceneContext& context);
 }
 

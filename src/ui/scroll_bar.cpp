@@ -54,6 +54,14 @@ namespace gran::ui
             viewLength = view.height;
             contentLength = node.layout.contentSize.height;
             offset = node.layout.scrollOffset.y;
+            if (node.content.codeEditor)
+            {
+                float header = searchHeight(node, view.height - node.computed.padding.top - node.computed.padding.bottom);
+                view.y += header;
+                view.height -= header;
+                viewLength -= header;
+                contentLength -= header;
+            }
         }
         if (!(contentLength > viewLength + 0.5f) || !(viewLength > 0.0f))
             return false;

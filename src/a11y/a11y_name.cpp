@@ -39,11 +39,13 @@ namespace gran::a11y
             {
                 const auto* child = pending.back();
                 pending.pop_back();
-                if (!ui::locallyVisible(*child) || hiddenText(*child))
+                if (!ui::locallyVisible(*child) || ui::isLayer(*child) || hiddenText(*child))
                     continue;
-                if (!child->content.text.empty() && !out.empty())
+                const bool readable = !child->content.password && child->kind != ui::ElementKind::WEB_VIEW;
+                if (readable && !child->content.text.empty() && !out.empty())
                     out += ' ';
-                out += child->content.text;
+                if (readable)
+                    out += child->content.text;
                 pushChildren(*child, pending);
             }
         }
@@ -86,7 +88,8 @@ namespace gran::a11y
                 else
                 {
                     if (label == &node) break;
-                    text = label->content.text;
+                    if (!label->content.password && label->kind != ui::ElementKind::WEB_VIEW)
+                        text = label->content.text;
                     if (text.empty()) appendTexts(*label, text);
                     break;
                 }
@@ -110,6 +113,8 @@ namespace gran::a11y
 
         if (name.empty())
             name = labelText(node);
+        if (node.kind == ui::ElementKind::SIGNAL_INDICATOR && !node.content.text.empty() && name != node.content.text)
+            return name.empty() ? node.content.text : name + ", " + node.content.text;
         if (!name.empty())
             return name;
         if (ui::isWindowButton(node))
@@ -118,7 +123,7 @@ namespace gran::a11y
         if (node.kind == ui::ElementKind::TOOL_MORE)
             return i18n::format(i18n::Message::TOOLBAR_MORE);
         // Секция строки состояния читается целиком: «Строка 3, столбец 14» / A status section is read as a whole: "Line 3, column 14"
-        if (node.kind == ui::ElementKind::STATUS_SECTION)
+        if (node.kind == ui::ElementKind::STATUS_SECTION || node.kind == ui::ElementKind::INFO_BAR)
             return ui::statusText(node);
         if (ui::isTextField(node) || node.kind == ui::ElementKind::COMBO_BOX)
             name = node.content.placeholder;

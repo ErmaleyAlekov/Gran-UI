@@ -39,6 +39,7 @@ namespace gran::input
         bool changed = true;
 
         _state.delivered = 0;
+        repairHiddenInput(_state);
         trackMenuCues(_state, event, false);
         if (event.kind == platform::EventKind::FOCUS_LOST)
         {

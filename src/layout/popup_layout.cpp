@@ -1,5 +1,6 @@
 #include "gran/layout/internal/layout_internal.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace gran::layout::internal
@@ -71,6 +72,13 @@ namespace gran::layout::internal
         {
             ui::Node* owner = layer.parent;
 
+            if (layer.content.toast)
+            {
+                size.width = std::min(size.width, viewport.width);
+                size.height = std::min(size.height, viewport.height);
+                return clampToWindow({viewport.width - size.width - 16, viewport.height - size.height - 16,
+                    size.width, size.height}, viewport);
+            }
             if (layer.kind == ui::ElementKind::DIALOG)
                 return clampToWindow(Rect{std::round((viewport.width - size.width) * 0.5f),
                     std::round((viewport.height - size.height) * 0.5f), size.width, size.height}, viewport);

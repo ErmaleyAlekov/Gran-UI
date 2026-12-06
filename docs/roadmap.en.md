@@ -223,20 +223,32 @@ See the [working example](../samples/forms.xml) and the [Windows screen reader c
 
 ### 2.4 Feedback
 
-- Notifications (toast), InfoBar, indeterminate progress and BusyIndicator, Expander, GroupBox, wizard (step-by-step dialog), breadcrumbs.
-- Improvements to popup layers: drawing order by opening stack, animation of Switch slider, UIA ExpandCollapse, Selection, and Scroll patterns.
+- Implemented `InfoBar` and `GroupBox`. Use `labeledBy` to name a group from its heading.
+- Implemented indeterminate `ProgressBar`, `BusyIndicator`, and animated `Switch` knob travel.
+- Transient notifications are available through `showToast` and the `gran:showToast` action. [Sample](../samples/feedback.xml).
+- `Expander` toggles a section through its header button and supports UI Automation ExpandCollapse.
+- The `Wizard` dialog supports step navigation, finish and cancel.
+- An XML library provides breadcrumbs with actionable ancestors and a text label for the current page. [Navigation sample](../samples/breadcrumbs.xml).
+- Popup and Dialog layers paint in opening order. UI Automation hit testing follows the same stack.
+- UI Automation supports ExpandCollapse on ComboBox, Selection on Tabs and two-axis Scroll on Scroll. A selected tab remains accessible in the overflow menu.
 
 ### 2.5 Editable Text
 
 - **Formatted Text Editor:** `Span` sections, lists, tables, images, undo, input and output of Markdown and HTML.
-- Text selection through multiple `Text` elements (e.g., the entire response in a chat).
+- Drag to select several `Text` paragraphs within one scroll area or layer. Ctrl+C and the context menu copy them in document order.
 - **Code Editor:** piece table, rendering only visible lines, line numbers, syntax highlighting by program tokens, search and replace, block folding.
+  Implemented the piece table, on-demand soft wrapping and logical line numbers (T-284–T-287).
+  Application-provided tokens support version-checked syntax highlighting (T-288).
+  Find and replace are available through the search bar and application commands (T-289).
+  Nested folding supports automatic bracket and indentation ranges and application-supplied ranges (T-290).
 - IME with a candidate window at the caret (Chinese, Japanese, Korean input).
 
 ### 2.6 Charts for Dashboards
 
 - Line, bar, pie, area charts; real-time updates; axes, legend, tooltips.
 - Scales and indicators for industrial interfaces (HMI).
+
+Section 2.6 is implemented. Model-backed charts support categorical and numeric X and grouped or stacked bars. Industrial controls include linear and radial gauges and a status indicator. [Chart review T-291](../tests/manual/tasks/2026-12-03.md#t-291), [HMI review T-292](../tests/manual/tasks/2026-12-03.md#t-292).
 
 ## C. User-Customizable Interface
 
@@ -445,6 +457,8 @@ The steps done without a Mac (M1–M6) are in the ["First Priority"](#first-prio
   points for live testing of trackpad, IME, VoiceOver, and font appearance.
 
 ### Converting Markup to HTML
+
+Deferred on 2026-12-03.
 
 Separate utility `tools/convert` (not in the core): Gran UI XML → HTML + CSS — Stack and Grid to flex and grid, styles —
 to CSS classes, states — to `:hover`/`:focus`. Needed for preview in the browser and web versions of programs and removes

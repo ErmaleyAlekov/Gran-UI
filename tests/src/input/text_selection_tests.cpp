@@ -62,6 +62,8 @@ namespace
 
 namespace suites
 {
+    void testDocumentSelection();
+
     void registerTextSelectionTests(test::TestRunner& runner)
     {
         runner.add("input: wordBounds basic", testWordBoundsBasic);
@@ -69,5 +71,6 @@ namespace suites
         runner.add("input: selectionRange", testSelectionRange);
         runner.add("input: placeCaret", testPlaceCaret);
         runner.add("input: selectWord", testSelectWord);
+        runner.add("input: document selection across paragraphs", testDocumentSelection);
     }
 }

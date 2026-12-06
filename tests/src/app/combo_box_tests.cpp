@@ -79,6 +79,24 @@ namespace
         checkComboBoxTextAndValue(box, "No list", "No list");
     }
 
+    void testCompletionRedo()
+    {
+        gran::Application app(headlessOptions());
+        app.loadString(R"(<Window><ComboBox id="box" editable="true">
+            <MenuItem text="Apple" value="apple"/><MenuItem text="Banana" value="banana"/>
+            </ComboBox></Window>)");
+        gran::AppDriver driver(app);
+        driver.start();
+        auto& box = *app.find("box");
+        app.focus(&box);
+        replaceText(driver, "B");
+        TEST_ASSERT(box.content.text == "Banana" && box.content.anchor == 1 && box.content.caret == 6);
+        driver.press(gran::platform::Key::Z, gran::platform::MODIFIER_CONTROL);
+        TEST_ASSERT(box.content.text.empty());
+        driver.press(gran::platform::Key::Y, gran::platform::MODIFIER_CONTROL);
+        TEST_ASSERT(box.content.text == "Banana" && box.content.anchor == 1 && box.content.caret == 6);
+    }
+
     // Обычный список сохраняет выбор при попытке ввода текста.
     // The standard list preserves its choice when text is typed.
     void testReadonlyComboBox()
@@ -123,6 +141,7 @@ namespace suites
     void registerComboBoxTests(test::TestRunner& runner)
     {
         runner.add("editable combo box: completion, free text and binding", testEditableComboBox);
+        runner.add("editable combo box: redo restores completed suffix selection", testCompletionRedo);
         runner.add("readonly combo box: typing preserves selection", testReadonlyComboBox);
         runner.add("combo state: new labels and picker type remain current", testComboStateKeepsCurrentLabelAndPickerType);
     }

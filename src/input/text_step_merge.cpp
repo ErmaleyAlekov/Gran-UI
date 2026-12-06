@@ -52,6 +52,7 @@ namespace gran::input::internal
         }
         else
             _removed += step._removed;
+        _selectedSuffix = step._selectedSuffix;
         _time = step._time;
         return true;
     }

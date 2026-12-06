@@ -22,6 +22,11 @@ namespace gran
 
     // Точка окна → координаты узла (с его преобразованиями) → байт текста; без рендерера — начало
     // A window point → the node coordinates (with its transforms) → a text byte; without a renderer — the start
+    bool app::AppWindow::toggleFoldAt(ui::Node& node, Vec2 point)
+    {
+        return renderer && render::toggleEditorFoldAt(renderer->textEngine(), node, ui::pointerToNode(node, point));
+    }
+
     std::size_t app::AppWindow::offsetAt(const ui::Node& node, Vec2 point)
     {
         if (!renderer)

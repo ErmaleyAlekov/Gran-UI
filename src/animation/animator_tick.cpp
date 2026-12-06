@@ -71,7 +71,8 @@ namespace gran::animation
         }
         _animations.resize(kept);
         bool frames = tickKeyframes();
-        return frames || !_animations.empty();
+        bool controls = tickControls();
+        return frames || controls || !_animations.empty();
     }
 
     /*
@@ -107,5 +108,6 @@ namespace gran::animation
     {
         dropNode(_animations, node);
         dropNode(_runs, node);
+        _controls.erase(const_cast<ui::Node*>(&node));
     }
 }

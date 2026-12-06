@@ -1,4 +1,5 @@
 #include "gran/input/input_router.hpp"
+#include "gran/input/internal/code_search.hpp"
 #include "gran/ui/picker.hpp"
 
 namespace gran::input
@@ -85,6 +86,13 @@ namespace gran::input
             if (changed && !owner.content.onChange.empty()) state.actions->action(owner.content.onChange, owner);
             return;
         }
+        if (codeSearchButton(state, control) || activateWizardButton(state, control)) return;
+        if (ui::isExpanderHeader(control))
+        {
+            const auto version = state.actions->treeVersion();
+            changeExpansion(state, control, !control.parent->content.checked);
+            if (version != state.actions->treeVersion()) return;
+        }
         activateWindow(state, control);
         if (control.kind == ui::ElementKind::MENU_ITEM && ui::submenuOf(control) != nullptr)
             openSubmenu(state, control);
@@ -100,7 +108,11 @@ namespace gran::input
         if (control.kind == ui::ElementKind::DOCK_TITLE)
             activateDockTitle(control);
         if (!control.content.command.empty())
+        {
+            const auto version = state.actions->treeVersion();
             state.actions->command(control.content.command, control);
+            if (version != state.actions->treeVersion()) return;
+        }
         if (!control.content.onClick.empty())
             state.actions->action(control.content.onClick, control);
     }

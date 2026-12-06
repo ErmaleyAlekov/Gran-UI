@@ -1,5 +1,6 @@
 #include "gran/input/input_router.hpp"
 #include "gran/input/internal/text_cursor.hpp"
+#include "gran/a11y/scroll.hpp"
 
 namespace gran::input
 {
@@ -17,7 +18,7 @@ namespace gran::input
             const ui::Node* modal = modalLayer(state);
             bool above = false;
 
-            if (disabled(&node) || !node.content.relevant || ui::insideSuppressedWebFallback(node))
+            if (disabled(&node) || !ui::isShown(node))
                 return false;
             if (modal == nullptr)
                 return true;
@@ -81,6 +82,16 @@ namespace gran::input
         */
         bool expandItem(RouterState& state, ui::Node& item, bool expand)
         {
+            if (ui::isExpanderHeader(item))
+                return changeExpansion(state, item, expand);
+            if (item.kind == ui::ElementKind::COMBO_BOX)
+            {
+                auto* list = ui::comboList(item);
+                if (!list || list->visible == expand) return false;
+                if (expand) return openAttached(state, item);
+                closeLayer(state, *list);
+                return true;
+            }
             ui::Node* submenu = ui::submenuOf(item);
 
             if (submenu == nullptr || submenu->visible == expand)
@@ -127,6 +138,8 @@ namespace gran::input
             changed = replaceText(_state, node, request.text);
         else if (request.kind == a11y::Request::EXPAND || request.kind == a11y::Request::COLLAPSE)
             changed = expandItem(_state, node, request.kind == a11y::Request::EXPAND);
+        else if (request.kind == a11y::Request::SET_SCROLL_PERCENT || request.kind == a11y::Request::SCROLL_BY)
+            changed = a11y::applyScroll(node, request);
         else if (request.kind == a11y::Request::SET_VALUE)
             changed = setRangeValue(_state, node, request.value);
         else

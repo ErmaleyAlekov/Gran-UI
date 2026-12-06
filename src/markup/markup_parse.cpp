@@ -78,11 +78,12 @@ namespace gran::markup::internal
         // Ресурс res:/ разбирается из памяти программы / A res:/ resource is parsed from the program memory
         if (res::find(path, view))
             return parseMarkupText(std::string_view(reinterpret_cast<const char*>(view.data), view.size));
+        const auto schema = markupSchema();
         try
         {
             // API «Берёсты» принимает std::filesystem::path: u8path сохраняет UTF-8 и на Windows (не ANSI)
             // The Beresta API takes std::filesystem::path: u8path keeps UTF-8 on Windows as well (not ANSI)
-            dom = beresta::XmlParser(parserOptions(handler, markupSchema())).parseFile(std::filesystem::u8path(path));
+            dom = beresta::XmlParser(parserOptions(handler, schema)).parseFile(std::filesystem::u8path(path));
         }
         catch (const beresta::ParseException& error)
         {

@@ -100,6 +100,9 @@
     </Style>
     <!-- Строка состояния: секции с текстом и привязками; ручку размера окна (sizeGrip) движок рисует точками -->
     <!-- The status bar: sections with text and bindings; the engine draws the window size grip (sizeGrip) as dots -->
+    <Style name="InfoBar" spacing="6" padding="10 12" background="#eef2ff" color="#1e3a8a"
+           borderWidth="1" borderColor="#a5b4fc" borderRadius="6"/>
+    <Style name="GroupBox" spacing="8" padding="12" borderWidth="1" borderColor="#d0d5dd" borderRadius="6"/>
     <Style name="StatusBar" orientation="horizontal" spacing="0" padding="2 4" align="center" background="#f8f9fb"
            color="#475467" borderWidth="1 0 0 0" borderColor="#e4e7ec" fontSize="12.5"/>
     <Style name="StatusSection" orientation="horizontal" spacing="6" padding="2 8" align="center" textWrap="nowrap"/>

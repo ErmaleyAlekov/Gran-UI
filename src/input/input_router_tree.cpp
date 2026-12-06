@@ -42,6 +42,12 @@ namespace gran::input
     */
     void InputRouter::forget(const ui::Node& subtree) noexcept
     {
+        for (const auto* item : _state.documentSelection.order)
+        {
+            if (!within(item, subtree)) continue;
+            _state.documentSelection = {};
+            break;
+        }
         drop(_state.hover, subtree);
         drop(_state.pressed, subtree);
         drop(_state.focus, subtree);

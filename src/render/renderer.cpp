@@ -40,6 +40,8 @@ namespace gran::render
         resources.editDrop = marks.editDrop;
         resources.editWindow = marks.editWindow;
         resources.dropEdge = marks.dropEdge;
+        resources.openLayers = marks.openLayers;
+        resources.documentSelection = marks.documentSelection;
         rhi::FrameData frame;
 
         std::uint32_t atlasGeneration = _atlas.generation();

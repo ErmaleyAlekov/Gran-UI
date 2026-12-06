@@ -40,7 +40,7 @@ namespace gran::input::internal
         ** The step is recorded before the replacement: it needs the caret and the selection "before". A field with undo="false"
         ** keeps no history (and lets the former one go if the attribute was changed from code).
         */
-        std::shared_ptr<ui::TextHistory> recordEdit(ui::Node& input, const TextEdit& edit)
+        std::shared_ptr<ui::TextHistory> recordEdit(ui::Node& input, const TextEdit& edit, std::size_t selectedSuffix)
         {
             auto history = input.content.history;
 
@@ -50,7 +50,7 @@ namespace gran::input::internal
                 history->steps.setLimit(FIELD_UNDO_LIMIT);
             }
             std::string removed = input.content.text.substr(edit.from, edit.to - edit.from);
-            history->steps.push(std::make_unique<TextStep>(*history, input, edit, std::move(removed)));
+            history->steps.push(std::make_unique<TextStep>(*history, input, edit, std::move(removed), selectedSuffix));
             return history;
         }
     }
@@ -68,17 +68,23 @@ namespace gran::input::internal
             return false;
         if (content.undoable)
         {
-            std::string next = content.text;
-            next.replace(from, to - from, edit.inserted);
-            std::string expected = next;
-            auto history = recordEdit(input, TextEdit{from, to, edit.inserted, edit.kind});
+            std::string expected;
+            std::shared_ptr<ui::TextHistory> history;
+            std::string next = editedText(content, from, to - from, edit.inserted, [&](const std::string& value)
+            {
+                expected = value;
+                history = recordEdit(input, TextEdit{from, to, edit.inserted, edit.kind}, selectedSuffix);
+            });
             content.text.swap(next);
             history->expectedText.swap(expected);
             content.history = std::move(history);
         }
         else
         {
-            content.text.replace(from, to - from, edit.inserted);
+            if (content.codeEditor)
+                content.text = editedText(content, from, to - from, edit.inserted);
+            else
+                content.text.replace(from, to - from, edit.inserted);
             content.history.reset();
         }
         content.caret = from + edit.inserted.size();

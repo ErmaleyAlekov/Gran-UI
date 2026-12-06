@@ -9,13 +9,14 @@ namespace gran::ui
         // Виды с состоянием пользователя; остальные узлы в снимок не попадают / The kinds with a user state; the other nodes do not get into the snapshot
         bool keepsState(const Node& node) noexcept
         {
+            if (node.content.wizardPart == WizardPart::DIALOG) return true;
             if (node.content.tagBox || node.content.picker == PickerKind::CALENDAR || node.content.form) return true;
             switch (node.kind)
             {
                 case ElementKind::INPUT: case ElementKind::TEXT_AREA: case ElementKind::CHECKBOX:
                 case ElementKind::RADIO_BUTTON: case ElementKind::SWITCH: case ElementKind::SLIDER:
                 case ElementKind::PROGRESS_BAR: case ElementKind::COMBO_BOX: case ElementKind::TABS:
-                case ElementKind::NUMBER_BOX: case ElementKind::SCROLL:
+                case ElementKind::NUMBER_BOX: case ElementKind::SCROLL: case ElementKind::EXPANDER:
                     return true;
                 default:
                     return false;

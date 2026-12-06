@@ -286,6 +286,19 @@ app.on_action("search", on_search)
 | `mount_resources(bytes или путь)` — блок `gran_rcc --blob` | `MountResources(byte[])` | `mountResources(byte[])` | `gran_resources_mount` (байты копируются) |
 | `load_settings(app_name=None, path=None)`, `setting(name, default)` → `str`/`float`/`bool`/`list`, `set_setting(name, value)` (тип — по значению), `remove_setting`, `save_settings` | `LoadSettings`, `GetSetting` → `object?`, `SetSetting` (string/double/bool/список), `RemoveSetting`, `SaveSettings` | `loadSettings`, `getSetting` → `Object`, `setSetting`, `removeSetting`, `saveSettings` | `gran_settings_load/_get/_set/_list_item/_set_list/_remove/_save` (`GRAN_SETTING_*`) |
 
+### Редактор кода
+
+Снимок текста и версии получают на UI-потоке через `code_snapshot` (Python), `CodeSnapshot` (C#)
+или `codeSnapshot` (Java). Анализ можно выполнять в фоне. На UI-потоке передайте ID редактора, версию
+и список токенов или диапазонов в `set_code_tokens` / `set_code_folds`, `SetCodeTokens` / `SetCodeFolds`
+или `setCodeTokens` / `setCodeFolds` соответственно. Методы возвращают `false` для устаревшей версии.
+
+Токен `CodeToken` содержит полуинтервал байтов UTF‑8 и четыре компонента RGBA от 0 до 1.
+`CodeFold` содержит номера первой и последней логических строк с нуля, обе включены.
+Команды поиска и замены передаются через обычный `command` (`Command` в C#), цель — ID редактора.
+Например, в Python вызовите `app.command("codeSetQuery", "editor", "needle")`, затем
+`app.command("codeShowFind", "editor")`. См. [команды и сочетания клавиш](guide.md#редактор-кода).
+
 ## C ABI
 
 Все строки — UTF-8 с завершающим нулём. Возвращённые `char*` освобождаются только
@@ -309,6 +322,13 @@ Win32 и службы COM могут пережить отдельное при�
 Python использует стандартный `ctypes`, C# — P/Invoke (.NET 9), Java — стандартный
 Foreign Function & Memory API (JDK 22+, проверка на JDK 25; 64-битный процесс).
 Не нужны JNA, JNI-мост, Python extension или сторонние пакеты.
+
+`gran_code_editor_snapshot(app, target, &version, &text)` выделяет строку UTF‑8, которую освобождает вызывающий
+код через `gran_string_free(text)`. `gran_code_editor_set_tokens` и `gran_code_editor_set_folds` принимают
+версию, указатель на массив, число элементов и выходной `int *applied`. Массив нужен на время вызова.
+Успешная публикация возвращает `GRAN_OK` и `applied = 1`, устаревшая версия — `GRAN_OK` и `applied = 0`.
+Недопустимый пакет текущей версии отклоняется с ошибкой аргумента. Пустой массив можно передать как
+`NULL` с нулевой длиной. Команды редактора выполняет `gran_app_command`.
 
 ## Запуск примеров и проверок
 

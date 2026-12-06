@@ -357,6 +357,7 @@ Class `gran::Application` (`gran/app/application.hpp`):
 | `onWebMessage`, `postWebMessage`, `navigate`, `loadHtml` | The embedded `<WebView>` browser |
 | `focus(node)` | Pass keyboard focus |
 | `showPopup(layer, anchor)` / `showPopupAt(layer, point)` / `hidePopup(layer)` | Popup layers |
+| `showToast(owner, message, milliseconds = 4000)` | A passive notification in the owner’s window. A new message replaces the previous one. In XML use `onClick="gran:showToast:id:Message"`. |
 | `showDialog(dialog)` / `hideDialog(dialog)` | Modal dialog |
 | `selectOption(comboBox, value)` | Select a `ComboBox` item from code (without `onChange`) |
 | `selectTab(tabs, value)` | Select a `Tabs` page from code (without `onChange`) |
@@ -1707,3 +1708,40 @@ A profile stores operations by ID. Save profiles under distinct names, switch be
 ```
 
 Set `AppOptions::appName` or `settingsFile` to persist profiles between sessions. Hold Shift when opening the application or run `gran_editor --no-overlay` for safe startup. Run `gran_lint window.xml --previous old-window.xml` to validate a window and report missing stable IDs. C applications can use `gran_app_edit_mode`, `gran_profile_import/select/export/reset`, and `gran_app_on_layout_changed`. Release exported strings with `gran_string_free`. The Python, C#, and Java wrappers expose corresponding methods.
+
+### Notifications, status, and navigation
+
+In `<GroupBox labeledBy="title">`, a child `<Text id="title">` can provide the visible heading and accessible group
+name. `InfoBar` announces when a message appears and when its accessible name changes through UI Automation.
+For work of unknown duration, use `<ProgressBar indeterminate="true"/>` or `<BusyIndicator/>`. The progress bar mode
+can be bound to a Boolean variable.
+
+An `Expander` contains a `Button` header followed by a `Stack` body. The `expanded` attribute supports two-way binding.
+A `Wizard` contains `WizardPage` elements with unique IDs. Optional `start` selects the initial page.
+Open it with `gran:showDialog:connection`, where `connection` is the wizard ID in the same window.
+Finish calls `onSubmit`, while Cancel closes the wizard. [Markup example](../samples/feedback.xml).
+
+The [navigation.xml](../samples/components/navigation.xml) library provides a named `Breadcrumbs` group,
+`Crumb` with a label and an action, and `CurrentCrumb` for the current page. [Usage example](../samples/breadcrumbs.xml).
+
+### Code editor
+
+In `<CodeEditor rows="8">`, `rows` sets the viewport height in lines unless an explicit height is given. Text wraps to the available width. Each logical line has a number on its first visual row. Mouse hit testing and vertical caret movement follow the wrapped rows. The scroll extent is refined as new lines enter the viewport.
+
+Call `gran::ui::codeSnapshot` on the UI thread to obtain a copy of the text and its version. A background worker can tokenize this copy. Dispatch the result to the UI thread and call `setCodeTokens(node, version, tokens)`. Each `CodeToken` contains a half-open UTF-8 byte range and straight RGBA components between 0 and 1. In “ёж”, [2, 4) colors the second letter. Spans must have code point boundaries and must be disjoint. An empty list clears highlighting. A stale version returns false. An invalid batch for the current version leaves existing colors intact. The corresponding functions are `gran_code_editor_snapshot` and `gran_code_editor_set_tokens` in C, `code_snapshot` and `set_code_tokens` in Python, `CodeSnapshot` and `SetCodeTokens` in C#, and `codeSnapshot` and `setCodeTokens` in Java.
+
+Ctrl+F opens the search bar above the document. Ctrl+H also opens the replacement field. Enter and Shift+Enter in the query field move to the next and previous case-sensitive literal match. F3 and Shift+F3 repeat the search, wrapping around at the document boundaries. Escape returns focus to the editor. Commands targeting the editor ID are `codeShowFind`, `codeShowReplace`, `codeCloseFind`, `codeSetQuery`, `codeSetReplacement`, `codeFindNext`, `codeFindPrevious`, `codeReplace` and `codeReplaceAll`. The two setters take a string argument. Replacing all non-overlapping matches creates a single undo step.
+
+Click a gutter arrow to fold or expand a block. Automatic detection uses matched brackets and indentation. Tabs advance to the next multiple of four. The bracket scan skips quoted strings and //, # and /* … */ comments. An application can publish its own ranges with `setCodeFolds` using a version from `codeSnapshot`. Both endpoints are inclusive, zero-based logical line numbers. The header stays visible. Disjoint and nested ranges are supported. An empty list clears markers for the current version. The `codeAutoFolds` command restores automatic detection. `codeToggleFold` toggles the given logical line or the caret line. Search expands folded ranges intersecting a match.
+
+### Model-backed charts
+
+`Chart` reads records from its `items` model or view and follows inserts, edits, moves and filtering. Define each series with a `ChartSeries` child and a required `field`, optional `title` and optional `color`. Set `labelField` for category names. Line and area charts accept an optional numeric `xField`; otherwise categories have equal spacing. Bar charts group series side by side by default; `stacked="true"` accumulates positive and negative values separately. A pie chart uses positive values from a single series. Missing or nonnumeric data breaks a line. Hovering a point, bar or sector shows its category, series and value. Set `legend="false"` to hide the legend. [Four chart types](../samples/charts.xml).
+
+### Industrial gauges and status indicators
+
+`Gauge` displays `value` on a linear scale or a dial with `kind="radial"`. The endpoints are `min` and `max`; `unit` sets the measurement unit. Each `GaugeRange` has `from`, `to`, `color` and an optional `label`. Adjacent ranges share a boundary: the upper range owns it, and the scale maximum belongs to a range ending at that maximum. The active range label appears beside the reading.
+
+Bind `value` to a variable or an expression over a model. Set it programmatically with `setValue` or the existing `gran_app_apply` property API. Updates clamp to the scale limits. The `min`, `max` and `value` properties can be read back. UI Automation exposes a read-only RangeValue.
+
+`SignalIndicator` displays the state through both `text` and `accentColor`. Both accept bindings. UI Automation exposes the name and state text and announces changes as a polite live region. [Example with two gauges and a status indicator](../samples/hmi.xml).

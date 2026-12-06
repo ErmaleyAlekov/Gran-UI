@@ -1,3 +1,4 @@
+#include "gran/ui/layer_visit.hpp"
 #include "gran/a11y/access_tree.hpp"
 #include "gran/input/input_router.hpp"
 
@@ -12,6 +13,7 @@ namespace gran::a11y
                 return true;
             for (const std::unique_ptr<ui::Node>& child : current.children)
             {
+                if (child.get() == node && overflowSelection(*child)) return true;
                 if (ui::locallyVisible(*child) && containsIn(*child, node))
                     return true;
             }
@@ -40,7 +42,18 @@ namespace gran::a11y
 
         if (tree.root == nullptr)
             return nullptr;
-        hit = input::hitTest(*tree.root, point);
+        if (tree.router)
+            hit = tree.router->nodeAt(point);
+        else
+        {
+            hit = input::hitTest(*tree.root, point);
+            ui::visitVisibleLayers(*tree.root, [&](ui::Node& layer)
+            {
+                if (layer.content.popupPassive) return;
+                const auto* above = input::hitLayer(layer, point);
+                if (above || layer.kind == ui::ElementKind::DIALOG) hit = above;
+            });
+        }
         if (hit == nullptr)
             return tree.root;
         return hit;

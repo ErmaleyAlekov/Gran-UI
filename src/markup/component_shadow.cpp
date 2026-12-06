@@ -94,7 +94,7 @@ namespace gran::markup::internal
         */
         void rewriteTree(beresta::Element& element, const Substitution& substitution)
         {
-            bool html = element.getLocalName() == "WebView";
+            const bool literal = element.getLocalName() == "WebView" || element.getLocalName() == "CodeEditor";
             const beresta::SourceLocation& location = element.getSourceLocation();
 
             rewriteAttributes(element, substitution);
@@ -107,7 +107,7 @@ namespace gran::markup::internal
                 beresta::NodeType type = child.getType();
                 if (type == beresta::NodeType::ELEMENT)
                     rewriteTree(static_cast<beresta::Element&>(child), substitution);
-                else if (!html && (type == beresta::NodeType::TEXT || type == beresta::NodeType::CDATA_SECTION))
+                else if (!literal && (type == beresta::NodeType::TEXT || type == beresta::NodeType::CDATA_SECTION))
                 {
                     beresta::CharacterNode& text = static_cast<beresta::CharacterNode&>(child);
                     text.setValue(substituteText(text.getValue(), substitution));

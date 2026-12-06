@@ -17,7 +17,7 @@ namespace gran::platform::win32
             {UIA_RangeValuePatternId, a11y::PATTERN_RANGE}, {UIA_ExpandCollapsePatternId, a11y::PATTERN_EXPAND},
             {UIA_GridPatternId, a11y::PATTERN_GRID}, {UIA_TablePatternId, a11y::PATTERN_GRID},
             {UIA_GridItemPatternId, a11y::PATTERN_GRID_ITEM}, {UIA_TableItemPatternId, a11y::PATTERN_GRID_ITEM},
-            {UIA_SelectionPatternId, a11y::PATTERN_SELECTION}};
+            {UIA_ScrollPatternId, a11y::PATTERN_SCROLL}, {UIA_SelectionPatternId, a11y::PATTERN_SELECTION}};
 
         for (const auto& entry : BITS)
         {
@@ -32,6 +32,7 @@ namespace gran::platform::win32
     {
         switch (pattern)
         {
+            case UIA_ScrollPatternId: return static_cast<IScrollProvider*>(this);
             case UIA_InvokePatternId: return static_cast<IInvokeProvider*>(this);
             case UIA_TogglePatternId: return static_cast<IToggleProvider*>(this);
             case UIA_SelectionItemPatternId: return static_cast<ISelectionItemProvider*>(this);

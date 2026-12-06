@@ -1,5 +1,6 @@
 #include "gran/input/internal/text_history.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 #include <utility>
 
@@ -22,9 +23,9 @@ namespace gran::input::internal
             if (position > content.text.size() || before.size() > content.text.size() - position
                 || content.text.compare(position, before.size(), before) != 0)
                 throw std::logic_error("Text history does not match the active field");
-            std::string next = content.text;
-            next.replace(position, before.size(), after);
-            std::string expected = next;
+            std::string expected;
+            std::string next = editedText(content, position, before.size(), after,
+                [&](const std::string& value) { expected = value; });
             content.text.swap(next);
             history.expectedText.swap(expected);
             ui::markDirty(field, ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);
@@ -32,9 +33,11 @@ namespace gran::input::internal
         }
     }
 
-    TextStep::TextStep(ui::TextHistory& history, const ui::Node& field, const TextEdit& edit, std::string removed)
+    TextStep::TextStep(ui::TextHistory& history, const ui::Node& field, const TextEdit& edit, std::string removed,
+        std::size_t selectedSuffix)
         : _history(history), _position(edit.from), _removed(std::move(removed)), _inserted(edit.inserted),
-          _caretBefore(field.content.caret), _anchorBefore(field.content.anchor), _kind(edit.kind),
+          _caretBefore(field.content.caret), _anchorBefore(field.content.anchor),
+          _selectedSuffix(std::min(selectedSuffix, _inserted.size())), _kind(edit.kind),
           _time(std::chrono::steady_clock::now())
     {
     }
@@ -47,12 +50,12 @@ namespace gran::input::internal
         content.anchor = _anchorBefore;
     }
 
-    // Как при правке: каретка за вставленным, выделения нет / As on the edit: the caret after the inserted part, no selection
+    // Повтор восстанавливает выделенный суффикс / Redo restores the selected suffix
     void TextStep::redo()
     {
         auto& content = replacePart(_history, _position, _removed, _inserted);
         content.caret = _position + _inserted.size();
-        content.anchor = content.caret;
+        content.anchor = content.caret - _selectedSuffix;
     }
 
     int TextStep::mergeId() const noexcept

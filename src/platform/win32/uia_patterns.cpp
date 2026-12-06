@@ -33,6 +33,7 @@ namespace gran::platform::win32
             {&__uuidof(IExpandCollapseProvider), UIA_ExpandCollapsePatternId},
             {&__uuidof(IGridProvider), UIA_GridPatternId}, {&__uuidof(ITableProvider), UIA_TablePatternId},
             {&__uuidof(IGridItemProvider), UIA_GridItemPatternId}, {&__uuidof(ITableItemProvider), UIA_TableItemPatternId},
+            {&__uuidof(IScrollProvider), UIA_ScrollPatternId},
             {&__uuidof(ISelectionProvider), UIA_SelectionPatternId},
             {&__uuidof(IVirtualizedItemProvider), UIA_VirtualizedItemPatternId}};
 

@@ -27,7 +27,8 @@ namespace gran::input
     {
         ui::Node* owner = layer.parent;
 
-        if (owner == nullptr || (owner->kind != ui::ElementKind::MENU_ITEM && owner->kind != ui::ElementKind::COMBO_BOX))
+        if (layer.content.popupPassive || owner == nullptr
+            || (owner->kind != ui::ElementKind::MENU_ITEM && owner->kind != ui::ElementKind::COMBO_BOX))
             return;
         setNodeState(*owner, style::stateBit(style::State::OPEN), open);
     }

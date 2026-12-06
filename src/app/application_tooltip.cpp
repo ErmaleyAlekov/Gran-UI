@@ -1,4 +1,5 @@
 #include "gran/app/internal/app_state.hpp"
+#include "gran/ui/chart.hpp"
 
 #include <algorithm>
 #include <memory>
@@ -18,7 +19,7 @@ namespace gran::app
         {
             for (const ui::Node* current = node; current != nullptr; current = current->parent)
             {
-                if (!current->content.tooltip.empty())
+                if (current->content.chart || !current->content.tooltip.empty())
                     return current;
             }
             return nullptr;
@@ -66,17 +67,24 @@ namespace gran::app
         const ui::Node* source = tooltipSource(win.router->hovered());
         bool shown = win.tooltipShown;
 
-        if (source != win.tooltipSource)
+        std::string message;
+        if (source && source->content.chart) message = ui::chartTooltip(*source, ui::pointerToNode(*source, win.router->pointer()));
+        if (source && message.empty() && source->content.chart && source->content.tooltip.empty())
+            source = tooltipSource(source->parent);
+        if (source && message.empty()) message = source->content.tooltip;
+        if (message.empty()) source = nullptr;
+        if (source != win.tooltipSource || (source && win.tooltipText && win.tooltipText->content.text != message))
         {
             hideTooltip(win, false);
             win.tooltipSource = source;
+            if (win.tooltipText) win.tooltipText->content.text = message;
             win.tooltipTime = time + TOOLTIP_DELAY;
             win.tooltipSuppressed = false;
             return shown;
         }
         if (source == nullptr || shown || win.tooltipSuppressed || time < win.tooltipTime)
             return false;
-        win.tooltipText->content.text = source->content.tooltip;
+        win.tooltipText->content.text = message;
         ui::markDirty(*win.tooltipText, ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);
         Vec2 pointer = win.router->pointer();
         win.router->openPopup(*win.tooltip, Rect{pointer.x, pointer.y, 0.0f, POINTER_HEIGHT}, true);

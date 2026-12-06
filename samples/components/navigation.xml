@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Library namespace="urn:gran:components:navigation">
+  <Component name="Breadcrumbs">
+    <Param name="label" required="true"/>
+    <GroupBox accessibleName="{$label}" orientation="horizontal" align="center" spacing="8" padding="0" borderWidth="0">
+      <Slot/>
+    </GroupBox>
+  </Component>
+  <Component name="Crumb">
+    <Param name="text" required="true"/>
+    <Param name="action" type="action" required="true"/>
+    <Stack orientation="horizontal" align="center" spacing="8">
+      <Button id="link" text="{$text}" onClick="{$action}"/>
+      <Box width="7" height="7" borderWidth="0 1 1 0" borderColor="#667085" transform="rotate(-45deg)"/>
+    </Stack>
+  </Component>
+  <Component name="CurrentCrumb">
+    <Param name="text" required="true"/>
+    <Text fontWeight="600">{$text}</Text>
+  </Component>
+</Library>

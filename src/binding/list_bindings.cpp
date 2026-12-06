@@ -1,5 +1,6 @@
 #include "gran/binding/internal/expression_binding.hpp"
 #include "gran/binding/internal/list_binding.hpp"
+#include "gran/binding/internal/chart_binding.hpp"
 #include "gran/core/gran_exception.hpp"
 #include "gran/core/i18n.hpp"
 
@@ -14,6 +15,7 @@ namespace gran::binding
     ListBindings::~ListBindings()
     {
         _bindings.clear();
+        _charts.clear();
         _expressions.reset();
         _selections.clear();
         for (auto& view : _views)
@@ -42,6 +44,13 @@ namespace gran::binding
         for (ui::Node* child : children)
             bind(*child);
         _expressions->bindNode(subtree);
+        if (subtree.content.chart && !subtree.content.items.empty())
+        {
+            auto* source = list(subtree.content.items);
+            if (!source) source = &model(subtree.content.items);
+            _charts.push_back(std::make_unique<ChartBinding>(subtree, *source));
+            return;
+        }
         if (subtree.content.items.empty() || !subtree.itemTemplate)
             return;
         data::ListSource* source = list(subtree.content.items);
@@ -60,6 +69,7 @@ namespace gran::binding
     // Уничтожение привязки отписывает её от модели / Destroying a binding unsubscribes it from the model
     void ListBindings::clear() noexcept
     {
+        _charts.clear();
         _expressions->clear();
         _bindings.clear();
     }

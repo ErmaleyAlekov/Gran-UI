@@ -125,6 +125,7 @@ namespace gran::input
         if (move == internal::TextMove::NONE
             || (!collapseTarget(node.content, move, shift, target) && !internal::moveTarget(state, node, move, target)))
             return false;
+        state.documentSelection = {};
         internal::placeCaret(node, target, shift);
         return true;
     }

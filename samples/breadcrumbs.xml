@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window title="Грань UI — навигация" width="470" height="220"
+        xmlns:xi="http://www.w3.org/2001/XInclude" xmlns:nav="urn:gran:components:navigation">
+  <Resources>
+    <Variable name="inFolder" type="boolean" value="true"/>
+    <xi:include href="components/navigation.xml"/>
+  </Resources>
+  <Stack padding="16" spacing="12">
+    <nav:Breadcrumbs id="path" label="Путь к папке">
+      <nav:Crumb id="home" text="Документы" action="gran:setVariable:inFolder:false" visible="{$inFolder}"/>
+      <nav:CurrentCrumb id="folder" text="Отчёты" visible="{$inFolder}"/>
+      <nav:CurrentCrumb text="Документы" visible="{not($inFolder)}"/>
+    </nav:Breadcrumbs>
+    <Text visible="{$inFolder}">Квартальный отчёт.pdf</Text>
+    <Button id="openFolder" visible="{not($inFolder)}" text="Открыть папку Отчёты" onClick="gran:setVariable:inFolder:true"/>
+  </Stack>
+</Window>

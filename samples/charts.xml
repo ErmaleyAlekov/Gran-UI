@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window title="Грань UI — графики" width="960" height="620" background="#f5f6f8">
+  <Resources>
+    <Style name="chartCard" background="#ffffff" borderRadius="12" padding="12"/>
+    <Data name="production">
+      <Item month="Янв" step="1" output="38" target="35" change="6" loss="-3"/>
+      <Item month="Фев" step="2" output="45" target="42" change="8" loss="-4"/>
+      <Item month="Мар" step="3" output="40" target="45" change="7" loss="-2"/>
+      <Item month="Апр" step="4" output="58" target="49" change="11" loss="-5"/>
+      <Item month="Май" step="5" output="63" target="54" change="13" loss="-3"/>
+    </Data>
+    <Data name="mix">
+      <Item name="Линия А" share="42"/>
+      <Item name="Линия Б" share="27"/>
+      <Item name="Линия В" share="19"/>
+      <Item name="Линия Г" share="12"/>
+    </Data>
+  </Resources>
+  <Stack padding="16" spacing="12">
+    <Text fontSize="24" fontWeight="700">Производство</Text>
+    <Stack orientation="horizontal" spacing="12" grow="1">
+      <Stack style="chartCard" grow="1" minWidth="0">
+        <Text fontSize="16" fontWeight="700">Выпуск и план</Text>
+        <Chart id="outputTrend" kind="line" items="production" labelField="month" xField="step" grow="1" accessibleName="Выпуск и план по месяцам">
+          <ChartSeries field="output" title="Выпуск" color="#3877cc"/>
+          <ChartSeries field="target" title="План" color="#d76b30"/>
+        </Chart>
+      </Stack>
+      <Stack style="chartCard" grow="1" minWidth="0">
+        <Text fontSize="16" fontWeight="700">Динамика выпуска</Text>
+        <Chart id="outputArea" kind="area" items="production" labelField="month" grow="1" accessibleName="Динамика выпуска по месяцам">
+          <ChartSeries field="output" title="Выпуск" color="#258572"/>
+        </Chart>
+      </Stack>
+    </Stack>
+    <Stack orientation="horizontal" spacing="12" grow="1">
+      <Stack style="chartCard" grow="1" minWidth="0">
+        <Text fontSize="16" fontWeight="700">Прирост и потери</Text>
+        <Chart id="outputChange" kind="bar" items="production" labelField="month" stacked="true" grow="1" accessibleName="Прирост и потери по месяцам">
+          <ChartSeries field="change" title="Прирост" color="#3877cc"/>
+          <ChartSeries field="loss" title="Потери" color="#d76b30"/>
+        </Chart>
+      </Stack>
+      <Stack style="chartCard" grow="1" minWidth="0">
+        <Text fontSize="16" fontWeight="700">Доли линий</Text>
+        <Chart id="productionMix" kind="pie" items="mix" labelField="name" grow="1" accessibleName="Доли производственных линий">
+          <ChartSeries field="share" title="Доля" color="#3877cc"/>
+        </Chart>
+      </Stack>
+    </Stack>
+  </Stack>
+</Window>

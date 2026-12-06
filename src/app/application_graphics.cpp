@@ -75,6 +75,7 @@ namespace gran::app
         win.window->setAccessTree(&win.access);
         createBackend(win);
         win.router = std::make_unique<input::InputRouter>(*win.document.root, win, win.window.get(), win);
+        win.access.router = win.router.get();
         connectWindowFrame(win);
         createTooltip(win);
         if (win.pendingFocus != nullptr)

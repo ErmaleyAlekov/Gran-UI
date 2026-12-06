@@ -3,6 +3,7 @@
 
 #include "gran/ui/node.hpp"
 #include "gran/text/text_layout.hpp"
+#include "gran/render/internal/editor_layout.hpp"
 
 #include <cstdint>
 #include <string>
@@ -34,6 +35,8 @@ namespace gran::render
 
         // Раскладка текста узла при ширине maxWidth / The node text layout at the width maxWidth
         const text::TextLayout& layoutFor(const ui::Node& node, float maxWidth);
+        internal::EditorLayout& editorFor(const ui::Node& node, float maxWidth);
+        text::FontLibrary& fonts() noexcept { return _fonts; }
 
         // Конец кадра: удаление неиспользованных раскладок / The frame end: removing the unused layouts
         void endFrame();
@@ -48,6 +51,7 @@ namespace gran::render
 
         text::FontLibrary& _fonts;
         std::unordered_map<std::string, Entry> _cache;
+        std::unordered_map<const ui::Node*, internal::EditorLayout> _editors;
         std::uint32_t _frame = 1;
     };
 
@@ -55,6 +59,7 @@ namespace gran::render
 
     // Байт UTF-8 места каретки, ближайшего к точке local (координаты компоновки узла) / The UTF-8 byte of the caret place nearest to the point local (the node layout coordinates)
     std::size_t textOffsetAt(TextEngine& engine, const ui::Node& node, Vec2 local);
+    bool toggleEditorFoldAt(TextEngine& engine, ui::Node& node, Vec2 local);
 
     // ---- scene/text_lines.cpp ----
 

@@ -17,6 +17,13 @@ namespace gran::render
     // Размер — ширина самой длинной строки и высота всех строк / The size is the longest line width and all lines height
     Size TextEngine::measureText(const ui::Node& node, float maxWidth)
     {
+        if (node.content.codeEditor)
+        {
+            auto& editor = editorFor(node, maxWidth);
+            const float step = editor.style.size * editor.style.lineHeight;
+            editor.visit(node.layout.scrollOffset.y, node.layout.frame.height, _fonts);
+            return {maxWidth, static_cast<float>(editor.rows.count()) * step};
+        }
         const text::TextLayout& layout = layoutFor(node, maxWidth);
         Size size{std::ceil(layout.width), layout.height};
 
@@ -48,6 +55,17 @@ namespace gran::render
     // Записи, не тронутые в этом кадре, удаляются / The entries not touched in this frame are removed
     void TextEngine::endFrame()
     {
+        for (auto entry = _editors.begin(); entry != _editors.end();)
+        {
+            if (entry->second.frame != _frame) { entry = _editors.erase(entry); continue; }
+            auto& lines = entry->second.lines;
+            for (auto line = lines.begin(); line != lines.end();)
+            {
+                if (line->second.frame != _frame) line = lines.erase(line);
+                else ++line;
+            }
+            ++entry;
+        }
         for (auto entry = _cache.begin(); entry != _cache.end();)
         {
             if (entry->second.frame != _frame)

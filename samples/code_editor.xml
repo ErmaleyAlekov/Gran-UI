@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window title="Грань UI — редактор кода" width="600" height="360">
+  <Stack padding="16">
+    <CodeEditor id="source" accessibleName="Исходный код" rows="12"><![CDATA[int square(int value)
+{
+    return value * value;
+}
+]]></CodeEditor>
+  </Stack>
+</Window>

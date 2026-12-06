@@ -30,6 +30,12 @@ class _Update(C.Structure):
 class _Field(C.Structure):
     _fields_ = [("name", C.c_char_p), ("value", C.c_char_p)]
 
+class CodeToken(C.Structure):
+    _fields_ = [("begin", C.c_size_t), ("end", C.c_size_t)] + [(name, C.c_float) for name in ("r", "g", "b", "a")]
+
+class CodeFold(C.Structure):
+    _fields_ = [("first_line", C.c_size_t), ("last_line", C.c_size_t)]
+
 class _Record(C.Structure):
     _fields_ = [("index", C.c_size_t), ("fields", C.POINTER(_Field)), ("count", C.c_size_t)]
 
@@ -244,6 +250,11 @@ def _configure(lib):
         "log_open": (C.c_int32, [s, s, C.c_int32]), "log_write": (C.c_int32, [C.c_int32, s, s]),
         "log_path": (C.c_int32, [C.POINTER(p)]), "log_previous_crash": (C.c_int32, [C.POINTER(p)]),
     }
+    if hasattr(lib, "gran_code_editor_snapshot"):
+        declarations["code_editor_snapshot"] = (C.c_int32, [p, s, C.POINTER(C.c_uint64), C.POINTER(p)])
+        declarations["code_editor_set_tokens"] = (C.c_int32, [p, s, C.c_uint64, C.POINTER(CodeToken), z, C.POINTER(C.c_int)])
+    if hasattr(lib, "gran_code_editor_set_folds"):
+        declarations["code_editor_set_folds"] = (C.c_int32, [p, s, C.c_uint64, C.POINTER(CodeFold), z, C.POINTER(C.c_int)])
     for name, (result, args) in declarations.items():
         function = getattr(lib, "gran_" + name)
         function.restype, function.argtypes = result, args
@@ -315,6 +326,25 @@ class Application:
 
     def read(self, target, property):
         return self._string("app_read", _encode(target), _encode(property))
+
+    def code_snapshot(self, target):
+        version = C.c_uint64()
+        text = self._string("code_editor_snapshot", _encode(target), C.byref(version))
+        return text, version.value
+
+    def set_code_tokens(self, target, version, tokens):
+        values = list(tokens)
+        data = (CodeToken * len(values))(*values)
+        applied = C.c_int()
+        self._call("code_editor_set_tokens", _encode(target), version, data, len(data), C.byref(applied))
+        return bool(applied.value)
+
+    def set_code_folds(self, target, version, ranges):
+        values = list(ranges)
+        data = (CodeFold * len(values))(*values)
+        applied = C.c_int()
+        self._call("code_editor_set_folds", _encode(target), version, data, len(data), C.byref(applied))
+        return bool(applied.value)
 
     def apply(self, updates):
         values = [tuple(_encode(value) for value in row) for row in updates]

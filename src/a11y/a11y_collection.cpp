@@ -73,12 +73,14 @@ namespace gran::a11y
     {
         std::vector<const ui::Node*> result;
         const ui::Node* list = itemListOf(collection);
+        if (collection.kind == ui::ElementKind::TABS && !collection.children.empty() && collection.children.front()->kind == ui::ElementKind::TAB_BAR)
+            list = collection.children.front().get();
 
         if (list == nullptr)
             return result;
         for (const std::unique_ptr<ui::Node>& child : list->children)
         {
-            if (child->visible && isSelected(*child))
+            if ((child->visible || overflowSelection(*child)) && isSelected(*child))
                 result.push_back(child.get());
         }
         return result;
@@ -88,12 +90,14 @@ namespace gran::a11y
     bool anySelected(const ui::Node& collection) noexcept
     {
         const ui::Node* list = itemListOf(collection);
+        if (collection.kind == ui::ElementKind::TABS && !collection.children.empty() && collection.children.front()->kind == ui::ElementKind::TAB_BAR)
+            list = collection.children.front().get();
 
         if (list == nullptr)
             return false;
         for (const std::unique_ptr<ui::Node>& child : list->children)
         {
-            if (child->visible && isSelected(*child))
+            if ((child->visible || overflowSelection(*child)) && isSelected(*child))
                 return true;
         }
         return false;

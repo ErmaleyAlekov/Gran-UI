@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+namespace gran::input { class InputRouter; }
+
 namespace gran::a11y
 {
     /*
@@ -87,7 +89,7 @@ namespace gran::a11y
         // Ячейка сетки: свои строка и столбец, заголовок столбца / A grid cell: its row and column, the column header
         PATTERN_GRID_ITEM = 128,
         // Контейнер выделения: выделенные строки, можно ли выделить несколько / A selection container: the selected rows, whether several can be selected
-        PATTERN_SELECTION = 256
+        PATTERN_SELECTION = 256, PATTERN_SCROLL = 512
     };
 
     // Действие, которое просит выполнить клиент доступности / The action an accessibility client asks to perform
@@ -97,7 +99,7 @@ namespace gran::a11y
     {
         FOCUS, INVOKE, TOGGLE, SELECT, SET_TEXT, SET_VALUE, EXPAND, COLLAPSE, ADD_SELECT, REMOVE_SELECT,
         // Прокрутить список node к записи index (строка вне видимой части виртуального списка) / Scroll the node list to the record index (a row outside the visible part of a virtual list)
-        REALIZE
+        REALIZE, SET_SCROLL_PERCENT, SCROLL_BY
     };
 
     // «Не строка списка» / "Not a list row"
@@ -161,6 +163,8 @@ namespace gran::a11y
         float value = 0.0f;
         // Номер записи списка (REALIZE) / The list record index (REALIZE)
         std::size_t index = 0;
+        double horizontal = -1.0;
+        double vertical = -1.0;
     };
 
     /*
@@ -200,6 +204,7 @@ namespace gran::a11y
         ** are only compared and checked by contains before dereferencing; the application clears the list after the frame.
         */
         std::vector<const ui::Node*> added;
+        const input::InputRouter* router = nullptr;
     };
 
     // Сколько построенных строк за кадр сообщается поштучно (окно строк при прыжке прокрутки — десятки) / How many built rows per frame are reported one by one (the row window on a scroll jump is dozens)
@@ -266,6 +271,13 @@ namespace gran::a11y
 
     // Выбран ли узел: отметка радиокнопки и вкладки, выделение строки списка / Whether the node is selected: the radio button and tab mark, the list row selection
     bool isSelected(const ui::Node& node) noexcept;
+
+    // Выбранная вкладка в меню переполнения остаётся элементом Selection.
+    // A selected tab in the overflow menu remains a Selection item.
+    inline bool overflowSelection(const ui::Node& node) noexcept
+    {
+        return node.kind == ui::ElementKind::TAB_HEADER && node.content.overflowed && node.content.checked;
+    }
 
     // Кнопка раскрытия строки или ячейки столбца-дерева (nullptr — нет) / The expander button of a row or of a tree column cell (nullptr — none)
     const ui::Node* itemExpander(const ui::Node& node) noexcept;

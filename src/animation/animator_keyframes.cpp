@@ -73,6 +73,7 @@ namespace gran::animation
     */
     std::uint32_t Animator::syncKeyframes(ui::Node& node, style::ComputedStyle& next)
     {
+        syncControl(node);
         internal::dropStaleRuns(_runs, node, next.animations);
         if (_sheet == nullptr || next.animations.empty())
             return 0;

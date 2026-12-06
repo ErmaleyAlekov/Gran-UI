@@ -62,14 +62,9 @@ namespace gran::render::internal
         float inset = std::min(2.0f, (height - 1.0f) * 0.5f);
         float knob = height - 2.0f * inset;
         Rect track{box.x, box.y + std::round((box.height - height) * 0.5f), width, height};
-        Color fill = colorWithOpacity(style.color, 0.25f);
-        float knobX = track.x + inset;
-
-        if (node.content.checked)
-        {
-            fill = style.accentColor;
-            knobX = track.x + width - inset - knob;
-        }
+        Color fill = node.content.checked ? style.accentColor : colorWithOpacity(style.color, 0.25f);
+        float position = node.controlPosition < 0.0f ? static_cast<float>(node.content.checked) : node.controlPosition;
+        float knobX = track.x + inset + (width - height) * position;
         emitBox(ControlBox{track, height * 0.5f, fill, Color{}, 0.0f}, 0.0f, state, context);
         emitBox(ControlBox{Rect{knobX, track.y + inset, knob, knob}, knob * 0.5f, Color{1.0f, 1.0f, 1.0f, 1.0f}, Color{}, 0.0f},
             2.0f, state, context);

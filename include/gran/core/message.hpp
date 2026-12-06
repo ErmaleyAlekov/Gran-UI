@@ -84,6 +84,17 @@ namespace gran::i18n
         WINDOW_RESTORE,
         WINDOW_CLOSE,
         CAPI_ARGUMENT,
+        CODE_TOKEN_ARGUMENT,
+        CODE_FOLD_ARGUMENT,
+        GAUGE_INVALID_RANGE,
+        CODE_SEARCH_FIND,
+        CODE_SEARCH_PREVIOUS,
+        CODE_SEARCH_NEXT,
+        CODE_SEARCH_CLOSE,
+        CODE_SEARCH_REPLACEMENT,
+        CODE_SEARCH_REPLACE,
+        CODE_SEARCH_ALL,
+        CODE_SEARCH_NO_MATCH,
         CAPI_NODE,
         CAPI_PROPERTY,
         CAPI_COMMAND,
@@ -216,6 +227,8 @@ namespace gran::i18n
         FORM_REQUIRED,
         FORM_INVALID,
         FORM_FILES,
+        TOAST_ARGUMENT,
+        WIZARD_BACK, WIZARD_NEXT, WIZARD_FINISH, WIZARD_CANCEL,
         COUNT
     };
 }

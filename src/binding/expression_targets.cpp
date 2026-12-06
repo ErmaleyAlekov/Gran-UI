@@ -76,7 +76,7 @@ namespace gran::binding
                 }
                 return true;
             }
-            if (node.kind == ui::ElementKind::SLIDER || node.kind == ui::ElementKind::PROGRESS_BAR || node.kind == ui::ElementKind::NUMBER_BOX)
+            if (ui::hasNumericValue(node.kind))
             {
                 double number = beresta::xpath::stringToNumber(value);
                 if (std::isnan(number))
@@ -96,7 +96,7 @@ namespace gran::binding
                     return true;
                 }
                 node.content.value = clamped;
-                ui::markDirty(node, ui::DIRTY_PAINT);
+                ui::requestPaint(node);
                 return true;
             }
             if (node.kind == ui::ElementKind::COMBO_BOX)
@@ -135,6 +135,17 @@ namespace gran::binding
     {
         std::string ui::NodeContent::* member = textMember(attribute);
 
+        if (attribute == "expanded")
+            return ui::setExpanded(node, parseFlag(value));
+        if (attribute == "indeterminate")
+        {
+            bool flag = parseFlag(value);
+            if (node.kind != ui::ElementKind::PROGRESS_BAR || node.content.indeterminate == flag)
+                return false;
+            node.content.indeterminate = flag;
+            ui::markDirty(node, ui::DIRTY_STYLE | ui::DIRTY_PAINT);
+            return true;
+        }
         if (booleanTarget(attribute))
             return applyFlag(node, attribute, parseFlag(value));
         if (attribute == "value")
@@ -158,6 +169,7 @@ namespace gran::binding
         slot = value;
         if (member == &ui::NodeContent::text)
         {
+            if (node.content.codeEditor) node.content.codeDocument = {};
             node.content.history.reset();
             node.content.caret = value.size();
             node.content.anchor = value.size();

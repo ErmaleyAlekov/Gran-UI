@@ -11,7 +11,7 @@ namespace gran::binding
         // Тип новой переменной, созданной двусторонней привязкой: отметка — логическая, ползунок — число / The type of a new variable created by a two-way binding: a mark is boolean, a slider is a number
         data::VariableType targetType(const ui::Node& node, const std::string& attribute) noexcept
         {
-            if (attribute == "checked")
+            if (attribute == "checked" || attribute == "expanded")
                 return data::VariableType::BOOLEAN;
             if (attribute == "upper" && node.content.rangeSlider)
                 return data::VariableType::NUMBER;

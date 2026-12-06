@@ -30,6 +30,8 @@ namespace gran::app
         if (property == "option") return node.content.option;
         if (property == "kind") return ui::elementName(node.kind);
         if (property == "value") return numberText(node.content.value);
+        if (ui::hasNumericValue(node.kind) && property == "min") return numberText(node.content.minimum);
+        if (ui::hasNumericValue(node.kind) && property == "max") return numberText(node.content.maximum);
         if (property == "checked")
         {
             if (node.content.checked) return "true";

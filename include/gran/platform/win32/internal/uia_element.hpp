@@ -105,7 +105,7 @@ namespace gran::platform::win32
                              public IRawElementProviderFragmentRoot, public IInvokeProvider, public IToggleProvider,
                              public IValueProvider, public IRangeValueProvider, public ISelectionItemProvider,
                              public IExpandCollapseProvider, public IGridProvider, public ITableProvider,
-                             public IGridItemProvider, public ITableItemProvider, public ISelectionProvider,
+                             public IGridItemProvider, public ITableItemProvider, public ISelectionProvider, public IScrollProvider,
                              public IVirtualizedItemProvider
     {
     public:
@@ -192,6 +192,14 @@ namespace gran::platform::win32
         HRESULT STDMETHODCALLTYPE GetSelection(SAFEARRAY** selection) override;
         HRESULT STDMETHODCALLTYPE get_CanSelectMultiple(BOOL* multiple) override;
         HRESULT STDMETHODCALLTYPE get_IsSelectionRequired(BOOL* required) override;
+        HRESULT STDMETHODCALLTYPE Scroll(ScrollAmount horizontal, ScrollAmount vertical) override;
+        HRESULT STDMETHODCALLTYPE SetScrollPercent(double horizontal, double vertical) override;
+        HRESULT STDMETHODCALLTYPE get_HorizontalScrollPercent(double* value) override;
+        HRESULT STDMETHODCALLTYPE get_VerticalScrollPercent(double* value) override;
+        HRESULT STDMETHODCALLTYPE get_HorizontalViewSize(double* value) override;
+        HRESULT STDMETHODCALLTYPE get_VerticalViewSize(double* value) override;
+        HRESULT STDMETHODCALLTYPE get_HorizontallyScrollable(BOOL* value) override;
+        HRESULT STDMETHODCALLTYPE get_VerticallyScrollable(BOOL* value) override;
 
         // ---- uia_virtual.cpp: VirtualizedItem (строка вне видимой части виртуального списка) / VirtualizedItem (a row outside the visible part of a virtual list) ----
         HRESULT STDMETHODCALLTYPE Realize() override;

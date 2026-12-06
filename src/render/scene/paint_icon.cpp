@@ -43,20 +43,20 @@ namespace gran::render::internal
         ** otherwise — in logical coordinates under the branch transform.
         */
         void placeRaster(GpuInstance& instance, const text::AtlasEntry& entry, const Rect& box, const PaintState& state,
-            float device)
+            float rasterScale, float enlargement)
         {
             Vec2 origin = affineApply(state.transform, Vec2{box.x, box.y});
 
-            instance.rect[0] = box.x + entry.left / device;
-            instance.rect[1] = box.y + entry.top / device;
-            instance.rect[2] = entry.width / device;
-            instance.rect[3] = entry.height / device;
+            instance.rect[0] = box.x + entry.left / rasterScale;
+            instance.rect[1] = box.y + entry.top / rasterScale;
+            instance.rect[2] = entry.width / rasterScale;
+            instance.rect[3] = entry.height / rasterScale;
             if (!state.snapped)
                 return;
-            instance.rect[0] = std::round(origin.x) + entry.left;
-            instance.rect[1] = std::round(origin.y) + entry.top;
-            instance.rect[2] = entry.width;
-            instance.rect[3] = entry.height;
+            instance.rect[0] = std::round(origin.x) + entry.left * enlargement;
+            instance.rect[1] = std::round(origin.y) + entry.top * enlargement;
+            instance.rect[2] = entry.width * enlargement;
+            instance.rect[3] = entry.height * enlargement;
             instance.transform[0] = 1.0f;
             instance.transform[3] = 1.0f;
         }
@@ -74,23 +74,29 @@ namespace gran::render::internal
     void paintIcon(const ui::Node& node, const PaintState& state, SceneContext& context)
     {
         const vector::Shape* shape = iconShape(node, context.resources.images);
+        if (shape) paintShape(*shape, contentRect(node), node.computed.color, state, context);
+    }
+
+    void paintShape(const vector::Shape& shape, const Rect& box, Color color, const PaintState& state, SceneContext& context)
+    {
         const Affine2D& t = state.transform;
         float device = std::sqrt(std::fabs(t.a * t.d - t.b * t.c));
-        Rect box = contentRect(node);
         float unit = 1.0f;
 
-        if (shape == nullptr || box.width <= 0.0f || box.height <= 0.0f || device <= 0.0f)
+        if (box.width <= 0.0f || box.height <= 0.0f || device <= 0.0f)
             return;
-        text::GlyphKey key{nullptr, quarterPixels(box.height * device), quarterPixels(box.width * device), 0, shape->id};
-        ShapeRaster source(*shape, key.quarterSize / 4.0f, key.glyph / 4.0f);
+        // Растеризатор резервирует поля внутри 2048 px / The rasterizer reserves padding inside 2048 px.
+        const float rasterScale = std::min(device, 2042.0f / std::max(box.width, box.height));
+        text::GlyphKey key{nullptr, quarterPixels(box.height * rasterScale), quarterPixels(box.width * rasterScale), 0, shape.id};
+        ShapeRaster source(shape, key.quarterSize / 4.0f, key.glyph / 4.0f);
         const text::AtlasEntry* entry = context.resources.atlas.raster(key, source, context.resources.preserveLayout);
         if (entry == nullptr)
             return;
         GpuInstance instance = placeInstance(state, Rect{0.0f, 0.0f, 1.0f, 1.0f}, context.scale, unit);
         float atlasSize = static_cast<float>(context.resources.atlas.size());
         instance.kind = KIND_GLYPH;
-        instance.fill = colorPackPremultiplied(node.computed.color);
-        placeRaster(instance, *entry, box, state, device);
+        instance.fill = colorPackPremultiplied(color);
+        placeRaster(instance, *entry, box, state, rasterScale, device / rasterScale);
         instance.extra[0] = entry->x / atlasSize;
         instance.extra[1] = entry->y / atlasSize;
         instance.extra[2] = (entry->x + entry->width) / atlasSize;

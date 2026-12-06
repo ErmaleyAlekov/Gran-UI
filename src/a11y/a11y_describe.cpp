@@ -54,11 +54,12 @@ namespace gran::a11y
             {K::TEXT, Role::TEXT}, {K::IMAGE, Role::IMAGE}, {K::ICON, Role::IMAGE}, {K::BUTTON, Role::BUTTON},
             {K::NUMBER_BOX, Role::SPINNER}, {K::INPUT, Role::EDIT}, {K::TEXT_AREA, Role::EDIT}, {K::CHECKBOX, Role::CHECK_BOX}, {K::SWITCH, Role::CHECK_BOX},
             {K::RADIO_BUTTON, Role::RADIO_BUTTON}, {K::TABS, Role::TAB}, {K::TAB_HEADER, Role::TAB_ITEM},
-            {K::PROGRESS_BAR, Role::PROGRESS_BAR}, {K::SLIDER, Role::SLIDER}, {K::SCROLL, Role::SCROLL}, {K::POPUP, Role::MENU},
+            {K::BUSY_INDICATOR, Role::PROGRESS_BAR}, {K::PROGRESS_BAR, Role::PROGRESS_BAR}, {K::SLIDER, Role::SLIDER}, {K::SCROLL, Role::SCROLL}, {K::POPUP, Role::MENU},
             {K::MENU_ITEM, Role::MENU_ITEM}, {K::DIALOG, Role::DIALOG}, {K::COMBO_BOX, Role::COMBO_BOX},
             {K::MENU_BAR, Role::MENU_BAR}, {K::TOOL_BAR, Role::TOOL_BAR}, {K::SEPARATOR, Role::SEPARATOR},
-            {K::TOOL_MORE, Role::BUTTON}, {K::STATUS_BAR, Role::STATUS_BAR}, {K::STATUS_SECTION, Role::TEXT},
+            {K::INFO_BAR, Role::STATUS_BAR}, {K::TOOL_MORE, Role::BUTTON}, {K::STATUS_BAR, Role::STATUS_BAR}, {K::STATUS_SECTION, Role::TEXT},
             {K::SPLITTER_HANDLE, Role::THUMB}, {K::DOCK_PANEL, Role::PANE}, {K::DOCK_TITLE, Role::BUTTON},
+            {K::GAUGE, Role::PROGRESS_BAR}, {K::SIGNAL_INDICATOR, Role::STATUS_BAR}, {K::CHART, Role::IMAGE},
             {K::DATA_GRID, Role::DATA_GRID}, {K::GRID_HEADER_CELL, Role::HEADER_ITEM}, {K::GRID_ROW, Role::DATA_ITEM},
             {K::TREE_VIEW, Role::TREE}, {K::TREE_ROW, Role::TREE_ITEM}};
         Role part = Role::GROUP;
@@ -120,7 +121,8 @@ namespace gran::a11y
         // Кнопка раскрытия строки — тоже оформление: раскрывает сама строка (шаблон ExpandCollapse); пустой текст и стрелка — тоже
         // The row expander button is layout too: the row itself expands (the ExpandCollapse pattern); an empty text and an arrow too
         info.decorative = hiddenText(node)
-            || (info.role == Role::GROUP && (content.onClick.empty() || node.kind == ui::ElementKind::TREE_EXPANDER));
+            || (info.role == Role::GROUP && node.kind != ui::ElementKind::GROUP_BOX
+                && (content.onClick.empty() || node.kind == ui::ElementKind::TREE_EXPANDER));
         if ((info.role == Role::EDIT && !content.password) || info.role == Role::COMBO_BOX)
             info.value = content.text;
         info.minimum = content.minimum;

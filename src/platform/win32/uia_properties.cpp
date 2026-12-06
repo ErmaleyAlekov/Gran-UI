@@ -81,9 +81,9 @@ namespace gran::platform::win32
             case UIA_LiveSettingPropertyId:
                 value->vt = VT_I4;
                 value->lVal = Off;
-                if (node.kind == ui::ElementKind::STATUS_SECTION)
+                if (node.kind == ui::ElementKind::STATUS_SECTION || node.kind == ui::ElementKind::INFO_BAR || node.kind == ui::ElementKind::SIGNAL_INDICATOR)
                     value->lVal = Polite;
-                return node.kind == ui::ElementKind::STATUS_SECTION;
+                return value->lVal == Polite;
             // Уровень строки дерева, место строки таблицы / The tree row level, the table row place
             default: return itemProperty(host, node, property, value);
         }

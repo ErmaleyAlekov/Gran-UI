@@ -105,6 +105,15 @@ GRAN_API gran_status gran_app_clear_timer(gran_app* app, uint64_t timer);
  * read возвращает выделенную строку; освободить gran_string_free, в том числе пустую.
  * read returns an allocated string; free it with gran_string_free, including an empty string. */
 GRAN_API gran_status gran_app_read(gran_app* app, const char* target, const char* property, char** result);
+
+typedef struct gran_code_token { size_t begin, end; float r, g, b, a; } gran_code_token;
+typedef struct gran_code_fold { size_t first_line, last_line; } gran_code_fold;
+GRAN_API gran_status gran_code_editor_set_folds(gran_app* app, const char* target, uint64_t version,
+    const gran_code_fold* ranges, size_t count, int* applied);
+/* UI thread. Free the UTF-8 snapshot with gran_string_free. Stale versions return GRAN_OK and applied=0. */
+GRAN_API gran_status gran_code_editor_snapshot(gran_app* app, const char* target, uint64_t* version, char** text);
+GRAN_API gran_status gran_code_editor_set_tokens(gran_app* app, const char* target, uint64_t version,
+    const gran_code_token* tokens, size_t count, int* applied);
 GRAN_API gran_status gran_app_apply(gran_app* app, const gran_update* updates, size_t count);
 
 /* command: close/minimize/maximize/restore/reload/focus/remove/showDialog/hideDialog/

@@ -1,3 +1,4 @@
+#include "gran/render/internal/editor_navigation.hpp"
 #include "gran/render/internal/scene_internal.hpp"
 
 #include <cmath>
@@ -63,6 +64,7 @@ namespace gran::render
     // Строка — по y (с ограничением первой и последней), место — ближайшее по x / The line by y (clamped to the first and the last), the place — the nearest by x
     std::size_t textOffsetAt(TextEngine& engine, const ui::Node& node, Vec2 local)
     {
+        if (node.content.codeEditor) return internal::editorHit(engine, node, local);
         Rect box = internal::contentRect(node);
         const text::TextLayout& layout = engine.layoutFor(node, box.width);
         float lineHeight = node.computed.fontSize * node.computed.lineHeight;

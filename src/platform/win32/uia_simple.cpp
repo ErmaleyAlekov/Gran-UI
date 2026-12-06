@@ -59,7 +59,12 @@ namespace gran::platform::win32
             return static_cast<HRESULT>(UIA_E_ELEMENTNOTAVAILABLE);
         try
         {
-            nodeProperty(*_host, *_node, property, value);
+            if (property == UIA_IsOffscreenPropertyId && a11y::overflowSelection(*_node))
+            {
+                value->vt = VT_BOOL;
+                value->boolVal = VARIANT_TRUE;
+            }
+            else nodeProperty(*_host, *_node, property, value);
         }
         catch (...)
         {

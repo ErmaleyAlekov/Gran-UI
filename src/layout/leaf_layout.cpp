@@ -1,4 +1,5 @@
 #include "gran/layout/internal/layout_internal.hpp"
+#include "gran/ui/gauge.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -75,6 +76,16 @@ namespace gran::layout::internal
             case ui::ElementKind::BUTTON:
             case ui::ElementKind::COMBO_BOX:
                 return pass.measurer.measureText(node, contentAvailable.width);
+            case ui::ElementKind::GAUGE:
+                return {std::min(contentAvailable.width, 220.f), node.content.gauge && node.content.gauge->radial ? 170.f : 70.f};
+            case ui::ElementKind::SIGNAL_INDICATOR:
+            {
+                const float inset = node.computed.fontSize * 1.5f;
+                const auto label = pass.measurer.measureText(node, std::max(0.f, contentAvailable.width - inset));
+                return {label.width + inset, std::max(lineHeightOf(node), label.height)};
+            }
+            case ui::ElementKind::CHART:
+                return {std::min(contentAvailable.width, 320.0f), 180.0f};
             case ui::ElementKind::TAB_HEADER:
             case ui::ElementKind::DOCK_TITLE:
                 return tabHeaderSize(node, contentAvailable, pass);
@@ -95,6 +106,11 @@ namespace gran::layout::internal
                 return toggleSize(node, contentAvailable, pass);
             case ui::ElementKind::SLIDER:
                 return Size{160.0f, std::round(node.computed.fontSize * 1.4f)};
+            case ui::ElementKind::BUSY_INDICATOR:
+            {
+                float diameter = std::round(node.computed.fontSize * 1.4f);
+                return Size{diameter, diameter};
+            }
             case ui::ElementKind::PROGRESS_BAR:
                 return Size{160.0f, std::round(node.computed.fontSize * 0.5f)};
             case ui::ElementKind::IMAGE:

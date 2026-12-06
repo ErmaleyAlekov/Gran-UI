@@ -34,7 +34,8 @@ namespace gran::input
         {
             std::size_t from = 0;
             std::size_t to = 0;
-            bool selected = internal::selectionRange(target.content, from, to) && !target.content.password;
+            bool selected = !target.content.password && (internal::selectionRange(target.content, from, to)
+                || state.documentSelection.slices.count(&target) != 0);
             bool field = ui::isTextField(target);
             const std::vector<std::unique_ptr<ui::Node>>& items = state.contextMenu->children;
 
@@ -85,6 +86,12 @@ namespace gran::input
         std::size_t offset = state.text->offsetAt(*target, event.position);
         bool inside = state.selection == target && internal::selectionRange(target->content, from, to)
             && offset >= from && offset <= to;
+        const auto slice = state.documentSelection.slices.find(target);
+        if (slice != state.documentSelection.slices.end())
+        {
+            const auto range = currentSlice(target->content.text, slice->second);
+            inside = offset >= range.from && offset <= range.to;
+        }
         platform::Event press = event;
         press.clicks = 1;
         press.modifiers = 0;

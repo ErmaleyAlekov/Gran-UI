@@ -36,11 +36,11 @@ namespace gran::input::internal
 
     /*
     ** Шаг правки поля хранит разницу, а не весь текст: позиция, удалённое, вставленное, каретка и якорь
-    ** до правки (их возвращает отмена). Повтор ставит каретку за вставленным. Шаг находится в истории
+    ** до правки (их возвращает отмена). Повтор восстанавливает выделенный суффикс. Шаг находится в истории
     ** и использует текущее поле только на время отмены или повтора.
     **
     ** A field edit step keeps the difference, not the whole text: the position, the removed, the inserted, the caret and the anchor
-    ** before the edit (undo restores them). Redo puts the caret after the inserted part. The step lives in the history
+    ** before the edit (undo restores them). Redo restores the selected suffix. The step lives in the history
     ** and uses the current field only for the duration of undo or redo.
     */
     class TextStep final : public undo::UndoStep
@@ -49,7 +49,8 @@ namespace gran::input::internal
         // ---- text_step.cpp ----
 
         // Снимок до правки: removed — заменяемые байты, каретка и якорь — из поля / A snapshot before the edit: removed is the replaced bytes, the caret and the anchor are from the field
-        TextStep(ui::TextHistory& history, const ui::Node& field, const TextEdit& edit, std::string removed);
+        TextStep(ui::TextHistory& history, const ui::Node& field, const TextEdit& edit, std::string removed,
+            std::size_t selectedSuffix);
         void undo() override;
         void redo() override;
         int mergeId() const noexcept override;
@@ -66,6 +67,7 @@ namespace gran::input::internal
         std::string _inserted;
         std::size_t _caretBefore;
         std::size_t _anchorBefore;
+        std::size_t _selectedSuffix;
         EditKind _kind;
         // Время последней вобранной правки (пауза набора считается от неё) / The time of the last absorbed edit (the typing pause counts from it)
         std::chrono::steady_clock::time_point _time;
@@ -81,6 +83,8 @@ namespace gran::input::internal
     ** relayout and onChange. false — read-only or an empty edit.
     */
     bool applyEdit(RouterState& state, ui::Node& input, const TextEdit& edit, std::size_t selectedSuffix = 0);
+    std::string editedText(ui::NodeContent& content, std::size_t from, std::size_t length, std::string_view inserted,
+        const std::function<void(const std::string&)>& prepareCommit = {});
 
     // Следующая правка поля — новый шаг (каретку переставили) / The next field edit is a new step (the caret was moved)
     void breakTyping(ui::Node& node) noexcept;
@@ -89,6 +93,7 @@ namespace gran::input::internal
     ui::TextHistory* currentHistory(ui::Node& input);
 
     // ---- text_insert.cpp ----
+    std::string fieldInput(const ui::Node& input, const std::string& text);
 
     // Набор символов с клавиатуры: шаги объединяются / Typing characters from the keyboard: the steps merge
     bool typeText(RouterState& state, ui::Node& input, const std::string& text);

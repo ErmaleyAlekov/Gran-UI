@@ -43,12 +43,14 @@ namespace gran::app
     {
         // ---- app_window_list.cpp ----
         explicit AppWindow(Application::State& state) noexcept;
+        ~AppWindow() override;
 
         // ---- app_actions.cpp ----
         void action(const std::string& name, ui::Node& node) override;
 
         // Место в тексте узла по раскладке рендерера / A place in the node text by the renderer layout
         std::size_t offsetAt(const ui::Node& node, Vec2 point) override;
+        bool toggleFoldAt(ui::Node& node, Vec2 point) override;
 
         // Края строки и шаги по строкам — по раскладке рендерера / The line edges and line steps — by the renderer layout
         std::size_t lineEdge(const ui::Node& node, std::size_t offset, bool end) override;
@@ -166,6 +168,9 @@ namespace gran::app
         double tooltipTime = 0.0;
         bool tooltipShown = false;
         bool tooltipSuppressed = false;
+        std::string pendingToast;
+        unsigned toastDurationMs = 4000;
+        double toastDeadline = -1.0;
     };
 
     // ---- application_frame.cpp ----
@@ -198,6 +203,8 @@ namespace gran::app
 
     // Сколько ждать до появления подсказки (отрицательное — ждать нечего) / How long to wait until the tooltip appears (negative — nothing to wait for)
     double tooltipWait(const AppWindow& win, double time) noexcept;
+    bool updateToast(AppWindow& win, double time);
+    double toastWait(const AppWindow& win, double time) noexcept;
 
     // ---- application_graphics.cpp ----
 

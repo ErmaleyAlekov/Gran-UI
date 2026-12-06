@@ -206,6 +206,8 @@ namespace gran::markup::internal
 
     // <DataGrid>: столбцы <GridColumn> и шаблоны ячеек, затем части таблицы (ui::buildDataGrid) / <DataGrid>: the <GridColumn> columns and the cell templates, then the table parts (ui::buildDataGrid)
     void readDataGrid(const beresta::Element& element, ui::Node& node, BuildContext& context);
+    void readChart(const beresta::Element& element, ui::Node& node, BuildContext& context);
+    void readGauge(const beresta::Element& element, ui::Node& node, BuildContext& context);
 
     // ---- data_grid_types.cpp ----
 

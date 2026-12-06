@@ -1,3 +1,4 @@
+#include "gran/input/document_selection.hpp"
 #include "gran/render/internal/scene_internal.hpp"
 
 #include <algorithm>
@@ -91,11 +92,22 @@ namespace gran::render::internal
     {
         const ui::NodeContent& content = place.node.content;
         RangeFill fill;
+        std::size_t from = std::min(content.anchor, content.caret), to = std::max(content.anchor, content.caret);
+        const auto* document = context.resources.documentSelection;
+        if (document && !document->slices.empty())
+        {
+            const auto found = document->slices.find(&place.node);
+            if (found == document->slices.end() || !input::selectableDocumentText(place.node)) return;
+            const auto range = input::currentSlice(content.text, found->second);
+            from = range.from;
+            to = range.to;
+        }
+        else if (context.resources.selection != &place.node) return;
 
         // Раскладка — по показанному тексту (у пароля — точки), поэтому границы переводятся в байты показа
         // The layout is by the displayed text (dots for a password), so the bounds are turned into display bytes
-        fill.from = toDisplayOffset(place.node, std::min(content.anchor, content.caret));
-        fill.to = toDisplayOffset(place.node, std::max(content.anchor, content.caret));
+        fill.from = toDisplayOffset(place.node, from);
+        fill.to = toDisplayOffset(place.node, to);
         fill.color = place.node.computed.accentColor;
         fill.color.a *= 0.35f;
         fill.breaks = true;

@@ -1,4 +1,5 @@
 #include "gran/input/input_router.hpp"
+#include "gran/input/internal/code_search.hpp"
 #include "gran/input/internal/text_history.hpp"
 #include "gran/ui/picker.hpp"
 
@@ -138,7 +139,7 @@ namespace gran::input
             state.suppressCharacter = !fireKey(state, event);
             if (state.suppressCharacter || altKey(state, event) || contextKey(state, event))
                 return true;
-            state.suppressCharacter = commandKey(state, event);
+            state.suppressCharacter = commandKey(state, event) || codeSearchKey(state, event);
             return state.suppressCharacter || keyDown(state, event);
         }
         if (event.kind == platform::EventKind::KEY_UP)

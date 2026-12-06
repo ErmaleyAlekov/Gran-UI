@@ -1,4 +1,5 @@
 #include "gran/ui/node.hpp"
+#include "gran/a11y/access_tree.hpp"
 
 namespace gran::ui
 {
@@ -14,43 +15,45 @@ namespace gran::ui
             {
                 const Node* child = pending.back();
                 pending.pop_back();
-                if (!locallyVisible(*child) || isLayer(*child))
+                if (!locallyVisible(*child) || isLayer(*child) || child->kind == ElementKind::INFO_BAR || child->kind == ElementKind::SIGNAL_INDICATOR)
                     continue;
-                if (!child->content.text.empty() && !out.empty())
+                const bool label = !isTextField(*child) && !child->content.password
+                    && child->kind != ElementKind::COMBO_BOX && child->kind != ElementKind::WEB_VIEW;
+                if (label && !child->content.text.empty() && !out.empty())
                     out += ' ';
-                out += child->content.text;
+                if (label)
+                    out += child->content.text;
                 for (auto it = child->children.rbegin(); it != child->children.rend(); ++it)
                     pending.push_back(it->get());
             }
         }
 
-        /*
-        ** Обход видимого дерева вне слоёв: у каждой секции строки состояния текст сверяется с объявленным.
-        ** Первое чтение только запоминает текст — при загрузке окна диктор не перечисляет всю строку состояния.
-        **
-        ** A walk over the visible tree outside the layers: for every status bar section the text is compared with the announced one.
-        ** The first reading only remembers the text — on loading a window the screen reader does not list the whole status bar.
-        */
+        // Скрытие сбрасывает объявление InfoBar, чтобы повторный показ был озвучен.
+        // Hiding an InfoBar resets its announcement so showing it again is announced.
         void visitStatus(Node& root, std::vector<Node*>& changed)
         {
-            std::vector<Node*> pending{&root};
+            struct Entry { Node* node; bool visible; bool sectionAllowed; };
+            std::vector<Entry> pending{{&root, true, true}};
             while (!pending.empty())
             {
-                Node& node = *pending.back();
+                const Entry entry = pending.back();
                 pending.pop_back();
-                if (!locallyVisible(node) || isLayer(node))
-                    continue;
-                if (node.kind == ElementKind::STATUS_SECTION)
+                Node& node = *entry.node;
+                const bool visible = entry.visible && locallyVisible(node);
+                const bool notice = node.kind == ElementKind::INFO_BAR || node.kind == ElementKind::SIGNAL_INDICATOR;
+                const bool section = node.kind == ElementKind::STATUS_SECTION;
+                if (notice && !visible)
+                    node.content.announced.clear();
+                if (visible && (notice || (section && entry.sectionAllowed)))
                 {
-                    std::string text = statusText(node);
-                    if (node.content.announcedReady && text != node.content.announced)
+                    std::string text = notice ? a11y::accessibleName(node) : statusText(node);
+                    if ((notice || node.content.announcedReady) && text != node.content.announced)
                         changed.push_back(&node);
                     node.content.announced = std::move(text);
                     node.content.announcedReady = true;
-                    continue;
                 }
                 for (auto it = node.children.rbegin(); it != node.children.rend(); ++it)
-                    pending.push_back(it->get());
+                    pending.push_back({it->get(), visible, entry.sectionAllowed && !isLayer(node) && !section});
             }
         }
     }
