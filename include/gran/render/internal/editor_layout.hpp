@@ -25,7 +25,7 @@ namespace gran::render::internal
         std::uint64_t revision = 0;
         std::string styleKey;
         text::TextStyle style;
-        EditorRows rows;
+        EditorRows rows{};
         float width = 0, gutter = 0;
         std::size_t digits = 0;
         std::uint32_t frame = 0;

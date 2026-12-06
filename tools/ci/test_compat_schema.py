@@ -88,6 +88,19 @@ class CompatibilityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare(new, old, False, True, path)
 
+    def test_toast_action_preserves_existing_pattern(self):
+        path = "schema/PlainAction/union/simpleType/restriction/pattern"
+        old = schema('<xs:pattern value="gran:close|gran:focus"/>')[0]
+        new = schema('<xs:pattern value="gran:close|gran:focus|gran:showToast(:.*)?"/>')[0]
+        compare(old, new, False, False, path)
+        with self.assertRaises(ValueError):
+            compare(old, new, True, False, path)
+        with self.assertRaises(ValueError):
+            compare(old, new, False, False, "schema/OtherType/restriction/pattern")
+        with self.assertRaises(ValueError):
+            changed = schema('<xs:pattern value="gran:focus|gran:showToast(:.*)?"/>')[0]
+            compare(old, changed, False, False, path)
+
 
 if __name__ == "__main__":
     unittest.main()

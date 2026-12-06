@@ -11,6 +11,8 @@ BOOLEAN_FIXES = {
         "not(@required = true() and exists(@default))",
 }
 WEBVIEW_EXTENSION = "schema/WebViewType/complexContent/extension"
+PLAIN_ACTION_PATTERN = "schema/PlainAction/union/simpleType/restriction/pattern"
+TOAST_ACTION_PATTERN = "|gran:showToast(:.*)?"
 
 
 def identity(node):
@@ -38,9 +40,11 @@ def reviewed_webview_group(path, old, new, before, node):
 def compare(old, new, strict, boolean_fixes, path="schema", *, webview_transition=False):
     attrs = dict(old.attrib)
     transition = boolean_fixes and not strict
-    if (transition and path == "schema/PlainAction/union/simpleType/restriction/pattern"
-            and new.get("value", "").startswith(old.attrib["value"] + "|")):
-        attrs["value"] = new.get("value")
+    if not strict and path == PLAIN_ACTION_PATTERN:
+        old_pattern, new_pattern = old.get("value", ""), new.get("value", "")
+        if ((transition and new_pattern.startswith(old_pattern + "|"))
+                or (old_pattern and new_pattern == old_pattern + TOAST_ACTION_PATTERN)):
+            attrs["value"] = new_pattern
     if boolean_fixes and old.tag == XSD + "assert" and BOOLEAN_FIXES.get(old.get("test")) == new.get("test"):
         attrs["test"] = new.get("test")
     if identity(old) != identity(new) or attrs != new.attrib:

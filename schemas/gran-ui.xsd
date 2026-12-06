@@ -259,7 +259,7 @@
     <xs:union memberTypes="xs:NCName">
       <xs:simpleType>
         <xs:restriction base="xs:string">
-          <xs:pattern value="gran:(close|minimize|maximize|restore|reload|focus|remove|showDialog|hideDialog|showToast|showPopup|hidePopup|navigate|loadHtml|postMessage|appendMarkup|capturePointer|releasePointer|runCommand|enableCommand|disableCommand|undo|redo|clearUndo|setUndoClean|setUndoLimit|setVariable|toggleVariable|expand|collapse|toggle|dockShow|dockHide|dockToggle|dockReset)(:.*)?|gran:customize|gran:profiles|gran:createElement|gran:paste|gran:layout:(create|rebind|dismiss|parameters|move|hide|resize|insert|shortcut|step|compose|style|preview|switch|save|import|export|resetScope|reset)"/>
+          <xs:pattern value="gran:(close|minimize|maximize|restore|reload|focus|remove|showDialog|hideDialog|showPopup|hidePopup|navigate|loadHtml|postMessage|appendMarkup|capturePointer|releasePointer|runCommand|enableCommand|disableCommand|undo|redo|clearUndo|setUndoClean|setUndoLimit|setVariable|toggleVariable|expand|collapse|toggle|dockShow|dockHide|dockToggle|dockReset)(:.*)?|gran:customize|gran:profiles|gran:createElement|gran:paste|gran:layout:(create|rebind|dismiss|parameters|move|hide|resize|insert|shortcut|step|compose|style|preview|switch|save|import|export|resetScope|reset)|gran:showToast(:.*)?"/>
         </xs:restriction>
       </xs:simpleType>
     </xs:union>
@@ -668,7 +668,7 @@
       <xs:element name="Slider" type="SliderType"/>
       <xs:element name="NumberBox" type="SliderType"/>
       <xs:element name="TextArea" type="TextAreaType"/>
-      <xs:element name="CodeEditor" type="TextAreaType"/>
+      <xs:element name="CodeEditor" type="CodeEditorType"/>
       <xs:element name="Popup" type="PopupType"/>
       <xs:element name="MenuItem" type="MenuItemType"/>
       <xs:element name="WebView" type="WebViewType"/>
@@ -1060,9 +1060,27 @@
         <xs:attribute name="onChange" type="Action"/>
         <xs:attribute name="onSubmit" type="Action"/>
         <xs:assert test="not(@value and text()[normalize-space(.)])"/>
+        <xs:assert test="not(@maxLength) or not(@value) or string-length(@value) &lt;= @maxLength"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="CodeEditorType" mixed="true">
+    <xs:complexContent>
+      <xs:extension base="ElementBase">
+        <xs:attribute name="value" type="xs:string"/>
+        <xs:attribute name="placeholder" type="xs:string"/>
+        <xs:attribute name="maxLength" type="xs:positiveInteger"/>
+        <xs:attribute name="readOnly" type="xs:boolean"/>
+        <xs:attribute name="undo" type="xs:boolean"/>
+        <xs:attribute name="rows" type="xs:positiveInteger"/>
+        <xs:attribute name="submitKey" type="SubmitKey"/>
+        <xs:attribute name="onChange" type="Action"/>
+        <xs:attribute name="onSubmit" type="Action"/>
+        <xs:assert test="not(@value and text()[normalize-space(.)])"/>
         <xs:assert test="not(@maxLength) or not(@value) or string-length(@value) &lt;= @maxLength
-                         or (local-name() = 'CodeEditor' and starts-with(@value, '{') and substring(@value, string-length(@value)) = '}')"/>
-        <xs:assert test="local-name() != 'CodeEditor' or not(@maxLength) or @value or string-length(.) &lt;= @maxLength"/>
+                         or (starts-with(@value, '{') and substring(@value, string-length(@value)) = '}')"/>
+        <xs:assert test="not(@maxLength) or @value or string-length(.) &lt;= @maxLength"/>
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
@@ -1417,7 +1435,7 @@
   <xs:complexType name="ProgressBarType" mixed="true">
     <xs:complexContent>
       <xs:extension base="ElementBase">
-        <xs:attribute name="indeterminate" type="BindableBoolean" default="false"/>
+        <xs:attribute name="indeterminate" type="BindableBoolean"/>
         <xs:attribute name="min" type="xs:decimal" default="0"/>
         <xs:attribute name="max" type="xs:decimal" default="100"/>
         <xs:attribute name="value" type="BindableDecimal"/>

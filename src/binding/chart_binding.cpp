@@ -1,8 +1,15 @@
 #include "gran/binding/internal/chart_binding.hpp"
+#include "gran/data/internal/cell_formats.hpp"
 
-#include <charconv>
 #include <cmath>
+#include <cstdlib>
 #include <limits>
+#include <locale.h>
+#include <type_traits>
+
+#ifdef __APPLE__
+#include <xlocale.h>
+#endif
 
 namespace gran::binding
 {
@@ -16,12 +23,21 @@ namespace gran::binding
             auto start = value.find_first_not_of(" \t\r\n");
             if (start == value.npos) return std::numeric_limits<double>::quiet_NaN();
             value = value.substr(start, value.find_last_not_of(" \t\r\n") - start + 1);
-            if (value.front() == '+') value.remove_prefix(1);
-            double parsed = 0;
-            const auto end = value.data() + value.size();
-            auto result = std::from_chars(value.data(), end, parsed);
-            return result.ec == std::errc{} && result.ptr == end && std::isfinite(parsed)
-                ? parsed : std::numeric_limits<double>::quiet_NaN();
+            std::string decimal;
+            if (value.find(',') != value.npos || !data::internal::normalizeNumber(value, decimal))
+                return std::numeric_limits<double>::quiet_NaN();
+            // Явная локаль сохраняет десятичную точку и субнормальные значения / An explicit locale preserves the decimal point and subnormal values
+#ifdef _WIN32
+            static const std::unique_ptr<std::remove_pointer_t<_locale_t>, decltype(&_free_locale)>
+                locale(_create_locale(LC_NUMERIC, "C"), _free_locale);
+            const double parsed = locale ? _strtod_l(decimal.c_str(), nullptr, locale.get()) : NAN;
+#else
+            static const std::unique_ptr<std::remove_pointer_t<locale_t>, decltype(&freelocale)>
+                locale(newlocale(LC_NUMERIC_MASK, "C", nullptr), freelocale);
+            const double parsed = locale ? strtod_l(decimal.c_str(), nullptr, locale.get()) : NAN;
+#endif
+            const bool nonzero = decimal.find_first_of("123456789") < decimal.find('e');
+            return std::isfinite(parsed) && (parsed != 0 || !nonzero) ? parsed : std::numeric_limits<double>::quiet_NaN();
         }
     }
 

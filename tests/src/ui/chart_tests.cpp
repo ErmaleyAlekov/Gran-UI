@@ -7,6 +7,7 @@
 #include "gran/ui/chart_geometry.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 namespace
@@ -94,6 +95,20 @@ namespace
         data.plot.reset();
         const auto& labels = ui::chartPlot(node).labels;
         TEST_ASSERT(labels.size() == 3);
+    }
+
+    void testChartDecimalInput()
+    {
+        Application app;
+        app.loadString(R"(<Window><Resources><Data name="values">
+          <Item num=" +1.25e2 "/><Item num="4.9406564584124654e-324"/><Item num="1e-999"/>
+          <Item num="0x1p+2"/><Item num="1e999"/><Item num="0e-999"/><Item num="1,5"/>
+          </Data></Resources><Chart id="chart" items="values"><ChartSeries field="num"/></Chart></Window>)");
+        const auto& rows = app.find("chart")->content.chart->rows;
+        TEST_ASSERT(rows.size() == 7 && rows[0].values[0] == 125);
+        TEST_ASSERT(rows[1].values[0] == std::numeric_limits<double>::denorm_min());
+        TEST_ASSERT(std::isnan(rows[2].values[0]) && std::isnan(rows[3].values[0]) && std::isnan(rows[4].values[0]));
+        TEST_ASSERT(rows[5].values[0] == 0 && std::isnan(rows[6].values[0]));
     }
 
     // Положительные и отрицательные ряды используют отдельные основания столбцов.
@@ -195,6 +210,7 @@ namespace suites
         runner.add("chart: binds model and sorted view until removal", testChartBinding);
         runner.add("chart: numeric X, gaps and point tooltip", testChartNumericGaps);
         runner.add("chart: compact Y and missing numeric X avoid misleading labels", testChartSparseTicks);
+        runner.add("chart: decimal parsing preserves subnormals and rejects unsupported forms", testChartDecimalInput);
         runner.add("chart: signed stacking and valid pie sectors", testChartBarsAndPie);
         runner.add("chart: wide area emits a fill instance", testWideChartFill);
         runner.add("chart: schema and dashboard frame", testChartSampleAndSchema);
