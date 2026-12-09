@@ -59,23 +59,28 @@ namespace gran::text
         BreakState state;
         bool limited = wrap && std::isfinite(maxWidth);
 
-        for (std::size_t index = 0; index < glyphs.size(); ++index)
+        for (std::size_t index = 0; index < glyphs.size();)
         {
             const ShapedGlyph& glyph = glyphs[index];
+            std::size_t end = index + 1;
+            float advance = glyph.advance;
+            while (end < glyphs.size() && glyphs[end].cluster == glyph.cluster)
+                advance += glyphs[end++].advance;
             bool visible = !glyph.space && !glyph.newline;
-            if (limited && visible && index > bounds.back() && state.width + glyph.advance > maxWidth)
+            if (limited && visible && index > bounds.back() && state.width + advance > maxWidth)
                 breakOverflow(glyphs, index, state, bounds);
-            state.width += glyph.advance;
-            if (glyph.breakAfter)
+            state.width += advance;
+            if (glyphs[end - 1].breakAfter)
             {
-                state.lastBreak = index;
+                state.lastBreak = end - 1;
                 state.hasBreak = true;
             }
             if (glyph.newline)
             {
-                bounds.push_back(index + 1);
+                bounds.push_back(end);
                 state = BreakState{};
             }
+            index = end;
         }
         bounds.push_back(glyphs.size());
         return bounds;

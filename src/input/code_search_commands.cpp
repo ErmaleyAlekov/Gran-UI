@@ -1,4 +1,5 @@
 #include "gran/input/internal/code_search.hpp"
+#include "gran/input/internal/text_cursor.hpp"
 #include "gran/input/internal/text_history.hpp"
 
 namespace gran::input
@@ -21,8 +22,8 @@ namespace gran::input
             if (opening && editor.content.caret != editor.content.anchor)
             {
                 const auto& field = editor.content;
-                auto low = std::min(field.caret, field.anchor), high = std::max(field.caret, field.anchor);
-                if (high <= field.text.size()) setField(*query, field.text.substr(low, high - low));
+                std::size_t low = 0, high = 0;
+                if (internal::selectionRange(field, low, high)) setField(*query, field.text.substr(low, high - low));
             }
             ui::showSearchFields(editor, true, replace);
             if (opening && !editor.content.codeMatch.version && !query->content.text.empty())
@@ -48,7 +49,8 @@ namespace gran::input
         else if (command == "codeSetQuery")
         {
             setField(*query, argument);
-            if (editor.content.codeMatch.version) editor.content.caret = std::min(editor.content.codeMatch.begin, editor.content.text.size());
+            if (editor.content.codeMatch.version)
+                editor.content.caret = internal::floorBoundary(editor.content.text, editor.content.codeMatch.begin);
             editor.content.codeMatch = {};
             if (query->visible) findCodeMatch(editor, false);
         }

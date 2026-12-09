@@ -42,10 +42,15 @@ namespace
 
 namespace suites
 {
+    void registerConverterResultTests(test::TestRunner& runner);
+    void registerCallbackOwnerTests(test::TestRunner& runner);
+
     // Регистрация тестов номера версии.
     // Registration of the version number tests.
     void registerVersionTests(test::TestRunner& runner)
     {
+        registerConverterResultTests(runner);
+        registerCallbackOwnerTests(runner);
         runner.add("version string matches numbers", testVersionStringMatchesNumbers);
         runner.add("library reports header version", testLibraryReportsHeaderVersion);
         runner.add("version ordering", testVersionOrdering);

@@ -69,8 +69,12 @@ typedef struct gran_record {
     size_t count;
 } gran_record;
 
-/* Все вызовы, кроме post, — в потоке создания. destroy запрещён внутри run/callback.
- * All calls except post belong to the creating thread. destroy is forbidden inside run/callback.
+/* Операции с gran_app, кроме post, принадлежат потоку создания. Для gran_task см. gran_work_fn.
+ * destroy возвращает GRAN_BUSY, пока в этом потоке
+ * выполняется run или обратный вызов данного приложения, включая внешние уровни вложенных вызовов.
+ * Operations on gran_app except post belong to the creating thread. For gran_task see gran_work_fn.
+ * destroy returns GRAN_BUSY while this application's
+ * run or callback is active on that thread, including outer levels of nested callbacks.
  * Нельзя выбрасывать исключения из callback; user и callback живут до замены/снятия или destroy.
  * Callbacks must not throw; user and callback live until replacement/cancellation or destroy. */
 GRAN_API uint32_t gran_abi_version(void);
@@ -212,10 +216,10 @@ GRAN_API gran_status gran_app_dispatch(gran_app* app, const char* target, const 
     int32_t* allowed);
 /* Ответ обработчика cellEdit (только внутри callback, event — его снимок): value != NULL — записать это значение
  * (оно снова проверяется типом столбца), error != NULL и не пусто — отказать с этим текстом (подсказка у поля).
- * Отказ без текста — флаг GRAN_EVENT_PREVENT_DEFAULT. Снимок не из текущего callback — GRAN_ERROR_ARGUMENT.
+ * Отказ без текста — флаг GRAN_EVENT_PREVENT_DEFAULT. Снимок не из текущего callback — GRAN_INVALID_ARGUMENT.
  * The cellEdit handler answer (only inside the callback, event is its snapshot): value != NULL — write this value
  * (it is checked by the column type again), error != NULL and not empty — refuse with this text (a tooltip at the input).
- * A refusal without a text is the GRAN_EVENT_PREVENT_DEFAULT flag. A snapshot not of the current callback — GRAN_ERROR_ARGUMENT. */
+ * A refusal without a text is the GRAN_EVENT_PREVENT_DEFAULT flag. A snapshot not of the current callback — GRAN_INVALID_ARGUMENT. */
 GRAN_API gran_status gran_event_set_cell(const gran_input_event* event, const char* value, const char* error);
 GRAN_API gran_status gran_model_count(gran_app* app, const char* model, size_t* result);
 GRAN_API gran_status gran_model_read(gran_app* app, const char* model, size_t index, const char* field, char** result);

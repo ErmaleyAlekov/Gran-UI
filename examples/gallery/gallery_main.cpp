@@ -128,6 +128,8 @@ int main(int argc, char* argv[])
         // Встроенные примеры (examples/gallery/resources.xml): gran_gallery res:/samples/program.xml
         // The embedded samples (examples/gallery/resources.xml): gran_gallery res:/samples/program.xml
         gran::res::mount(granResources_gallery());
+        if (gallery::openRichDocument(application, markup))
+            return application.run();
         application.loadFile(markup);
         gallery::registerActions(application);
         gallery::registerTimers(application);

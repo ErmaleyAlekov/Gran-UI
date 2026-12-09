@@ -1,0 +1,16 @@
+<Window width="480" height="360">
+  <Stack padding="12" spacing="8">
+    <Image id="picture" source="../../samples/assets/orb.png" width="220" height="140"/>
+    <Scroll id="viewport" height="150">
+      <Stack spacing="8">
+        <Text>Gran UI</Text>
+        <Box height="80" background="#315986"/>
+        <Text>Direct3D</Text>
+        <Box height="80" background="#a45432"/>
+        <Text>GPU memory</Text>
+        <Box height="80" background="#347650"/>
+        <Text>Gran UI</Text>
+      </Stack>
+    </Scroll>
+  </Stack>
+</Window>

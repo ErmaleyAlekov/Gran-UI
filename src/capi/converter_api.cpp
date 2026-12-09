@@ -23,9 +23,9 @@ gran_status gran_app_converter(gran_app* app, const char* name, gran_convert_fn 
     gran::capi::require(name != nullptr && *name != '\0');
     gran::binding::Converter converter;
     if (to_view != nullptr)
-        converter.toView = gran::capi::ConvertCallback{to_view, user};
+        converter.toView = gran::capi::ConvertCallback{app, to_view, user};
     if (to_source != nullptr)
-        converter.toSource = gran::capi::ConvertCallback{to_source, user};
+        converter.toSource = gran::capi::ConvertCallback{app, to_source, user};
     app->application.setConverter(name, std::move(converter));
     GRAN_CAPI_END
 }

@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace gran::input::internal
 {
@@ -26,7 +27,15 @@ namespace gran::input::internal
         std::size_t to = 0;
         std::string inserted;
         EditKind kind = EditKind::OTHER;
+        std::shared_ptr<const ui::RichFormat> formatAfter{};
     };
+
+    // Длины участков до и после замены / Run lengths before and after replacement
+    std::vector<std::size_t> runLengths(const ui::Node& field);
+    std::vector<std::size_t> editedRunLengths(const ui::Node& field, const TextEdit& edit);
+    std::vector<std::string> splitRunText(std::string_view text, const std::vector<std::size_t>& lengths);
+    void commitRuns(ui::Node& field, std::vector<std::string>& parts) noexcept;
+    void syncEditorRuns(ui::Node& field);
 
     // Пауза набора, после которой символы идут новым шагом / The typing pause after which the characters go as a new step
     constexpr std::chrono::milliseconds TYPING_PAUSE{1000};
@@ -69,6 +78,11 @@ namespace gran::input::internal
         std::size_t _anchorBefore;
         std::size_t _selectedSuffix;
         EditKind _kind;
+        std::vector<std::size_t> _runsBefore;
+        std::vector<std::size_t> _runsAfter;
+        std::shared_ptr<const ui::RichFormat> _formatBefore;
+        std::shared_ptr<const ui::RichFormat> _formatAfter;
+        bool _typingMovedBefore;
         // Время последней вобранной правки (пауза набора считается от неё) / The time of the last absorbed edit (the typing pause counts from it)
         std::chrono::steady_clock::time_point _time;
     };
@@ -83,6 +97,7 @@ namespace gran::input::internal
     ** relayout and onChange. false — read-only or an empty edit.
     */
     bool applyEdit(RouterState& state, ui::Node& input, const TextEdit& edit, std::size_t selectedSuffix = 0);
+    bool formatSelection(RouterState& state, ui::Node& input, bool bold);
     std::string editedText(ui::NodeContent& content, std::size_t from, std::size_t length, std::string_view inserted,
         const std::function<void(const std::string&)>& prepareCommit = {});
 

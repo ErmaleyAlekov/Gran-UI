@@ -34,6 +34,7 @@ namespace gran::rhi::dx12
         _fence.init(device);
         createPipelines(device, _pipelines);
         createBlurPipelines(device, _pipelines);
+        if (_offscreen) createOffscreenClearPipeline(device, _pipelines);
         _textures.init(device);
         for (std::uint32_t index = 0; index < FRAMES_IN_FLIGHT; ++index)
             createAllocator(device, _frames[index], index);

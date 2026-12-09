@@ -2,6 +2,7 @@
 #include "gran/core/gran_exception.hpp"
 #include "gran/core/i18n.hpp"
 #include "gran/utils/utf8.hpp"
+#include "gran/text/grapheme.hpp"
 
 #include <algorithm>
 
@@ -47,7 +48,7 @@ namespace gran::text
                     ++begin;
                 if (begin == run.end)
                     continue;
-                std::vector<ShapedGlyph> part = shapeText(text.substr(begin, run.end - begin), run.style, fonts,
+                std::vector<ShapedGlyph> part = shapeScalars(text.substr(begin, run.end - begin), run.style, fonts,
                     runFaces);
                 if (!part.empty() && !glyphs.empty())
                 {
@@ -74,8 +75,10 @@ namespace gran::text
     TextLayout layoutText(std::string_view text, const TextStyle& style, float maxWidth, FontLibrary& fonts)
     {
         TextLayout layout;
-        std::vector<ShapedGlyph> glyphs = shapeText(text, style, fonts, layout.faces);
+        std::vector<ShapedGlyph> glyphs = shapeScalars(text, style, fonts, layout.faces);
 
+        layout.logicalBoundaries = graphemeBoundaries(text);
+        assignClusters(glyphs, layout.logicalBoundaries);
         placeShaped(glyphs, style, maxWidth, layout);
         return layout;
     }
@@ -93,6 +96,8 @@ namespace gran::text
             return layout;
         layout.faces.push_back(primary);
         std::vector<ShapedGlyph> glyphs = shapeRuns(text, runs, fonts, layout.faces);
+        layout.logicalBoundaries = graphemeBoundaries(text);
+        assignClusters(glyphs, layout.logicalBoundaries);
         placeShaped(glyphs, style, maxWidth, layout);
         return layout;
     }

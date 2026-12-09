@@ -50,7 +50,11 @@ namespace render_tests
                     write(path, "<Window><Text id=\"recovered\">recovered content</Text></Window>");
                 }
                 else if (*phase == 4 && app->find("recovered") == nullptr) return;
-                else if (*phase == 4) *passed = *passed && app->reloadError().empty();
+                else if (*phase == 4)
+                {
+                    *passed = *passed && app->reloadError().empty();
+                    app->close();
+                }
                 ++*phase;
             }
         };
@@ -65,7 +69,9 @@ namespace render_tests
         settings.forceWarp = options.warp;
         settings.debugLayer = true;
         settings.watchMarkup = true;
-        settings.exitAfter = 1.6;
+        // Запас на создание устройства и первый кадр; успешная проверка сама закрывает окно.
+        // Allow for device startup and the first frame. The successful probe closes its window.
+        settings.exitAfter = 15;
         gran::Application app(settings);
         bool passed = true;
         auto phase = std::make_shared<unsigned>(0);
@@ -75,7 +81,7 @@ namespace render_tests
         app.focus(app.find("old"));
         app.setInterval(0.08, Probe{&app, path, phase, &passed});
         app.run();
-        passed = passed && *phase >= 5 && app.find("recovered") != nullptr;
+        passed = passed && *phase >= 5;
         std::filesystem::remove(path);
         if (passed) std::cout << "[ OK ] live reload\n";
         else std::cout << "[FAIL] live reload phase=" << *phase << '\n';

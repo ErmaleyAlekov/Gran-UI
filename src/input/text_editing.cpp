@@ -107,6 +107,8 @@ namespace gran::input
             return true;
         if ((event.modifiers & platform::MODIFIER_CONTROL) == 0)
             return false;
+        if (event.modifiers == platform::MODIFIER_CONTROL && (event.key == platform::Key::B || event.key == platform::Key::I))
+            return internal::formatSelection(state, input, event.key == platform::Key::B);
         bool changed = historyKey(state, input, event, handled);
         if (handled)
             return changed;

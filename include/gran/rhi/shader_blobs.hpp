@@ -16,6 +16,8 @@ namespace gran::generated
     extern const std::size_t UI_VS_DXIL_SIZE;
     extern const unsigned char UI_PS_DXIL[];
     extern const std::size_t UI_PS_DXIL_SIZE;
+    extern const unsigned char CLEAR_PS_DXIL[];
+    extern const std::size_t CLEAR_PS_DXIL_SIZE;
     extern const unsigned char FULLSCREEN_VS_DXIL[];
     extern const std::size_t FULLSCREEN_VS_DXIL_SIZE;
     extern const unsigned char BLUR_DOWN_PS_DXIL[];

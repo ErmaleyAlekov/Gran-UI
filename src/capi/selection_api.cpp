@@ -4,6 +4,7 @@ namespace gran::capi
 {
     void SelectionCallback::selectionChanged()
     {
+        CallbackScope scope(app);
         callback(user, name.c_str());
     }
 }
@@ -74,6 +75,7 @@ gran_status gran_selection_on_change(gran_app* app, const char* selection, gran_
     if (callback == nullptr)
         return GRAN_OK;
     slot = std::make_unique<gran::capi::SelectionCallback>();
+    slot->app = app;
     slot->callback = callback;
     slot->user = user;
     slot->name = selection;

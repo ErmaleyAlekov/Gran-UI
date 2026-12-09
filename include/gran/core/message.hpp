@@ -229,6 +229,7 @@ namespace gran::i18n
         FORM_FILES,
         TOAST_ARGUMENT,
         WIZARD_BACK, WIZARD_NEXT, WIZARD_FINISH, WIZARD_CANCEL,
+        GLYPH_ATLAS_FULL,
         COUNT
     };
 }

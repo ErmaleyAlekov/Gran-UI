@@ -4,6 +4,7 @@
 #include "gran/utils/color.hpp"
 #include "gran/utils/geometry.hpp"
 #include "gran/platform/window_frame.hpp"
+#include "gran/platform/ime_anchor.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -265,6 +266,7 @@ namespace gran::platform
         ** an OS request may come in the middle of a handler (a modal dialog, resizing).
         ** По умолчанию (window_defaults.cpp) окно файлов не принимает. / By default (window_defaults.cpp) the window accepts no files.
         */
+        virtual void setImeAnchor(const ImeAnchor& anchor);
         virtual void setDropZones(const std::vector<Rect>& zones);
 
         // Пути файлов самого раннего ещё не забранного события DROP (UTF-8) / The file paths of the earliest DROP event not taken yet (UTF-8)

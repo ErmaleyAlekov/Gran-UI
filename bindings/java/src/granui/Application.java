@@ -13,6 +13,8 @@ import static java.lang.foreign.ValueLayout.*;
 // Только вызовы общего C ABI; JDK 22+, процесс 64 bit.
 // Only calls to the shared C ABI; JDK 22+, 64-bit process.
 public final class Application implements AutoCloseable {
+    private static final String BINDING_VERSION = "0.5.0-dev";
+    private static final int EXPECTED_ABI = 1;
     // Классы Win32 и COM могут переживать одно приложение: библиотека живёт до выхода JVM.
     // Win32 classes and COM may outlive an application: the library lives until JVM exit.
     private static final ConcurrentMap<Path,SymbolLookup> LIBRARIES = new ConcurrentHashMap<>();
@@ -58,7 +60,12 @@ public final class Application implements AutoCloseable {
         try {
             Path path=Path.of(library).toAbsolutePath().normalize();
             symbols = LIBRARIES.computeIfAbsent(path, key -> SymbolLookup.libraryLookup(key,Arena.global()));
-            if ((int)invoke("gran_abi_version", JAVA_INT) != 1) throw new UnsupportedOperationException("unsupported Gran UI ABI");
+            if ((int)invoke("gran_abi_version", JAVA_INT) != EXPECTED_ABI) throw new UnsupportedOperationException("unsupported Gran UI ABI");
+            int nativeVersion = (int)invoke("gran_version_number", JAVA_INT);
+            int minor = Integer.parseInt(BINDING_VERSION.split("\\.")[1]);
+            if (nativeVersion / 1000 % 1000 != minor)
+                System.getLogger("granui").log(System.Logger.Level.WARNING, "Gran UI binding " + BINDING_VERSION
+                    + " loaded native library " + nativeVersion / 1000000 + "." + nativeVersion / 1000 % 1000 + "." + nativeVersion % 1000);
             try (Arena args = Arena.ofConfined()) {
                 MemorySegment options = args.allocate(32, 8);
                 options.set(JAVA_INT, 0, 32); options.set(JAVA_INT, 4, backend);

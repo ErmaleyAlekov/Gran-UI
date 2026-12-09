@@ -110,6 +110,25 @@ namespace
         app.codeSearch(locked, "codeReplaceAll");
         TEST_ASSERT(locked.content.text == u8"ёж" && !locked.content.history);
     }
+
+    void testCodeSearchGraphemeSelection()
+    {
+        gran::AppOptions options;
+        options.headless = true;
+        options.backend = gran::rhi::BackendKind::NONE;
+        gran::Application app(options);
+        app.loadString(u8"<Window><CodeEditor id='code' value='e\u0301x'/></Window>");
+        gran::AppDriver driver(app);
+        driver.start();
+        auto& editor = *app.find("code");
+        TEST_ASSERT(app.codeSearch(editor, "codeShowFind"));
+        TEST_ASSERT(app.codeSearch(editor, "codeSetQuery", u8"\u0301"));
+        driver.settle();
+        TEST_ASSERT(editor.content.codeMatch.begin == 1 && editor.content.codeMatch.end == 3);
+        TEST_ASSERT(editor.content.anchor == 0 && editor.content.caret == 3);
+        TEST_ASSERT(app.codeSearch(editor, "codeReplace"));
+        TEST_ASSERT(editor.content.text == "ex");
+    }
 }
 
 namespace suites
@@ -119,5 +138,6 @@ namespace suites
         runner.add("code editor search: keyboard panel, live query and replace", testCodeSearchPanel);
         runner.add("code editor search: C commands and non-overlapping single undo", testCodeSearchCommands);
         runner.add("code editor search: stale match, length and read-only", testCodeSearchInvalidationAndLimits);
+        runner.add("code editor search: grapheme selection retains exact match", testCodeSearchGraphemeSelection);
     }
 }

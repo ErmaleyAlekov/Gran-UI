@@ -92,6 +92,7 @@ namespace gran::rhi::dx12
         ComRef<ID3D12CommandQueue> queue;
         bool tearing = false;
         bool debug = false;
+        bool strictValidation = false;
     };
 
     // ---- dx12_device.cpp ----
@@ -274,6 +275,7 @@ namespace gran::rhi::dx12
 
         // Число занятых слотов (граница для шейдера) / The number of used slots (the bound for the shader)
         std::uint32_t usedSlots() const noexcept;
+        bool contains(std::uint32_t slot, std::uint32_t rows = 1) const noexcept;
 
     private:
         // Запись SRV слота (nullptr — нулевой дескриптор) / Writing a slot SRV (nullptr — a null descriptor)
@@ -294,6 +296,7 @@ namespace gran::rhi::dx12
     {
         ComRef<ID3D12RootSignature> root;
         ComRef<ID3D12PipelineState> ui;
+        ComRef<ID3D12PipelineState> offscreenClear;
         ComRef<ID3D12PipelineState> blurDown;
         ComRef<ID3D12PipelineState> blurUp;
     };
@@ -327,6 +330,7 @@ namespace gran::rhi::dx12
     // ---- dx12_pipeline_blur.cpp ----
 
     // Конвейеры уменьшения и увеличения двойного Kawase (без смешивания) / The dual Kawase down and up pipelines (without blending)
+    void createOffscreenClearPipeline(ID3D12Device* device, PipelineSet& pipelines);
     void createBlurPipelines(ID3D12Device* device, PipelineSet& pipelines);
 
     /*
@@ -369,7 +373,7 @@ namespace gran::rhi::dx12
     // ---- dx12_debug.cpp ----
 
     // Сообщения отладочного слоя уровня ERROR и CORRUPTION (и очистка очереди) / The debug layer ERROR and CORRUPTION messages (and clearing the queue)
-    std::vector<std::string> drainDebugMessages(ID3D12Device* device);
+    std::vector<std::string> drainDebugMessages(ID3D12Device* device, bool strict);
 }
 
 #endif

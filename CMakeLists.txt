@@ -59,9 +59,11 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Минимальная ве
 # ---- Версия — из include/gran/gran_version.h (единый источник, docs/versioning.md) -----
 # ---- The version comes from include/gran/gran_version.h (a single source, docs/versioning.md) -----
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/GranVersion.cmake")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/include/gran/gran_version.h")
 gran_read_version("${CMAKE_CURRENT_SOURCE_DIR}/include/gran/gran_version.h")
 
 project(gran_ui VERSION ${GRAN_VERSION} LANGUAGES CXX)
+include(GNUInstallDirs)
 message(STATUS "Gran UI ${GRAN_VERSION}${GRAN_VERSION_SUFFIX}")
 
 # ---- Тип сборки по умолчанию — Release (однотипные генераторы: Make, Ninja) -----
@@ -146,6 +148,10 @@ endif()
 
 set(BERESTA_BUILD_STATIC ON CACHE BOOL "" FORCE)
 add_subdirectory("${GRAN_BERESTA_DIR}" "${CMAKE_BINARY_DIR}/beresta" EXCLUDE_FROM_ALL)
+get_directory_property(GRAN_BERESTA_VERSION DIRECTORY "${GRAN_BERESTA_DIR}" DEFINITION PROJECT_VERSION)
+if(NOT GRAN_BERESTA_VERSION OR GRAN_BERESTA_VERSION VERSION_LESS "2.2.1")
+    message(FATAL_ERROR "Gran UI requires Beresta 2.2.1 or newer (found '${GRAN_BERESTA_VERSION}')")
+endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/GranOptions.cmake")
 # Санитайзер — и для «Берёсты»: MSVC ASan размечает std::string/vector (annotate_string), и объекты
@@ -196,7 +202,10 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/GranMetal.cmake")
 # ---- The engine library ----------------------------------------------------------
 gran_collect_sources(GRAN_SOURCES)
 add_library(gran STATIC ${GRAN_SOURCES} ${GRAN_METAL_SOURCES} ${GRAN_GENERATED_SOURCES})
-target_include_directories(gran PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(gran PUBLIC
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+    "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+target_compile_features(gran PUBLIC cxx_std_17)
 target_link_libraries(gran PUBLIC beresta_static ${GRAN_SYSTEM_LIBS})
 # Инструмент ресурсов использует библиотеку (схема и разбор манифеста) / The resource tool uses the library (the schema and the manifest parsing)
 add_executable(gran_rcc "${CMAKE_CURRENT_SOURCE_DIR}/tools/rcc/rcc_main.cpp")
@@ -222,16 +231,27 @@ set_target_properties(gran PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_IN
 # Без платформы ОС Си-интерфейс не создал бы ни одного окна: по умолчанию не собирается, явный ON — ошибка (ревью Т-48)
 # Without the OS platform the C interface could not create a single window: not built by default, an explicit ON is an error (review T-48)
 option(GRAN_BUILD_BINDINGS "Build the shared C ABI" ${GRAN_NATIVE})
+if(WIN32)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/GranWindowsResources.cmake")
+endif()
 if(GRAN_BUILD_BINDINGS AND NOT GRAN_NATIVE)
     message(FATAL_ERROR "Gran UI: the C ABI (gran_c) needs the OS platform, use -DGRAN_BUILD_BINDINGS=OFF with GRAN_NATIVE=OFF")
 endif()
 if(GRAN_BUILD_BINDINGS)
     file(GLOB GRAN_CAPI_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/capi/*.cpp")
     add_library(gran_c SHARED ${GRAN_CAPI_SOURCES})
+    if(WIN32)
+        gran_windows_version(gran_c VFT_DLL dll)
+    endif()
     target_link_libraries(gran_c PRIVATE gran)
     target_compile_definitions(gran_c PRIVATE GRAN_CAPI_BUILD=1)
-    target_include_directories(gran_c PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    target_include_directories(gran_c PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+        "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
     set_target_properties(gran_c PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set_target_properties(gran_c PROPERTIES VERSION "${GRAN_VERSION}" SOVERSION "${GRAN_ABI_VERSION}")
+    endif()
     gran_apply_compile_options(gran_c)
     gran_apply_link_options(gran_c)
 endif()
@@ -268,8 +288,12 @@ if(GRAN_WITH_VULKAN)
         message(FATAL_ERROR "Gran UI: system X11, X11-xcb and xcb headers/libraries are required for Linux windows")
     endif()
     target_include_directories(gran SYSTEM PRIVATE ${GRAN_X11_INCLUDE_DIR} ${GRAN_XLIB_XCB_INCLUDE_DIR} ${GRAN_XCB_INCLUDE_DIR})
-    target_link_libraries(gran PUBLIC ${GRAN_X11_LIBRARY} ${GRAN_XLIB_XCB_LIBRARY} ${GRAN_XCB_LIBRARY})
+    target_link_libraries(gran PUBLIC
+        "$<BUILD_INTERFACE:${GRAN_X11_LIBRARY};${GRAN_XLIB_XCB_LIBRARY};${GRAN_XCB_LIBRARY}>"
+        "$<INSTALL_INTERFACE:GranUI::X11;GranUI::X11-xcb;GranUI::xcb>")
 endif()
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/GranInstall.cmake")
 
 # ---- Примеры: каждый подкаталог examples/<имя>/ — программа gran_<имя> ------------
 # ---- Examples: each examples/<name>/ subdirectory is a program gran_<name> ------------
@@ -281,6 +305,9 @@ foreach(example_dir IN LISTS GRAN_EXAMPLE_DIRS)
     if(GRAN_NATIVE AND IS_DIRECTORY "${example_dir}" AND (WIN32 OR NOT example STREQUAL "chat"))
         file(GLOB_RECURSE example_sources CONFIGURE_DEPENDS "${example_dir}/*.cpp")
         add_executable(gran_${example} ${example_sources})
+        if(WIN32)
+            gran_windows_version(gran_${example} VFT_APP exe)
+        endif()
         # Заголовки примера подключаются от его корня; свои системные библиотеки — из system_libs.txt
         # The example headers are included from its root; its own system libraries come from system_libs.txt
         target_include_directories(gran_${example} PRIVATE "${example_dir}")
@@ -330,6 +357,10 @@ endif()
 # Отдельный набор GPU-тестов, включаемый явно. / A separate GPU suite enabled explicitly.
 if(WIN32 AND GRAN_BUILD_RENDER_TESTS)
     enable_testing()
+    add_executable(gran_soak EXCLUDE_FROM_ALL tests/soak/windows_main.cpp)
+    target_link_libraries(gran_soak PRIVATE gran psapi)
+    gran_apply_compile_options(gran_soak)
+    gran_apply_link_options(gran_soak)
     file(GLOB GRAN_RENDER_TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/render/*.cpp")
     add_executable(gran_render_tests ${GRAN_RENDER_TEST_SOURCES})
     target_link_libraries(gran_render_tests PRIVATE gran)
@@ -345,7 +376,7 @@ endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND GRAN_NATIVE AND GRAN_BUILD_RENDER_TESTS)
     enable_testing()
     file(GLOB GRAN_LINUX_TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/linux/*.cpp")
-    add_executable(gran_linux_tests ${GRAN_LINUX_TEST_SOURCES} tests/render/device_recovery.cpp)
+    add_executable(gran_linux_tests ${GRAN_LINUX_TEST_SOURCES} tests/render/device_recovery.cpp tests/render/atlas_pages.cpp)
     target_include_directories(gran_linux_tests SYSTEM PRIVATE ${GRAN_X11_INCLUDE_DIR})
     target_link_libraries(gran_linux_tests PRIVATE gran)
     gran_apply_compile_options(gran_linux_tests)

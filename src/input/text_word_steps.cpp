@@ -15,25 +15,20 @@ namespace gran::input::internal
     */
     std::size_t wordStartBefore(const std::string& text, std::size_t caret)
     {
-        std::size_t position = caret;
+        if (caret == 0) return 0;
+        auto position = previousBoundary(text, caret);
+        if (isLineBreak(text, position)) return position;
         std::size_t from = 0;
         std::size_t to = 0;
-
-        while (position > 0)
+        if (isWordGap(text, position))
         {
-            std::size_t previous = previousBoundary(text, position);
-            if (isLineBreak(text, previous) && position == caret)
-                return previous;
-            if (isLineBreak(text, previous))
-                return position;
-            if (!isWordGap(text, previous))
-            {
-                wordBounds(text, previous, from, to);
-                return from;
-            }
-            position = previous;
+            wordBounds(text, position, from, to);
+            if (from == 0) return 0;
+            position = previousBoundary(text, from);
+            if (isLineBreak(text, position)) return from;
         }
-        return 0;
+        wordBounds(text, position, from, to);
+        return from;
     }
 
     // macOS и Linux: промежутки, затем конец слова; перед переводом строки — остановка / macOS and Linux: the gaps, then the word end; a stop before a line break
@@ -93,7 +88,7 @@ namespace gran::input::internal
         if (position > text.size())
             position = text.size();
         if (jump && position > 0 && isLineBreak(text, position - 1))
-            --position;
+            position = previousBoundary(text, position);
         while (position > 0 && !isLineBreak(text, position - 1))
             --position;
         return position;
@@ -107,7 +102,7 @@ namespace gran::input::internal
         if (position > text.size())
             position = text.size();
         if (jump && isLineBreak(text, position))
-            ++position;
+            position = nextBoundary(text, position);
         while (position < text.size() && !isLineBreak(text, position))
             ++position;
         return position;

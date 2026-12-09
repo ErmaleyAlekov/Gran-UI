@@ -95,6 +95,13 @@ minor version has lived without incompatible changes.
 
 ## Production Readiness
 
+The December 8, 2026 pre-RC checks verified compatibility of the C ABI and UI markup
+with `v0.4.0` on Windows and Linux, as well as structural compatibility of the overlay XSD.
+The current Windows 11 build rendered hardware D3D11 and D3D12 frames on an AMD RX 9070.
+The November 8 stand build also rendered frames on an NVIDIA RTX 3060 and Intel UHD 630.
+Candidate acceptance still requires P.12 hardware runs on the candidate build, visual CJK IME
+verification, the R.2 long-session check and R.3 work on text clusters and glyph atlas pages.
+
 Recommendations without which it is hard to use the engine in serious programs. P.N numbers are used in the release table.
 
 **P.1. Continuous Integration (CI).** Currently, checks are run manually. Needed: GitHub Actions and Gitverse workflows for every commit to `main`, `release/*`, and merge requests — Windows (MinGW + make, MSVC + CMake), Linux (GCC 8 in the Astra Linux SE 1.7 image — the oldest target glibc; fresh GCC and Clang), `make test`, `make test-render` on WARP and lavapipe, Python/C#/Java wrapper tests; compiler warnings in CI — error. Done when a branch cannot be merged with a red check.
@@ -105,14 +112,14 @@ Recommendations without which it is hard to use the engine in serious programs. 
 
 **P.4. Markup compatibility.** Implemented 2026-11-27. CI compares the UI schemas and runs Beresta on samples, test XML and documentation examples from the baseline. Minor releases can extend the schema with compatible elements and optional attributes. Changes to existing constraints require an explicitly reviewed correction.
 
-**P.5. Integration Package.** `cmake --install` distributes headers, libraries, and `GranUIConfig.cmake` with `GranUIConfigVersion.cmake` (compatibility `SameMinorVersion` up to 1.0, `SameMajorVersion` after), so the program writes `find_package(GranUI 0.3 CONFIG REQUIRED)`; file `gran-ui.pc` for pkg-config; correct soname for the Linux library `libgran_c.so.<ABI>`; VERSIONINFO resource with the number from `gran_version.h`, icon, and manifest for `gran_c.dll` and example programs. The build checks the minimum version of Beresta.
+**P.5. Integration Package.** `cmake --install` distributes headers, libraries, and `GranUIConfig.cmake` with `GranUIConfigVersion.cmake` (compatibility `SameMinorVersion` up to 1.0, `SameMajorVersion` after), so the program writes `find_package(GranUI 0.3 CONFIG REQUIRED)`; file `gran-ui.pc` for pkg-config; correct soname for the Linux library `libgran_c.so.<ABI>`; VERSIONINFO resource with the number from `gran_version.h`, icon, and manifest for `gran_c.dll` and example programs. The build requires Beresta 2.2.1 or later. External C and C++ programs verified installation and relocation on Windows and Linux.
 
-**P.6. Version in Wrappers.** Python `granui.__version__`, C# `AssemblyVersion`, Java `Implementation-Version` take the number from `gran_version.h`; on loading, the wrapper compares `gran_abi_version()` (already exists) and logs a warning if the minor version of the DLL differs from its own.
+**P.6. Version in Wrappers.** Python `granui.__version__`, C# `AssemblyVersion`, Java `Implementation-Version` take the number from `gran_version.h`; on loading, the wrapper compares `gran_abi_version()` (already exists) and logs a warning if the minor version of the DLL differs from its own. The checks are implemented. See the [bindings guide](bindings.en.md) for the AssemblyVersion transition.
 
-**P.7. Sanitizers and Fuzzing** (cross-cutting task C.4). Before 1.0, mandatory: nightly test runs with ASan and UBSan, TSan on a task pool, `post` and data source streams; fuzzers for markup, styles, PNG, JPEG, SVG, TrueType fonts, and JSON; found inputs — into the test suite.
+**P.7. Sanitizers and Fuzzing** (cross-cutting task C.4). Before 1.0, mandatory: nightly test runs with ASan and UBSan, TSan on a task pool, `post` and data source streams; fuzzers for markup, styles, PNG, JPEG, SVG, TrueType fonts, and JSON; found inputs — into the test suite. A nightly schedule and reproducible tests generating valid inputs for all seven formats are in place.
 
 **P.8. Static Analysis.** *Started 2026-11-12:* `.clang-tidy` in the repository, the first run triaged (bugs fixed,
-clang-analyzer findings — 0; the rest is noise and deliberate places). Left: CI, MSVC `/analyze`, cppcheck.
+clang-analyzer findings — 0; the rest is noise and deliberate places). Windows and Linux CI now checks changed files in pull requests and all translation units of the main build and tests nightly. The first hosted run is pending.
 clang-tidy (groups bugprone, cert, performance, concurrency), MSVC `/analyze`, cppcheck — in CI, no accumulated "debt": new warning — failure.
 
 **P.9. Supply Chain Security.** Signed tags (`git tag -s`), SHA-256 and archive release signatures, SBOM in CycloneDX format (engine, Beresta, system libraries), Authenticode signature for exe and dll on Windows, table of supported versions and response times for vulnerability reports in [SECURITY.md](../SECURITY.en.md).
@@ -177,6 +184,8 @@ The section is compiled according to the recommendations of the project's lead d
 
 **Currently:** human review, unit tests, frame snapshots. **Risk:** shaders and GPU buffer work written by the model may look correct and pass tests but read beyond buffer boundaries, race on data between CPU and GPU, or leak. **What we do:** quality loop P.16—sanitizers, Valgrind, GPU debug layers, RenderDoc and PIX, shader rules, and manual verification tasks; code rules for models (`gpu_rules`) are updated with each found error. **When:** builds with sanitizers and manual tasks—since 0.1.0; everything in CI—since 0.2.0.
 
+**Verified for 1.0-rc.** Windows and Linux sanitizer runs, Valgrind, strict D3D11/D3D12 and Vulkan checks, shader validation and a RenderDoc frame inspection passed. [T-299 results](../tests/manual/tasks/2026-12-08.md#t-299).
+
 ### R.5 Embedded browser on Linux
 
 **Currently:** `<WebView>` works only on Windows (WebView2); on Linux it displays its fallback children. **Risk:** programs that need web content on Linux receive a hole in the interface. **Options:**
@@ -235,6 +244,9 @@ See the [working example](../samples/forms.xml) and the [Windows screen reader c
 ### 2.5 Editable Text
 
 - **Formatted Text Editor:** `Span` sections, lists, tables, images, undo, input and output of Markdown and HTML.
+  `RichTextEditor` supports editing and selecting text, Ctrl+B and Ctrl+I, undo and redo. `richTextHtml` and `richTextMarkdown` export the current formatting. Markdown uses embedded HTML for colors and complex style combinations. [Example](../samples/rich_editor.xml).
+  HTML import creates editable paragraphs, nested lists, tables and image nodes without an external parser. Clicking a remote image invokes the action supplied by the application.
+  Markdown import supports emphasis, code, lists, tables, images and embedded HTML. Open a Markdown or HTML file in `gran_gallery`, edit it and save in either format. [Markdown sample](../samples/rich_editor.md).
 - Drag to select several `Text` paragraphs within one scroll area or layer. Ctrl+C and the context menu copy them in document order.
 - **Code Editor:** piece table, rendering only visible lines, line numbers, syntax highlighting by program tokens, search and replace, block folding.
   Implemented the piece table, on-demand soft wrapping and logical line numbers (T-284–T-287).
@@ -242,6 +254,7 @@ See the [working example](../samples/forms.xml) and the [Windows screen reader c
   Find and replace are available through the search bar and application commands (T-289).
   Nested folding supports automatic bracket and indentation ranges and application-supplied ranges (T-290).
 - IME with a candidate window at the caret (Chinese, Japanese, Korean input).
+  Win32 IMM and X11 XIM now receive the caret position. Automated tests cover caret layout, and WSLg exercised the fallback input style. Visual verification with an active CJK input method is open in T-297.
 
 ### 2.6 Charts for Dashboards
 

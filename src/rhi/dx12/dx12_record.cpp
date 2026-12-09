@@ -97,16 +97,26 @@ namespace gran::rhi::dx12
 
         transition(_list.get(), target, _surface->restState(), D3D12_RESOURCE_STATE_RENDER_TARGET);
         _list->OMSetRenderTargets(1, &view, FALSE, nullptr);
-        _list->ClearRenderTargetView(view, frame.clearColor, 0, nullptr);
         _list->RSSetViewports(1, &viewport);
         _list->RSSetScissorRects(1, &scissor);
         bindResources(_list.get(), _pipelines, _textures.heap(), addresses);
+        const float* color = frame.clearColor;
+        if (!_offscreen || (color[0] == 0 && color[1] == 0 && color[2] == 0 && color[3] == 1))
+            _list->ClearRenderTargetView(view, color, 0, nullptr);
+        else
+        {
+            _list->SetPipelineState(_pipelines.offscreenClear.get());
+            _list->SetGraphicsRoot32BitConstants(0, 4, color, 0);
+            _list->DrawInstanced(3, 1, 0, 0);
+            _list->SetPipelineState(_pipelines.ui.get());
+        }
         for (std::uint32_t index = 0; index < frame.segmentCount; ++index)
         {
             const FrameSegment& segment = frame.segments[index];
             if (segment.backdropBefore)
                 recordBackdrop(segment.backdropRadius);
             render::FrameConstants constants = segmentConstants(desc, frame, segment.first, _textures.usedSlots());
+            constants.atlasSlot = segment.atlasOr(frame.atlasSlot);
             _list->SetGraphicsRoot32BitConstants(0, render::FRAME_CONSTANT_COUNT, &constants, 0);
             if (segment.count > 0)
                 _list->DrawInstanced(4, segment.count, 0, 0);

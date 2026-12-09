@@ -1,5 +1,8 @@
 #include "gran/ui/data_grid.hpp"
 #include "gran/markup/form.hpp"
+#include "gran/text/grapheme.hpp"
+
+#include <algorithm>
 
 namespace gran::ui
 {
@@ -69,11 +72,10 @@ namespace gran::ui
         return copy;
     }
 
-    // Участки — только у Text, и все его дети — SPAN (их создаёт загрузчик разметки или код)
-    // Runs exist only for a Text, and all its children are SPAN (made by the markup loader or by code)
+    // За участками корневого узла могут идти служебные слои / Runtime layers can follow runs of the root node
     bool hasSpans(const Node& node) noexcept
     {
-        return node.kind == ElementKind::TEXT && !node.children.empty()
+        return (node.kind == ElementKind::TEXT || node.kind == ElementKind::TEXT_AREA) && !node.children.empty()
             && node.children.front()->kind == ElementKind::SPAN;
     }
 
@@ -83,8 +85,17 @@ namespace gran::ui
         std::string joined;
 
         for (const std::unique_ptr<Node>& child : node.children)
-            joined += child->content.text;
-        node.content.text = joined;
+            if (child->kind == ElementKind::SPAN)
+                joined += child->content.text;
+        if (node.kind == ElementKind::TEXT_AREA)
+        {
+            const auto boundaries = gran::text::graphemeBoundaries(joined);
+            node.content.history.reset();
+            node.content.richFormat.reset();
+            node.content.caret = *(std::upper_bound(boundaries.begin(), boundaries.end(), node.content.caret) - 1);
+            node.content.anchor = *(std::upper_bound(boundaries.begin(), boundaries.end(), node.content.anchor) - 1);
+        }
+        node.content.text.swap(joined);
         markDirty(node, DIRTY_LAYOUT | DIRTY_PAINT);
     }
 }

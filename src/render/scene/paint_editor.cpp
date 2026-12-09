@@ -46,15 +46,22 @@ namespace gran::render::internal
             const auto& layout = view.line.layout;
             for (auto row = view.first; row < view.end; ++row)
             {
-                auto first = layout.lines[row].first + row;
-                auto last = first + layout.lines[row].count;
+                const auto firstStop = std::lower_bound(layout.carets.begin(), layout.carets.end(), row,
+                    [](const text::CaretStop& stop, std::size_t line) { return stop.line < line; });
+                const auto endStop = std::upper_bound(firstStop, layout.carets.end(), row,
+                    [](std::size_t line, const text::CaretStop& stop) { return line < stop.line; });
+                if (firstStop == endStop) continue;
+                const auto first = static_cast<std::size_t>(firstStop - layout.carets.begin());
+                const auto last = static_cast<std::size_t>(endStop - layout.carets.begin() - 1);
                 const auto byte = [&](std::size_t i) { return view.base + caretStopOffset(layout, i, view.line.text); };
                 if (to <= byte(first) || from > byte(last)) continue;
                 float left = layout.carets[first].x, right = left;
                 for (auto i = first; i <= last; ++i)
                 {
-                    if (byte(i) <= from) left = layout.carets[i].x;
-                    if (byte(i) <= to) right = layout.carets[i].x;
+                    const auto offset = byte(i);
+                    if (offset <= from) left = layout.carets[i].x;
+                    right = layout.carets[i].x;
+                    if (offset >= to) break;
                 }
                 if (last + 1 == layout.carets.size() && to > byte(last)) right += layout.fontSize * 0.3f;
                 if (right <= left) continue;

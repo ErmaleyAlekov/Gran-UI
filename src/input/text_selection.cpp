@@ -12,7 +12,10 @@ namespace gran::input::internal
 
         from = std::min(std::min(content.anchor, content.caret), size);
         to = std::min(std::max(content.anchor, content.caret), size);
-        return from < to;
+        if (from == to) return false;
+        from = floorBoundary(content.text, from);
+        to = ceilBoundary(content.text, to);
+        return true;
     }
 
     /*

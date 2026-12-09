@@ -69,6 +69,26 @@ namespace render_tests
             for (unsigned slot : {atlas, ramp, red, green}) backend.releaseTexture(slot);
             return passed;
         }
+        // Пустой кадр проверяет контракт рампы до отрисовки / An empty frame checks the ramp contract before drawing.
+        bool validatesRampRows(gran::rhi::RenderBackend& backend)
+        {
+            const auto slot = backend.createTexture({1, 1});
+            gran::render::GpuClip clip{};
+            gran::rhi::FrameData frame;
+            frame.clips = &clip;
+            frame.clipCount = 1;
+            frame.atlasSlot = frame.rampSlot = slot;
+            frame.rampRows = 2;
+            bool rejected = false;
+            try { backend.render(frame); }
+            catch (const gran::GpuException& error)
+            {
+                rejected = error.getCode() == gran::ErrorCode::INVALID_ARGUMENT;
+            }
+            backend.releaseTexture(slot);
+            return rejected;
+        }
+
         // После завершения кадра слоты можно переиспользовать без новых кадров.
         // Once the frame completes, slots can be reused without submitting another frame.
         bool reusesCompletedTextureSlots(gran::rhi::RenderBackend& backend)
@@ -95,10 +115,14 @@ namespace render_tests
         auto backend = gran::rhi::createPlatformBackend(gran::rhi::BackendOptions{
             nullptr, nullptr, 32, 16, false, true, options.backend, options.warp});
         bool passed = draw(*backend);
+        if (backend->supportsAtlasPages()) passed = drawAtlasPages(*backend) && passed;
         if (options.backend == gran::rhi::BackendKind::D3D11)
             passed = rejectsOversizedFrame(*backend) && passed;
         if (options.backend == gran::rhi::BackendKind::D3D12)
-            passed = reusesCompletedTextureSlots(*backend) && passed;
+        {
+            passed = checkOffscreenClear(*backend) && passed;
+            passed = validatesRampRows(*backend) && reusesCompletedTextureSlots(*backend) && passed;
+        }
         backend->resize(48, 20);
         passed = draw(*backend) && passed;
         auto messages = backend->takeDiagnostics();

@@ -1,0 +1,43 @@
+894BBD012906314ED94378CC7F7AABA9C1B4DD54C7736B5008DF7C36B5E1D74B
+NVIDIA-d3d11 exit 0
+[ OK ] primitives-100.png pixels=0 max=1
+[ OK ] primitives-150.png pixels=0 max=1
+[ OK ] text_image-100.png pixels=0 max=1
+[ OK ] glass-100.png pixels=0 max=2
+[ OK ] live reload
+[ OK ] backend batching/resize/release
+[ OK ] device recovery reproduces frame
+[ OK ] live resize storm, drain 0.001122 s
+[ OK ] headless: offscreen frame through AppDriver
+NVIDIA-d3d12 exit 0
+[ OK ] primitives-100.png pixels=0 max=1
+[ OK ] primitives-150.png pixels=0 max=1
+[ OK ] text_image-100.png pixels=0 max=1
+[ OK ] glass-100.png pixels=0 max=2
+[ OK ] live reload
+[ OK ] backend batching/resize/release
+[ OK ] device recovery reproduces frame
+[ OK ] live resize storm, drain 0.001632 s
+[ OK ] headless: offscreen frame through AppDriver
+Intel-d3d11 exit 0
+[ OK ] primitives-100.png pixels=0 max=2
+[ OK ] primitives-150.png pixels=0 max=2
+[ OK ] text_image-100.png pixels=0 max=1
+[ OK ] glass-100.png pixels=0 max=2
+[ OK ] live reload
+[ OK ] backend batching/resize/release
+[ OK ] device recovery reproduces frame
+[ OK ] live resize storm, drain 0.001379 s
+[ OK ] headless: offscreen frame through AppDriver
+Intel-d3d12 exit 0
+[ OK ] primitives-100.png pixels=0 max=2
+[ OK ] primitives-150.png pixels=0 max=2
+[ OK ] text_image-100.png pixels=0 max=1
+[ OK ] glass-100.png pixels=0 max=2
+[ OK ] live reload
+[ OK ] backend batching/resize/release
+[ OK ] device recovery reproduces frame
+[ OK ] live resize storm, drain 0.00261 s
+[ OK ] headless: offscreen frame through AppDriver
+exit: 0  after 46s
+Windows test tasks and processes closed

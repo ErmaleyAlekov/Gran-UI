@@ -1,0 +1,66 @@
+API 1
+EID 28 copy gran.uploadRing => gran.image
+EID 29 copy gran.uploadRing => gran.glyphAtlas
+EID 30 copy gran.uploadRing => gran.gradientRamps
+EID 46 ID3D12GraphicsCommandList::DrawInstanced() vertices=4 instances=4 outputs=['gran.backBuffer0']
+  PSO=gran.uiPipeline blend=True color=One/InvSrcAlpha alpha=One/InvSrcAlpha
+  root[1] gran.uploadRing offset=1146880 capacity=2097152
+  root[2] gran.uploadRing offset=1168128 capacity=2097152
+EID 49 copy gran.backBuffer0 => gran.backdrop0
+EID 59 ID3D12GraphicsCommandList::DrawInstanced() vertices=3 instances=1 outputs=['gran.backdrop1']
+  PSO=gran.blurDown blend=False color=One/One alpha=One/One
+EID 68 ID3D12GraphicsCommandList::DrawInstanced() vertices=3 instances=1 outputs=['gran.backdrop2']
+  PSO=gran.blurDown blend=False color=One/One alpha=One/One
+EID 77 ID3D12GraphicsCommandList::DrawInstanced() vertices=3 instances=1 outputs=['gran.backdrop3']
+  PSO=gran.blurDown blend=False color=One/One alpha=One/One
+EID 86 ID3D12GraphicsCommandList::DrawInstanced() vertices=3 instances=1 outputs=['gran.backdrop4']
+  PSO=gran.blurDown blend=False color=One/One alpha=One/One
+EID 95 ID3D12GraphicsCommandList::DrawInstanced() vertices=3 instances=1 outputs=['gran.backdrop3']
+  PSO=gran.blurUp blend=False color=One/One alpha=One/One
+EID 104 ID3D12GraphicsCommandList::DrawInstanced() vertices=3 instances=1 outputs=['gran.backdrop2']
+  PSO=gran.blurUp blend=False color=One/One alpha=One/One
+EID 113 ID3D12GraphicsCommandList::DrawInstanced() vertices=3 instances=1 outputs=['gran.backdrop1']
+  PSO=gran.blurUp blend=False color=One/One alpha=One/One
+EID 121 ID3D12GraphicsCommandList::DrawInstanced() vertices=4 instances=161 outputs=['gran.backBuffer0']
+  PSO=gran.uiPipeline blend=True color=One/InvSrcAlpha alpha=One/InvSrcAlpha
+  root[1] gran.uploadRing offset=1146880 capacity=2097152
+  root[2] gran.uploadRing offset=1168128 capacity=2097152
+EID 124 Present(ResourceId::299) vertices=0 instances=0 outputs=[]
+ResourceBarrier calls 23
+  pResource=gran.image, StateBefore=1024, StateAfter=128
+  pResource=gran.glyphAtlas, StateBefore=1024, StateAfter=128
+  pResource=gran.gradientRamps, StateBefore=1024, StateAfter=128
+  pResource=gran.backBuffer0, StateBefore=0, StateAfter=4
+  pResource=gran.backBuffer0, StateBefore=4, StateAfter=2048
+  pResource=gran.backdrop0, StateBefore=128, StateAfter=1024
+  pResource=gran.backBuffer0, StateBefore=2048, StateAfter=4
+  pResource=gran.backdrop0, StateBefore=1024, StateAfter=128
+  pResource=gran.backdrop1, StateBefore=128, StateAfter=4
+  pResource=gran.backdrop1, StateBefore=4, StateAfter=128
+  pResource=gran.backdrop2, StateBefore=128, StateAfter=4
+  pResource=gran.backdrop2, StateBefore=4, StateAfter=128
+  pResource=gran.backdrop3, StateBefore=128, StateAfter=4
+  pResource=gran.backdrop3, StateBefore=4, StateAfter=128
+  pResource=gran.backdrop4, StateBefore=128, StateAfter=4
+  pResource=gran.backdrop4, StateBefore=4, StateAfter=128
+  pResource=gran.backdrop3, StateBefore=128, StateAfter=4
+  pResource=gran.backdrop3, StateBefore=4, StateAfter=128
+  pResource=gran.backdrop2, StateBefore=128, StateAfter=4
+  pResource=gran.backdrop2, StateBefore=4, StateAfter=128
+  pResource=gran.backdrop1, StateBefore=128, StateAfter=4
+  pResource=gran.backdrop1, StateBefore=4, StateAfter=128
+  pResource=gran.backBuffer0, StateBefore=4, StateAfter=0
+texture FontTex 256x128 R8_UNORM
+texture gran.backBuffer0 760x480 R8G8B8A8_UNORM
+texture gran.backBuffer1 760x480 R8G8B8A8_UNORM
+texture gran.backBuffer2 760x480 R8G8B8A8_UNORM
+texture gran.image 128x128 R8G8B8A8_UNORM
+texture gran.glyphAtlas 1024x1024 R8_UNORM
+texture gran.gradientRamps 256x32 R8G8B8A8_UNORM
+texture gran.backdrop0 760x480 R8G8B8A8_UNORM
+texture gran.backdrop1 380x240 R8G8B8A8_UNORM
+texture gran.backdrop2 190x120 R8G8B8A8_UNORM
+texture gran.backdrop3 95x60 R8G8B8A8_UNORM
+texture gran.backdrop4 47x30 R8G8B8A8_UNORM
+texture gran.backdrop5 23x15 R8G8B8A8_UNORM
+texture gran.backdrop6 11x7 R8G8B8A8_UNORM

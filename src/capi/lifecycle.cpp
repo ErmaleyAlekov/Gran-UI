@@ -43,7 +43,7 @@ gran_status gran_app_destroy(gran_app* app)
 {
     GRAN_CAPI_TRY
     gran::capi::checkApp(app);
-    if (app->running)
+    if (app->running || gran::capi::CallbackScope::active(app))
         throw gran::capi::Failure{GRAN_BUSY, gran::i18n::format(gran::i18n::Message::CAPI_BUSY)};
     delete app;
     GRAN_CAPI_END

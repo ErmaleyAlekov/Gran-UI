@@ -23,7 +23,7 @@ The application is created, loads XML, gets handlers, and enters `run`.
 Window closing (`command("close")`) and application disposal (`close`/`Dispose`)
 are separate operations. Disposal is possible after exiting `run`.
 
-All operations except `post` are called in the UI thread that created the application. The background thread passes changes through `post`; the user guarantees that the descriptor still exists. It is not possible to free the application and send tasks simultaneously.
+Call operations on the application from the UI thread that created it, except for `post`. A background thread can submit changes through `post` while the caller guarantees that the handle stays valid. Synchronize posting with destruction of the application.
 
 Nodes are addressed by string `id`: the core re-finds the node before each operation.
 After deletion or reload, the remaining `id` in the code is safe: the call will indicate that the element is missing. There are no external `Node*` or references to tree memory in the ABI.
@@ -114,7 +114,9 @@ The `onAction`/`onMessage` handlers are held until the application is freed. `po
 go through one shared trampoline: a one-shot task is released after its call, a timer after firing
 (`repeat=false`) or `clear_timer`, so frequent `post` calls from a worker thread do not accumulate memory.
 The number of waiting tasks is `pending_tasks()` / `PendingTasks` / `pendingTasks()`.
-Timers and background tasks are executed in the UI thread.
+The UI thread executes post, timer, progress and done callbacks. The work callback executes in the worker pool.
+During a callback, destroy returns GRAN_BUSY for its owning application. For nested calls each application
+on the callback stack remains protected until its handler returns.
 
 ### UI events
 
@@ -316,6 +318,14 @@ zero count for an empty array. Use `gran_app_command` for editor commands.
 ## Running Examples and Checks
 
 Commands are executed from the project root after `make bindings`.
+
+Python exposes `granui.__version__`. The .NET assembly and the Java JAR carry the matching
+binding version. After editing `gran_version.h`, run `python tools/release/binding_versions.py`
+to regenerate the binding metadata. To package compiled Java classes, run
+`jar --create --file bin/granui.jar --manifest bindings/java/MANIFEST.MF -C bin/java granui`.
+
+When upgrading from the C# assembly with the previous default `AssemblyVersion=1.0.0.0`,
+rebuild applications that reference it. The assembly version for Gran UI 0.5.0-dev is `0.5.0.0`.
 
 Python 3: `python bindings/examples/python/counter.py`.
 You can set `GRAN_UI_LIBRARY` or the `library` argument when creating Application.

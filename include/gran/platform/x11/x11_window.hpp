@@ -19,6 +19,11 @@ namespace gran::platform::x11
         ::Window window = 0;
         XIM method = nullptr;
         XIC input = nullptr;
+        XFontSet imeFont = nullptr;
+        bool positionedInput = false;
+        bool windowFocused = false;
+        bool textFocused = false;
+        XPoint imeSpot{};
         int wakeRead = -1;
         int wakeWrite = -1;
         ::Cursor cursor = 0;
@@ -84,6 +89,7 @@ namespace gran::platform::x11
         float scale() const override;
         Size pixelSize() const override;
         void setCursor(CursorShape shape) override;
+        void setImeAnchor(const ImeAnchor& anchor) override;
         void show() override;
         void minimize() override;
         void maximize() override;

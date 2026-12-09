@@ -139,7 +139,14 @@ namespace render_tests
         state.options.forceWarp = options.warp;
         state.options.debugLayer = true;
         gran::markup::LoadOptions markupOptions;
-        markupOptions.baseDirectory = gran::fs::joinPath(gran::fs::parentPath(__FILE__), "../../samples/assets");
+        markupOptions.baseDirectory = "samples/assets";
+        if (!gran::fs::isRegularFile(gran::fs::joinPath(markupOptions.baseDirectory, "orb.png")))
+            markupOptions.baseDirectory = gran::fs::joinPath(gran::fs::parentPath(__FILE__), "../../samples/assets");
+        if (!gran::fs::isRegularFile(gran::fs::joinPath(markupOptions.baseDirectory, "orb.png")))
+        {
+            std::cerr << "[FAIL] device recovery requires samples/assets/orb.png\n";
+            return false;
+        }
         auto document = gran::markup::loadMarkupString(R"xml(
             <Window width="160" height="120" background="#172033" color="#ffffff" fontSize="22">
                 <Canvas>

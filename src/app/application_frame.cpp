@@ -1,4 +1,5 @@
 #include "gran/app/internal/app_state.hpp"
+#include "gran/render/ime_anchor.hpp"
 #include "gran/core/gran_exception.hpp"
 #include "gran/core/i18n.hpp"
 #include "gran/layout/layout.hpp"
@@ -136,6 +137,7 @@ namespace gran
             win.router->syncVisibleLayers();
             revealCaret(win);
             const ui::Node* caret = win.router->focused();
+            win.window->setImeAnchor(caret ? render::imeAnchor(win.renderer->textEngine(), *caret) : platform::ImeAnchor{});
             if (caret == nullptr || !ui::isTextField(*caret) || !win.caretVisible)
                 caret = nullptr;
             const auto status = win.renderer->render(root, win.windowStyle, scale,

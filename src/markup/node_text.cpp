@@ -64,7 +64,7 @@ namespace gran::markup::internal
     {
         ui::ElementKind kind = node.kind;
 
-        if (kind == ui::ElementKind::TEXT && hasSpanElements(element))
+        if (element.getLocalName() == "RichTextEditor" || (kind == ui::ElementKind::TEXT && hasSpanElements(element)))
         {
             buildRuns(element, node, context);
             return true;

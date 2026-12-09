@@ -19,6 +19,7 @@ namespace gran::text
         std::uint16_t y = 0;
         std::uint16_t width = 0;
         std::uint16_t height = 0;
+        std::uint16_t page = 0;
     };
 
     /*
@@ -56,25 +57,11 @@ namespace gran::text
         virtual bool rasterize(GlyphBitmap& bitmap) = 0;
     };
 
-    /*
-    ** Атлас покрытия R8 на CPU с копией для GPU: глифы растеризуются по требованию
-    ** и укладываются полками. Переполнение — рост вдвое (до 4096), затем полный сброс
-    ** с новым поколением: рендерер заново загрузит текстуру и перерисует кадр.
-    **
-    ** An R8 coverage atlas on the CPU with a copy for the GPU: glyphs are rasterized on demand
-    ** and packed into shelves. An overflow means doubling (up to 4096), then a full reset
-    ** with a new generation: the renderer uploads the texture again and redraws the frame.
-    */
-    class GlyphAtlas
+    // Полки и R8-пиксели одной страницы / Shelves and R8 pixels of one page
+    class GlyphAtlasPage
     {
     public:
-        // ---- glyph_atlas.cpp ----
-        explicit GlyphAtlas(std::uint32_t size = 1024);
-
-        // При preserveLayout место выделяется без роста и сброса; nullptr — глиф пуст или не поместился.
-        // With preserveLayout, allocate without growth or a reset; nullptr means an empty glyph or no room.
-        const AtlasEntry* glyph(const GlyphKey& key, bool preserveLayout = false);
-
+        explicit GlyphAtlasPage(std::uint32_t size);
         // dirtyRegion читает изменённую область, takeDirty также сбрасывает её.
         // dirtyRegion reads the changed area, takeDirty also clears it.
         bool dirtyRegion(std::uint32_t& x, std::uint32_t& y, std::uint32_t& width, std::uint32_t& height) const noexcept;
@@ -89,17 +76,8 @@ namespace gran::text
         // Номер поколения: меняется при росте и сбросе / The generation number: changes on growing and resetting
         std::uint32_t generation() const noexcept;
 
-        // ---- atlas_insert.cpp ----
-
-        // Внешний растр по ключу. При промахе проверяем данные источника и применяем те же ограничения, что для глифов.
-        // An external raster by key. On a miss, validate the source data and apply the same constraints as for glyphs.
-        const AtlasEntry* raster(const GlyphKey& key, RasterSource& source, bool preserveLayout = false);
-
     private:
-        // ---- atlas_insert.cpp ----
-        // Новая запись: место, копия пикселей, грязная область / A new entry: a place, a pixel copy, the dirty area
-        const AtlasEntry* insert(const GlyphKey& key, const GlyphBitmap& bitmap, bool preserveLayout);
-
+        friend class GlyphAtlas;
         // ---- atlas_packing.cpp ----
         // Место под растр на полке; false — места нет / A place for a raster on a shelf; false — no room
         bool pack(std::uint32_t width, std::uint32_t height, std::uint32_t& x, std::uint32_t& y);
@@ -118,7 +96,6 @@ namespace gran::text
             std::uint32_t used;
         };
 
-        std::unordered_map<GlyphKey, AtlasEntry, GlyphKeyHash> _entries;
         std::vector<Shelf> _shelves;
         std::vector<std::uint8_t> _pixels;
         std::uint32_t _size;
@@ -128,6 +105,29 @@ namespace gran::text
         std::uint32_t _dirtyTop;
         std::uint32_t _dirtyRight = 0;
         std::uint32_t _dirtyBottom = 0;
+        std::uint64_t _lastFrame = 0;
+    };
+
+    class GlyphAtlas : public GlyphAtlasPage
+    {
+    public:
+        explicit GlyphAtlas(std::uint32_t size = 1024);
+        GlyphAtlas(std::uint32_t size, bool multiplePages);
+        const AtlasEntry* glyph(const GlyphKey& key, bool preserveLayout = false);
+        const AtlasEntry* raster(const GlyphKey& key, RasterSource& source, bool preserveLayout = false);
+        std::size_t pageCount() const noexcept { return 1 + _extra.size(); }
+        const GlyphAtlasPage& page(std::size_t index) const { return index ? _extra.at(index - 1) : static_cast<const GlyphAtlasPage&>(*this); }
+        GlyphAtlasPage& page(std::size_t index) { return index ? _extra.at(index - 1) : static_cast<GlyphAtlasPage&>(*this); }
+        void beginFrame() noexcept { ++_frame; }
+
+    private:
+        const AtlasEntry* insert(const GlyphKey& key, const GlyphBitmap& bitmap, bool preserveLayout);
+        std::size_t allocatePage(std::uint32_t width, std::uint32_t height);
+        std::unordered_map<GlyphKey, AtlasEntry, GlyphKeyHash> _entries;
+        std::vector<GlyphAtlasPage> _extra;
+        std::uint64_t _frame = 1;
+        bool _multiplePages;
+        bool _reportedCapacity = false;
     };
 }
 

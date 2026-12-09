@@ -6,12 +6,14 @@ namespace
     // Обработчик закрытия окна для языковой стороны: только callback и user / A window close handler for the language side: only callback and user
     struct WindowClosed
     {
+        gran_app* app;
         gran_window_closed_fn callback;
         void* user;
 
         // Обратный вызов не бросает исключений (правило C ABI) / The callback throws no exceptions (the C ABI rule)
         void operator()(const std::string& result) const
         {
+            gran::capi::CallbackScope scope(app);
             callback(user, result.c_str());
         }
     };
@@ -31,7 +33,7 @@ gran_status gran_app_open_window(gran_app* app, const char* source, int32_t is_f
             window.owner = &gran::app::requireNode(app->application, options->owner);
         window.modal = options->modal != 0;
         if (options->on_closed != nullptr)
-            window.onClosed = WindowClosed{options->on_closed, options->user};
+            window.onClosed = WindowClosed{app, options->on_closed, options->user};
     }
     if (is_file != 0)
         app->application.openWindow(source, window);

@@ -1,6 +1,6 @@
 #include "gran/render/text_engine.hpp"
+#include "gran/ui/rich_format.hpp"
 #include "gran/render/internal/text_run_bounds.hpp"
-#include "gran/utils/utf8.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -22,10 +22,10 @@ namespace gran::render
             return node.content.placeholder;
         if (!isPasswordMasked(node))
             return node.content.text;
-        std::size_t count = countUtf8(node.content.text);
+        const auto bytes = toDisplayOffset(node, node.content.text.size());
         std::string masked;
-        masked.reserve(count * PASSWORD_MASK_BYTES);
-        for (std::size_t index = 0; index < count; ++index)
+        masked.reserve(bytes);
+        for (std::size_t index = 0; index < bytes; index += PASSWORD_MASK_BYTES)
             masked += PASSWORD_MASK;
         return masked;
     }
@@ -84,15 +84,15 @@ namespace gran::render
     std::vector<text::TextRun> textRunsOf(const ui::Node& node)
     {
         std::vector<text::TextRun> runs;
-        std::uint32_t begin = 0;
 
         if (!ui::hasSpans(node))
             return runs;
-        for (const std::unique_ptr<ui::Node>& span : node.children)
+        for (const auto& run : ui::styledRuns(node))
         {
-            std::uint32_t end = internal::textRunEnd(begin, span->content.text.size());
-            runs.push_back(text::TextRun{begin, end, textStyleOf(*span)});
-            begin = end;
+            auto style = textStyleOf(*run.span);
+            style.weight = run.weight;
+            style.italic = run.italic != 0;
+            runs.push_back({internal::textRunEnd(0, run.begin), internal::textRunEnd(0, run.end), std::move(style)});
         }
         return runs;
     }

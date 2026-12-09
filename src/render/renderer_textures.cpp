@@ -22,22 +22,28 @@ namespace gran::render
     // Атлас R8: шаг строки — сторона атласа / The R8 atlas: the row pitch is the atlas side
     void Renderer::syncAtlas()
     {
-        std::uint32_t size = _atlas.size();
-        rhi::TextureRegion dirty;
+        _atlasTextures.resize(_atlas.pageCount());
+        for (std::size_t index = 0; index < _atlasTextures.size(); ++index)
+        {
+            auto& page = _atlas.page(index);
+            auto& mirror = _atlasTextures[index];
+            std::uint32_t size = page.size();
+            rhi::TextureRegion dirty;
 
-        if (_atlasTexture.slot == NO_TEXTURE || _atlasTexture.generation != _atlas.generation())
-        {
-            recreate(_backend, _atlasTexture, rhi::TextureDesc{size, size, rhi::TextureFormat::R8, "gran.glyphAtlas"},
-                _atlas.pixels(), size);
-            _atlasTexture.generation = _atlas.generation();
-            _atlas.takeDirty(dirty.x, dirty.y, dirty.width, dirty.height);
-            return;
-        }
-        if (_atlas.dirtyRegion(dirty.x, dirty.y, dirty.width, dirty.height))
-        {
-            _backend.updateTexture(_atlasTexture.slot, dirty, _atlas.pixels() + static_cast<std::size_t>(dirty.y) * size + dirty.x,
-                size);
-            _atlas.takeDirty(dirty.x, dirty.y, dirty.width, dirty.height);
+            if (mirror.slot == NO_TEXTURE || mirror.generation != page.generation())
+            {
+                recreate(_backend, mirror, rhi::TextureDesc{size, size, rhi::TextureFormat::R8, "gran.glyphAtlas"},
+                    page.pixels(), size);
+                mirror.generation = page.generation();
+                page.takeDirty(dirty.x, dirty.y, dirty.width, dirty.height);
+                continue;
+            }
+            if (page.dirtyRegion(dirty.x, dirty.y, dirty.width, dirty.height))
+            {
+                _backend.updateTexture(mirror.slot, dirty, page.pixels() + static_cast<std::size_t>(dirty.y) * size + dirty.x,
+                    size);
+                page.takeDirty(dirty.x, dirty.y, dirty.width, dirty.height);
+            }
         }
     }
 
@@ -57,13 +63,19 @@ namespace gran::render
             _ramps.takeDirty(first, count);
             return;
         }
-        if (_ramps.takeDirty(first, count))
+        if (_ramps.dirtyRegion(first, count))
+        {
             _backend.updateTexture(_rampTexture.slot, rhi::TextureRegion{0, first, RAMP_WIDTH, count},
                 _ramps.pixels() + static_cast<std::size_t>(first) * pitch, pitch);
+            _ramps.takeDirty(first, count);
+        }
     }
     std::uint64_t Renderer::atlasBytes() const noexcept
     {
-        if (_atlasTexture.slot == NO_TEXTURE) return 0;
-        return std::uint64_t(_atlas.size()) * _atlas.size();
+        std::uint64_t total = 0;
+        for (std::size_t i = 0; i < _atlasTextures.size(); ++i)
+            if (_atlasTextures[i].slot != NO_TEXTURE)
+                total += std::uint64_t(_atlas.page(i).size()) * _atlas.page(i).size();
+        return total;
     }
 }

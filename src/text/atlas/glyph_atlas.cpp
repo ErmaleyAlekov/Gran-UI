@@ -24,10 +24,16 @@ namespace gran::text
     }
 
     // Пустой атлас; грязная область пуста (left > right) / An empty atlas; the dirty area is empty (left > right)
-    GlyphAtlas::GlyphAtlas(std::uint32_t size)
-        : _pixels(static_cast<std::size_t>(size) * size, 0), _size(size), _dirtyLeft(size), _dirtyTop(size)
+    GlyphAtlasPage::GlyphAtlasPage(std::uint32_t size)
+        : _size(std::clamp(size, 1u, MAX_SIZE)), _dirtyLeft(_size), _dirtyTop(_size)
     {
+        _pixels.resize(static_cast<std::size_t>(_size) * _size);
     }
+
+    GlyphAtlas::GlyphAtlas(std::uint32_t size) : GlyphAtlas(size, true) {}
+
+    GlyphAtlas::GlyphAtlas(std::uint32_t size, bool multiplePages)
+        : GlyphAtlasPage(size), _multiplePages(multiplePages) {}
 
     // Найденный глиф — сразу; новый растеризуется и вставляется; пустой запоминается с нулевой шириной
     // A found glyph — at once; a new one is rasterized and inserted; an empty one is remembered with zero width
@@ -40,6 +46,7 @@ namespace gran::text
         {
             if (found->second.width == 0)
                 return nullptr;
+            page(found->second.page)._lastFrame = _frame;
             return &found->second;
         }
         if (!rasterizeKey(key, bitmap) || bitmap.width <= 0)
@@ -51,7 +58,7 @@ namespace gran::text
     }
 
     // Изменённая область и её сброс / The changed area and clearing it
-    bool GlyphAtlas::takeDirty(std::uint32_t& x, std::uint32_t& y, std::uint32_t& width, std::uint32_t& height)
+    bool GlyphAtlasPage::takeDirty(std::uint32_t& x, std::uint32_t& y, std::uint32_t& width, std::uint32_t& height)
     {
         if (!dirtyRegion(x, y, width, height))
             return false;
@@ -63,7 +70,7 @@ namespace gran::text
     }
 
     // Сторона атласа / The atlas side
-    std::uint32_t GlyphAtlas::size() const noexcept
+    std::uint32_t GlyphAtlasPage::size() const noexcept
     {
         return _size;
     }

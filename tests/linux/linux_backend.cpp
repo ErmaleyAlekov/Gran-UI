@@ -1,4 +1,5 @@
 #include "linux_tests.hpp"
+#include "../render/render_tests.hpp"
 #include "gran/core/gran_exception.hpp"
 
 namespace linux_tests
@@ -21,6 +22,7 @@ namespace linux_tests
         require(renderer->render(scene.frame) == gran::rhi::FrameStatus::PRESENTED, "resize/blur");
         compare(*renderer, 8, 8, 0xff0000ff);
         textures(*renderer, scene);
+        require(render_tests::drawAtlasPages(*renderer), "atlas pages A/B/A");
         auto diagnostics = renderer->takeDiagnostics();
         if (!diagnostics.empty()) throw std::runtime_error(diagnostics.front());
         bool rejected = false;

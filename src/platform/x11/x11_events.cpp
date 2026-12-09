@@ -16,7 +16,8 @@ namespace gran::platform::x11
         {
             XEvent native{};
             XNextEvent(_native.display, &native);
-            if (!XFilterEvent(&native, _native.window)) dispatch(native);
+            // XIM также получает события на своём служебном окне / XIM also receives events on its own window.
+            if (!XFilterEvent(&native, None)) dispatch(native);
             expireDrop();
         }
         if (_events.empty()) return false;

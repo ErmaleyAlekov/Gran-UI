@@ -47,7 +47,8 @@ namespace gran::rhi::dx12
         // GPU validation may report after submit, once readPixels has waited for the GPU.
         if (_context.debug)
         {
-            for (std::string& message : drainDebugMessages(_context.device.get()))
+            if (_context.strictValidation) _fence.wait(_lastSignaled);
+            for (std::string& message : drainDebugMessages(_context.device.get(), _context.strictValidation))
                 _diagnostics.push_back(std::move(message));
         }
         std::vector<std::string> taken = std::move(_diagnostics);

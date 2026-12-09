@@ -5,7 +5,7 @@ namespace gran::rhi::vk
 {
     // Отладочный слой необязателен: на целевой машине SDK может отсутствовать.
     // The validation layer is optional: the target machine may have no SDK.
-    void VulkanBackend::createInstance()
+    void VulkanBackend::createInstance(bool strict)
     {
         auto app = structure<VkApplicationInfo>(VK_STRUCTURE_TYPE_APPLICATION_INFO);
         app.pApplicationName = "Gran UI";
@@ -18,6 +18,8 @@ namespace gran::rhi::vk
             extensions = {VK_KHR_SURFACE_EXTENSION_NAME, "VK_KHR_xlib_surface"};
         const char* validation = nullptr;
         instanceLayers(extensions, validation);
+        if (strict && !_syncValidation)
+            GRAN_CHECK_VK(VK_ERROR_FEATURE_NOT_PRESENT);
         auto info = structure<VkInstanceCreateInfo>(VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO);
         info.pApplicationInfo = &app;
         info.enabledExtensionCount = static_cast<unsigned>(extensions.size());
@@ -49,12 +51,16 @@ namespace gran::rhi::vk
 
     // Журнал принимает предупреждения и ошибки; отсутствие слоя оставляет его пустым.
     // The log receives warnings and errors; without the layer it remains empty.
-    void VulkanBackend::createDebug()
+    void VulkanBackend::createDebug(bool strict)
     {
         if (!_debugEnabled) return;
         auto create = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(vkGetInstanceProcAddr(_instance.get(), "vkCreateDebugUtilsMessengerEXT"));
         auto destroy = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(vkGetInstanceProcAddr(_instance.get(), "vkDestroyDebugUtilsMessengerEXT"));
-        if (create == nullptr || destroy == nullptr) return;
+        if (create == nullptr || destroy == nullptr)
+        {
+            if (strict) GRAN_CHECK_VK(VK_ERROR_EXTENSION_NOT_PRESENT);
+            return;
+        }
         auto info = structure<VkDebugUtilsMessengerCreateInfoEXT>(VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT);
         info.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
         info.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;

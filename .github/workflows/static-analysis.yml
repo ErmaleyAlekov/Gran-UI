@@ -1,0 +1,84 @@
+name: Static analysis
+on:
+  pull_request:
+  schedule:
+    - cron: '43 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compare:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            tool: clang-tidy
+          - os: ubuntu-24.04
+            tool: cppcheck
+          - os: windows-2025
+            tool: msvc
+    env:
+      PR_BASE: ${{ github.event.pull_request.base.sha }}
+      ANALYZER: ${{ matrix.tool }}
+      VSLANG: '1033'
+      CLANG_TIDY: clang-tidy-19
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: gran
+          fetch-depth: 0
+      - uses: actions/checkout@v5
+        with:
+          repository: ErmaleyAlekov/beresta
+          ref: v2.2.1
+          path: beresta
+      - name: Baseline
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base="$PR_BASE"
+          if [[ -z "$base" ]]; then
+            base=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/static-analysis.yml/runs" \
+              -f event=schedule -f status=success -f branch="$GITHUB_REF_NAME" -F per_page=1 \
+              --jq '.workflow_runs[0].head_sha // empty')
+          fi
+          git -C gran worktree add --detach ../baseline "${base:-HEAD^}"
+      - name: Linux tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y clang-19 clang-tidy-19 cppcheck ninja-build libx11-dev libx11-xcb-dev libxcb1-dev libvulkan-dev
+      - name: Linux analysis
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          for tree in baseline gran; do
+            cmake -S "$tree" -B "$tree-build" -G Ninja -DCMAKE_CXX_COMPILER=clang++-19 -DGRAN_BUILD_RENDER_TESTS=ON \
+              -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DGRAN_BERESTA_DIR="$PWD/beresta"
+            cmake --build "$tree-build" --parallel 2
+          done
+          args=()
+          if [[ -z "$PR_BASE" ]]; then args+=(--full); fi
+          python3 gran/tools/ci/static_analysis.py "$ANALYZER" baseline baseline-build gran gran-build "${args[@]}"
+      - name: Windows analysis
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
+          $installation = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          & "$installation/Common7/Tools/Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          foreach ($tree in 'baseline', 'gran') {
+            cmake -S $tree -B "$tree-build" -G Ninja -DCMAKE_CXX_COMPILER=cl -DGRAN_BUILD_RENDER_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON "-DGRAN_BERESTA_DIR=$pwd/beresta"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            cmake --build "$tree-build" --parallel 2
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          $scopeArgs = if (!$env:PR_BASE) { @('--full') } else { @() }
+          python gran/tools/ci/static_analysis.py msvc baseline baseline-build gran gran-build @scopeArgs

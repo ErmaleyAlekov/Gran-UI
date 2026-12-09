@@ -105,9 +105,12 @@ jobs:
         shell: bash
         run: bash gran/tools/ci/gitverse_prepare.sh full beresta
       - name: GPU-проверки / GPU checks
+        env:
+          GRAN_REQUIRE_GPU_VALIDATION: "1"
         shell: bash
         run: |
           cd gran
+          python3 tools/ci/validate_spirv.py
           make -j"$(nproc)" BERESTA_DIR=../beresta test-render
 
   # ---- CMake (Clang) + ctest с GPU-проверками -------------------------------------
@@ -152,6 +155,7 @@ jobs:
         run: |
           cd gran
           make -j"$(nproc)" NATIVE=0 CXX=clang++ BERESTA_DIR=../beresta all test test-crash
+          valgrind --tool=memcheck --error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite,indirect bin/gran_tests --parsers
 
   # ---- Санитайзеры: ASan + UBSan и TSan --------------------------------------------
   # ---- Sanitizers: ASan + UBSan and TSan --------------------------------------------

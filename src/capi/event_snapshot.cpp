@@ -100,6 +100,7 @@ namespace gran::capi
         // A C++ program callback may throw: the pair is restored then too, otherwise it would point at a gone stack frame (review T-75)
         try
         {
+            CallbackScope scope(app);
             flags = callback(user, &out);
         }
         catch (...) { current = outer; throw; }

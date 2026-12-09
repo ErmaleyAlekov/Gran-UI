@@ -49,6 +49,8 @@ namespace gran::rhi
         std::uint32_t count = 0;
         bool backdropBefore = false;
         float backdropRadius = 0.0f;
+        std::uint32_t atlasSlot = UINT32_MAX;
+        std::uint32_t atlasOr(std::uint32_t fallback) const noexcept { return atlasSlot == UINT32_MAX ? fallback : atlasSlot; }
     };
 
     // Данные кадра (без владения: живут до возврата из render) / The frame data (not owned: they live until render returns)
@@ -152,6 +154,8 @@ namespace gran::rhi
         virtual bool canConfirmPresentation() const;
         virtual std::uint64_t lastPresentation() const;
         virtual Presentation pollPresentation(std::uint64_t);
+        // Поддержка страницы атласа на каждый сегмент / Per-segment atlas binding support
+        virtual bool supportsAtlasPages() const noexcept { return false; }
     };
 
     /*

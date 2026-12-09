@@ -1,5 +1,5 @@
 #include "gran/render/text_engine.hpp"
-#include "gran/utils/utf8.hpp"
+#include "gran/text/grapheme.hpp"
 
 #include <string_view>
 
@@ -12,29 +12,34 @@ namespace gran::render
         return node.kind == ui::ElementKind::INPUT && node.content.password && !node.content.text.empty();
     }
 
-    // Символы до байта offset, каждый — 3 байта точки / The characters before the byte offset, each is 3 bytes of the dot
+    // Завершённые графемы до offset, каждая — одна точка / Complete graphemes before offset, one dot each
     std::size_t toDisplayOffset(const ui::Node& node, std::size_t offset) noexcept
     {
         const std::string& text = node.content.text;
 
         if (!isPasswordMasked(node))
             return offset;
-        if (offset > text.size())
-            offset = text.size();
-        return countUtf8(std::string_view(text.data(), offset)) * PASSWORD_MASK_BYTES;
+        std::size_t dots = 0;
+        for (std::size_t position = 0; position < text.size();)
+        {
+            position = gran::text::nextGrapheme(text, position);
+            if (position > offset) break;
+            ++dots;
+        }
+        return dots * PASSWORD_MASK_BYTES;
     }
 
-    // Байт показа / 3 = номер символа; шаг по символам UTF-8 текста до него / A display byte / 3 = the character number; stepping over UTF-8 characters up to it
+    // Байт показа / 3 = номер графемы / A display byte / 3 is the grapheme index
     std::size_t toContentOffset(const ui::Node& node, std::size_t offset) noexcept
     {
         const std::string& text = node.content.text;
-        std::size_t characters = offset / PASSWORD_MASK_BYTES;
+        std::size_t dots = offset / PASSWORD_MASK_BYTES;
         std::size_t position = 0;
 
         if (!isPasswordMasked(node))
             return offset;
-        for (std::size_t index = 0; index < characters && position < text.size(); ++index)
-            decodeUtf8(text, position);
+        for (std::size_t index = 0; index < dots && position < text.size(); ++index)
+            position = gran::text::nextGrapheme(text, position);
         return position;
     }
 }

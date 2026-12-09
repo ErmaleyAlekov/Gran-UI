@@ -57,12 +57,19 @@ namespace gran::render
     // Диапазон изменённых строк и его сброс / The range of the changed rows and clearing it
     bool GradientRamps::takeDirty(std::uint32_t& firstRow, std::uint32_t& rowCount)
     {
+        if (!dirtyRegion(firstRow, rowCount))
+            return false;
+        _dirtyFirst = _capacity;
+        _dirtyLast = 0;
+        return true;
+    }
+
+    bool GradientRamps::dirtyRegion(std::uint32_t& firstRow, std::uint32_t& rowCount) const noexcept
+    {
         if (_dirtyLast <= _dirtyFirst)
             return false;
         firstRow = _dirtyFirst;
         rowCount = _dirtyLast - _dirtyFirst;
-        _dirtyFirst = _capacity;
-        _dirtyLast = 0;
         return true;
     }
 

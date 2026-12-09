@@ -53,6 +53,7 @@ namespace gran::rhi::dx12
         std::string lostReason() const override;
 
         // ---- dx12_frame.cpp ----
+        bool supportsAtlasPages() const noexcept override { return true; }
         FrameStatus render(const FrameData& frame) override;
 
     private:

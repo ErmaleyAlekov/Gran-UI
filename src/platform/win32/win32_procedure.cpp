@@ -114,6 +114,15 @@ namespace gran::platform::win32
     {
         LRESULT result = 0;
 
+        if (message == WM_IME_STARTCOMPOSITION)
+            applyImeAnchor(imeLists | 1u);
+        if (message == WM_IME_NOTIFY && wParam == IMN_OPENCANDIDATE)
+        {
+            imeLists |= static_cast<DWORD>(lParam) & 15u;
+            applyImeAnchor(imeLists);
+        }
+        if (message == WM_IME_NOTIFY && wParam == IMN_CLOSECANDIDATE)
+            imeLists &= ~static_cast<DWORD>(lParam);
         if (swallowKeyMenu(message, wParam, lParam))
             return 0;
         if (handleFrameMessage(*this, message, wParam, lParam, result))

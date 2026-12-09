@@ -2,6 +2,8 @@
 #include "suites/test_suites.hpp"
 #include "support/font_samples.hpp"
 #include "gran/layout/layout.hpp"
+#include "gran/core/i18n.hpp"
+#include "gran/log/log.hpp"
 #include "gran/markup/markup_loader.hpp"
 #include "gran/markup/theme.hpp"
 #include "gran/render/renderer.hpp"
@@ -48,6 +50,51 @@ namespace
         TEST_ASSERT(entry && entry->left == -32768 && entry->top == 32767);
     }
 
+    void testAtlasPageEviction()
+    {
+        gran::text::GlyphAtlas atlas;
+        gran::text::GlyphKey key{};
+        FixtureRaster source;
+        source.bitmap = {1000, 1000, 0, 0, std::vector<std::uint8_t>(1000000, 64)};
+        for (unsigned i = 0; i < 16; ++i)
+        {
+            key.shape = i;
+            auto* entry = atlas.raster(key, source);
+            TEST_ASSERT(entry && entry->page == i);
+        }
+        key.shape = 16;
+        const auto generation = atlas.generation();
+        constexpr std::string_view marker = "begin atlas page capacity check";
+        gran::log::write(gran::log::Level::WARNING, "test", marker);
+        TEST_ASSERT(atlas.pageCount() == 16 && !atlas.raster(key, source));
+        ++key.shape;
+        TEST_ASSERT(!atlas.raster(key, source) && atlas.generation() == generation);
+        const auto warning = gran::i18n::format(gran::i18n::Message::GLYPH_ATLAS_FULL);
+        char recent[16384];
+        const std::string_view messages(recent, gran::log::copyRecent(recent, sizeof(recent)));
+        const auto start = messages.rfind(marker);
+        TEST_ASSERT(start != std::string_view::npos);
+        const auto firstWarning = messages.find(warning, start + marker.size());
+        TEST_ASSERT(firstWarning != std::string_view::npos);
+        TEST_ASSERT(messages.find(warning, firstWarning + warning.size()) == std::string_view::npos);
+        for (unsigned i = 0; i < 16; ++i)
+        {
+            key.shape = i;
+            const auto* entry = atlas.raster(key, source, true);
+            TEST_ASSERT(entry && entry->page == i && atlas.page(i).pixels()[0] == 64);
+        }
+        atlas.beginFrame();
+        key.shape = 0;
+        TEST_ASSERT(atlas.raster(key, source)->page == 0);
+        key.shape = 16;
+        source.bitmap.coverage[0] = 255;
+        auto* added = atlas.raster(key, source);
+        TEST_ASSERT(added && added->page == 1 && atlas.pageCount() == 16);
+        TEST_ASSERT(atlas.page(0).pixels()[0] == 64 && atlas.page(1).pixels()[0] == 255);
+        key.shape = 1;
+        TEST_ASSERT(!atlas.raster(key, source, true));
+    }
+
     class FailingAtlasBackend : public gran::rhi::RenderBackend
     {
     public:
@@ -57,6 +104,11 @@ namespace
             const auto slot = backend.createTexture(desc);
             if (desc.format == gran::rhi::TextureFormat::R8)
                 atlas = slot;
+            if (std::string_view(desc.debugName) == "gran.gradientRamps")
+            {
+                ramp = slot;
+                rampRows = desc.height;
+            }
             return slot;
         }
 
@@ -71,11 +123,32 @@ namespace
                 if (std::exchange(failNextAtlasUpload, false))
                     throw std::runtime_error("atlas upload failed");
             }
+            if (slot == ramp && region.height < rampRows)
+            {
+                rampRegions.push_back(region);
+                rampPixels.emplace_back(pixels, pixels + rowPitch * region.height);
+                if (std::exchange(failNextRampUpload, false))
+                    throw std::runtime_error("ramp upload failed");
+            }
             backend.updateTexture(slot, region, pixels, rowPitch);
         }
 
         void releaseTexture(std::uint32_t slot) override { backend.releaseTexture(slot); ++releases; }
-        gran::rhi::FrameStatus render(const gran::rhi::FrameData& frame) override { return backend.render(frame); }
+        bool supportsAtlasPages() const noexcept override { return true; }
+        gran::rhi::FrameStatus render(const gran::rhi::FrameData& frame) override
+        {
+            glyphSlots.clear();
+            for (unsigned i = 0; i < frame.segmentCount; ++i)
+            {
+                const auto& segment = frame.segments[i];
+                for (unsigned j = segment.first; j < segment.first + segment.count; ++j)
+                    if (frame.instances[j].kind == gran::render::KIND_GLYPH)
+                        glyphSlots.push_back(segment.atlasOr(frame.atlasSlot));
+            }
+            return backend.render(frame);
+        }
+
+        std::vector<unsigned> glyphSlots;
         std::vector<std::string> takeDiagnostics() override { return backend.takeDiagnostics(); }
 
         gran::rhi::NullBackend backend;
@@ -83,6 +156,11 @@ namespace
         unsigned atlasUploads = 0;
         bool failNextAtlasUpload = false;
         bool failNextImageUpload = false;
+        bool failNextRampUpload = false;
+        std::uint32_t ramp = gran::render::NO_TEXTURE;
+        std::uint32_t rampRows = 0;
+        std::vector<gran::rhi::TextureRegion> rampRegions;
+        std::vector<std::vector<std::uint8_t>> rampPixels;
         unsigned releases = 0;
     };
 
@@ -304,6 +382,26 @@ namespace
         TEST_ASSERT(ramps.pixels()[row * 256 * 4 + 2] == 255);
     }
 
+    void testAtlasPageBindings()
+    {
+        FailingAtlasBackend backend;
+        gran::text::FontLibrary fonts;
+        gran::render::Renderer renderer(backend, fonts, {});
+        backend.resize(1600, 800);
+        const char* xml = R"(<Window><Stack orientation="horizontal">
+            <Icon width="700" height="700" viewBox="0 0 10 10" data="M0 0h10v10H0z"/>
+            <Icon width="700" height="700" viewBox="0 0 10 10" data="M0 0h10v10z"/>
+        </Stack></Window>)";
+        auto doc = gran::markup::loadMarkupString(xml, {});
+        const auto& theme = gran::markup::defaultTheme();
+        auto window = gran::markup::windowStyle(theme, doc.window);
+        gran::ui::resolveStyles(*doc.root, window, theme.kinds);
+        gran::layout::layoutTree(*doc.root, {1600, 800}, renderer.measurer());
+        TEST_ASSERT(renderer.render(*doc.root, window, 1) == gran::rhi::FrameStatus::PRESENTED);
+        TEST_ASSERT(backend.glyphSlots.size() == 2 && backend.glyphSlots[0] != backend.glyphSlots[1]);
+        TEST_ASSERT(renderer.atlasBytes() == 2 * 1024 * 1024);
+    }
+
     void testAtlasUploadRetry()
     {
         FailingAtlasBackend backend;
@@ -322,6 +420,26 @@ namespace
         renderText(renderer, next);
         TEST_ASSERT(backend.atlasUploads == uploads + 1);
     }
+
+    void testRampUploadRetry()
+    {
+        FailingAtlasBackend backend;
+        gran::text::FontLibrary fonts;
+        gran::render::Renderer renderer(backend, fonts, {});
+        backend.resize(320, 200);
+        renderText(renderer, R"xml(<Window><Stack width="32" height="32" background="linear-gradient(135deg, #ff0000, #00ff00)"/></Window>)xml");
+        const auto* next = R"xml(<Window><Stack width="32" height="32" background="linear-gradient(135deg, #0000ff, #ffffff)"/></Window>)xml";
+        backend.failNextRampUpload = true;
+        bool failed = false;
+        try { renderText(renderer, next); }
+        catch (const std::runtime_error&) { failed = !backend.failNextRampUpload; }
+        TEST_ASSERT(failed && backend.rampRegions.size() == 1);
+        renderText(renderer, next);
+        TEST_ASSERT(backend.rampRegions.size() == 2 && backend.rampPixels[0] == backend.rampPixels[1]);
+        for (const auto& region : backend.rampRegions)
+            TEST_ASSERT(region.x == 0 && region.y == 1 && region.width == 256 && region.height == 1);
+        TEST_ASSERT(backend.rampPixels[1].size() == 1024 && backend.rampPixels[1][2] == 255);
+    }
 }
 
 namespace suites
@@ -329,7 +447,10 @@ namespace suites
     void registerAtlasUploadTests(test::TestRunner& runner)
     {
         runner.add("renderer: atlas rejects invalid raster dimensions and bearings", testRasterBounds);
+        runner.add("renderer: atlas pages evict the oldest unpinned page", testAtlasPageEviction);
+        runner.add("renderer: binds the R8 page of each icon", testAtlasPageBindings);
         runner.add("renderer: retries failed atlas upload", testAtlasUploadRetry);
+        runner.add("renderer: retries the same partial gradient upload", testRampUploadRetry);
         runner.add("renderer: skips an empty image box", testEmptyImageBox);
         runner.add("renderer: small switch and wide control ranges", testExtremeControlGeometry);
         runner.add("renderer: visits a deep programmatic scene", testDeepScene);

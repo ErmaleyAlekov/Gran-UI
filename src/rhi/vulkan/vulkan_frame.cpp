@@ -18,6 +18,8 @@ namespace gran::rhi::vk
         for (unsigned index = 0; index < data.segmentCount; ++index)
         {
             const auto& segment = data.segments[index];
+            const auto atlas = segment.atlasOr(data.atlasSlot);
+            if (atlas >= _textures.size() || !_textures[atlas].handle.get()) invalid("segment atlas");
             if (segment.first > data.instanceCount || segment.count > data.instanceCount - segment.first
                 || !std::isfinite(segment.backdropRadius) || segment.backdropRadius < 0) invalid("segment");
         }

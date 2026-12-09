@@ -138,8 +138,11 @@ namespace
 
 namespace suites
 {
+    void registerGeneratedMediaTests(test::TestRunner& runner);
+
     void registerJpegTests(test::TestRunner& runner)
     {
+        registerGeneratedMediaTests(runner);
         runner.add("image: decodeJpeg baseline 420", testBaseline420);
         runner.add("image: decodeJpeg progressive 420", testProgressive420);
         runner.add("image: decodeJpeg baseline 444 restart", testBaseline444Restart);

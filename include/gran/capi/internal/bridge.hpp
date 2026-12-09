@@ -1,10 +1,12 @@
 #ifndef GRAN_CAPI_INTERNAL_BRIDGE_HPP
 #define GRAN_CAPI_INTERNAL_BRIDGE_HPP
 #include "gran/capi/gran.h"
+#include "gran/capi/internal/callback_scope.hpp"
 #include "gran/app/commands.hpp"
 #include "gran/core/gran_exception.hpp"
 #include "gran/core/i18n.hpp"
 #include <map>
+#include <exception>
 #include <memory>
 #include <thread>
 
@@ -21,13 +23,14 @@ namespace gran::capi
     {
     public:
         // ---- capi_fetchers.cpp ----
-        ListCallbackFetcher(gran_fetch_fn callback, void* user, std::string model);
+        ListCallbackFetcher(gran_app* app, gran_fetch_fn callback, void* user, std::string model);
         bool hasMore() const override;
         std::vector<data::Record> next() override;
 
         bool more = true;
 
     private:
+        gran_app* _app;
         gran_fetch_fn _callback;
         void* _user;
         std::string _model;
@@ -36,16 +39,18 @@ namespace gran::capi
     // Подгрузчик детей ленивых узлов дерева из обратного вызова языка / A lazy tree node children fetcher from a language callback
     struct TreeCallbackFetcher final : data::TreeFetcher
     {
+        gran_app* app;
         gran_tree_fetch_fn callback;
         void* user;
         std::string tree;
-        TreeCallbackFetcher(gran_tree_fetch_fn function, void* data, std::string name);
+        TreeCallbackFetcher(gran_app* owner, gran_tree_fetch_fn function, void* data, std::string name);
         void fetchChildren(data::TreeModel& model, data::NodeId node) override;
     };
 
     // Наблюдатель выделения, сообщающий языку его имя / A selection observer telling the language its name
     struct SelectionCallback final : data::SelectionObserver
     {
+        gran_app* app;
         gran_selection_fn callback;
         void* user;
         std::string name;
@@ -64,8 +69,8 @@ struct gran_app
     // Живут до завершения деструктора application. / Outlive the application destructor.
     std::thread::id thread;
     bool releasingListener = false;
-    gran::Application application;
     bool running = false;
+    gran::Application application;
     std::map<std::string, std::shared_ptr<gran::capi::ListCallbackFetcher>> fetchers;
     std::map<std::string, std::unique_ptr<gran::capi::SelectionCallback>> selectionCallbacks;
 };
@@ -126,6 +131,7 @@ namespace gran::capi
     ui::UiEvent* eventOf(const gran_input_event* snapshot) noexcept;
     struct Task
     {
+        gran_app* app;
         gran_task_fn callback;
         void* user;
         void operator()() const;
@@ -146,7 +152,7 @@ namespace gran::capi
     // ---- undo_step.cpp, undo_api.cpp ----
 
     // Шаг стека отмены из обратных вызовов языка (release — при отбрасывании шага) / An undo stack step of language callbacks (release — when the step is dropped)
-    std::unique_ptr<undo::UndoStep> callbackStep(const gran_undo_step& step);
+    std::unique_ptr<undo::UndoStep> callbackStep(gran_app* app, const gran_undo_step& step);
 
     // Флаги стека GRAN_UNDO_* / The GRAN_UNDO_* stack flags
     uint32_t undoFlags(const undo::UndoStack& stack) noexcept;
@@ -154,6 +160,7 @@ namespace gran::capi
     // Обработчик смены стеков отмены: имя стека и флаги / An undo stack change handler: the stack name and the flags
     struct UndoCallback
     {
+        gran_app* app;
         gran_undo_fn callback;
         void* user;
         void operator()(const std::string& name, const undo::UndoStack& stack) const;
@@ -164,6 +171,7 @@ namespace gran::capi
     // Преобразователь значений из обратного вызова языка (одна сторона: toView или toSource) / A value converter from a language callback (one side: toView or toSource)
     struct ConvertCallback
     {
+        gran_app* app;
         gran_convert_fn callback;
         void* user;
         std::string operator()(const std::string& value) const;
@@ -175,6 +183,7 @@ namespace gran::capi
 struct gran_converted
 {
     std::string text;
+    std::exception_ptr error;
 };
 
 // Единый барьер: исключения C++ никогда не пересекают ABI.

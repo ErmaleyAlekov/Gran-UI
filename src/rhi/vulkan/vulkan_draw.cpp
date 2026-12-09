@@ -76,7 +76,9 @@ namespace gran::rhi::vk
                 beginTarget(_target, false, nullptr);
                 vkCmdBindPipeline(frame.commands, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelines[0].get());
             }
-            drawSegment(data, segment);
+            auto batch = data;
+            batch.atlasSlot = segment.atlasOr(data.atlasSlot);
+            drawSegment(batch, segment);
         }
         vkCmdEndRenderPass(frame.commands);
         copyToSwapchain();

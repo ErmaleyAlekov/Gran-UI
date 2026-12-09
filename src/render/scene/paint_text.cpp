@@ -18,6 +18,7 @@ namespace gran::render::internal
         // Координаты текстуры участка атласа / The texture coordinates of an atlas area
         void applyAtlasUv(GpuInstance& instance, const text::AtlasEntry& entry, float atlasSize)
         {
+            instance.paint[0] = entry.page;
             instance.extra[0] = entry.x / atlasSize;
             instance.extra[1] = entry.y / atlasSize;
             instance.extra[2] = (entry.x + entry.width) / atlasSize;
@@ -52,7 +53,7 @@ namespace gran::render::internal
             instance.rect[3] = entry->height;
             instance.transform[0] = 1.0f;
             instance.transform[3] = 1.0f;
-            applyAtlasUv(instance, *entry, static_cast<float>(context.resources.atlas.size()));
+            applyAtlasUv(instance, *entry, static_cast<float>(context.resources.atlas.page(entry->page).size()));
             context.scene.instances.push_back(instance);
         }
 
@@ -70,7 +71,7 @@ namespace gran::render::internal
             instance.rect[1] = logical.y + entry->top / scale.device;
             instance.rect[2] = entry->width / scale.device;
             instance.rect[3] = entry->height / scale.device;
-            applyAtlasUv(instance, *entry, static_cast<float>(context.resources.atlas.size()));
+            applyAtlasUv(instance, *entry, static_cast<float>(context.resources.atlas.page(entry->page).size()));
             context.scene.instances.push_back(instance);
         }
     }

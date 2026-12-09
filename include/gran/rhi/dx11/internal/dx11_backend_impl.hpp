@@ -67,6 +67,7 @@ namespace gran::rhi::dx11
         void updateTexture(std::uint32_t slot, const TextureRegion& region,
             const std::uint8_t* pixels, std::uint32_t rowPitch) override;
         void releaseTexture(std::uint32_t slot) override;
+        bool supportsAtlasPages() const noexcept override { return true; }
         FrameStatus render(const FrameData& frame) override;
         std::vector<std::string> takeDiagnostics() override;
 

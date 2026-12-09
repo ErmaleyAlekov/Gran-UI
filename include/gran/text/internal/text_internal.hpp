@@ -24,6 +24,10 @@ namespace gran::text
     // Ширина глифов [first, last) без висячих пробелов в конце / The width of the glyphs [first, last) without trailing spaces
     float lineWidth(const std::vector<ShapedGlyph>& glyphs, std::size_t first, std::size_t last) noexcept;
 
+    std::vector<ShapedGlyph> shapeScalars(std::string_view text, const TextStyle& style, FontLibrary& fonts,
+        std::vector<std::shared_ptr<const FontFace>>& faces);
+    void assignClusters(std::vector<ShapedGlyph>& glyphs, const std::vector<std::size_t>& boundaries);
+
     // ---- text_layout.cpp ----
 
     // Сформированные глифы → строки и места (перенос, многоточие, интервал, выравнивание); основное начертание — faces[0]

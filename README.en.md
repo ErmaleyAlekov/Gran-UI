@@ -63,6 +63,25 @@ See [Linux build and validation](docs/building.en.md#linux).
 
 ---
 
+## Using the CMake package on Windows and Linux
+
+After building, run `cmake --install build --config Release --prefix <SDK-directory>`.
+Set the consumer's `CMAKE_PREFIX_PATH` to that directory. The SDK includes Beresta's
+static library and headers. Use a compatible C++ compiler and runtime.
+
+```cmake
+find_package(GranUI CONFIG REQUIRED)
+if(MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "${GranUI_MSVC_RUNTIME_LIBRARY}")
+endif()
+add_executable(example main.cpp)
+target_link_libraries(example PRIVATE GranUI::gran)
+```
+
+When built with the C ABI, the package also exports `GranUI::gran_c`. On Windows place
+its DLL beside the executable or add the SDK's `bin` directory to `PATH`. On Linux,
+`pkg-config --cflags --libs gran-ui` also supplies the static library's flags.
+
 ## Documentation
 
 - [Guide: Markup, Styles, and API](docs/guide.en.md)

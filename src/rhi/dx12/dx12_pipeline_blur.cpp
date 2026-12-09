@@ -31,6 +31,12 @@ namespace gran::rhi::dx12
         }
     }
 
+    void createOffscreenClearPipeline(ID3D12Device* device, PipelineSet& pipelines)
+    {
+        createPass(device, pipelines.root.get(), D3D12_SHADER_BYTECODE{generated::CLEAR_PS_DXIL,
+            generated::CLEAR_PS_DXIL_SIZE}, pipelines.offscreenClear, "gran.offscreenClear");
+    }
+
     // Уменьшение и увеличение используют ту же корневую сигнатуру, что и интерфейс
     // The downscale and the upscale use the same root signature as the interface
     void createBlurPipelines(ID3D12Device* device, PipelineSet& pipelines)

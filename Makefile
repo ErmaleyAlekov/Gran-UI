@@ -379,7 +379,7 @@ DEPFLAGS      = -MMD -MP -MF $(call dep_of,$@) -MT $@
 # GPU-тесты запускаются отдельно; эталоны обновляются только явной целью.
 # GPU tests run separately; baselines update only through an explicit target.
 ifeq ($(PLATFORM_OS)-$(NATIVE),linux-1)
-RENDER_TEST_SRC := $(wildcard tests/linux/*.cpp) tests/render/device_recovery.cpp
+RENDER_TEST_SRC := $(wildcard tests/linux/*.cpp) tests/render/device_recovery.cpp tests/render/atlas_pages.cpp
 RENDER_TEST_BIN := $(BIN_DIR)/gran_linux_tests
 .PHONY: test-render test-window update-render-baselines
 $(RENDER_TEST_BIN): $(RENDER_TEST_SRC) tests/linux/linux_tests.hpp tests/render/render_tests.hpp $(LIB_BIN)
@@ -435,8 +435,27 @@ else ifeq ($(PLATFORM_OS),macos)
     CAPI_BIN := $(BIN_DIR)/libgran_c.dylib
 else
     CAPI_BIN := $(BIN_DIR)/libgran_c.so
+    GRAN_ABI := $(shell awk '$$2 == "GRAN_ABI_VERSION" && $$3 ~ /^[0-9]/ { print $$3 + 0; exit }' include/gran/gran_version.h)
+    ifeq ($(GRAN_ABI),)
+        $(error Missing GRAN_ABI_VERSION in include/gran/gran_version.h)
+    endif
+    CAPI_SONAME := libgran_c.so.$(GRAN_ABI)
+    CAPI_TARGET := $(BIN_DIR)/$(CAPI_SONAME)
+    CAPI_LDFLAGS := -Wl,-soname,$(CAPI_SONAME)
+$(CAPI_BIN): $(CAPI_TARGET)
+	ln -sfn $(CAPI_SONAME) $@
 endif
+CAPI_TARGET ?= $(CAPI_BIN)
 CAPI_SRC := $(wildcard src/capi/*.cpp)
+ifeq ($(PLATFORM_OS),windows)
+    WINDRES ?= windres
+    windows_resource = $(OBJ_DIR)/windows-res/gran_$(1).o
+    CAPI_RESOURCE := $(call windows_resource,c)
+$(OBJ_DIR)/windows-res:
+	@$(call MKDIR,$(OBJ_DIR)/windows-res)
+$(OBJ_DIR)/windows-res/gran_%.o: cmake/gran_windows.rc cmake/gran.ico cmake/gran.manifest include/gran/gran_version.h | $(OBJ_DIR)/windows-res
+	$(WINDRES) -DGRAN_RESOURCE_TARGET=gran_$* -DGRAN_RESOURCE_FILE=gran_$*.$(if $(filter c,$*),dll,exe) -DGRAN_FILE_TYPE=$(if $(filter c,$*),VFT_DLL,VFT_APP) -DGRAN_MANIFEST_ID=$(if $(filter c,$*),2,1) -i $< -O coff -o $@
+endif
 .PHONY: bindings
 # В Си-интерфейсе нет безоконного режима: без платформы ОС библиотека для обёрток не создала бы ни одного окна (ревью Т-48)
 # The C interface has no windowless mode: without the OS platform the binding library could not create a single window (review T-48)
@@ -447,8 +466,8 @@ bindings:
 else
 bindings: $(CAPI_BIN) $(WEBVIEW2_DLL)
 endif
-$(CAPI_BIN): $(CAPI_SRC) $(LIB_BIN) | $(BIN_DIR)
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) $(INCLUDES) -DGRAN_CAPI_BUILD=1 -shared $(CAPI_SRC) $(LIB_BIN) $(BERESTA_LIB) $(SYSTEM_LIBS) -o $@
+$(CAPI_TARGET): $(CAPI_SRC) include/gran/gran_version.h $(LIB_BIN) $(CAPI_RESOURCE) | $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) $(INCLUDES) -DGRAN_CAPI_BUILD=1 -shared $(CAPI_LDFLAGS) $(CAPI_SRC) $(CAPI_RESOURCE) $(LIB_BIN) $(BERESTA_LIB) $(SYSTEM_LIBS) -o $@
 
 test: $(TEST_BIN)
 	$(call native,$(TEST_BIN))
@@ -480,7 +499,7 @@ $(TEST_BIN): $(TEST_OBJ) $(CHAT_COMMON) $(CHAT_OPTIONS) $(CHAT_VIEW) $(LIB_BIN) 
 # Шаблон компоновки примера: его объекты + библиотека + «Берёста» + системные библиотеки
 # The example link template: its objects + the library + Beresta + the system libraries
 define EXAMPLE_RULE
-$(BIN_DIR)/gran_$(1)$(EXE): $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(call rwildcard,$(EXAMPLE_DIR)/$(1),*.cpp)) $(call example_resources,$(1)) $(LIB_BIN) | $(BIN_DIR)
+$(BIN_DIR)/gran_$(1)$(EXE): $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(call rwildcard,$(EXAMPLE_DIR)/$(1),*.cpp)) $(call example_resources,$(1)) $(call windows_resource,$(1)) $(LIB_BIN) | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) $$(filter %.o,$$^) $(LIB_BIN) $(BERESTA_LIB) $(SYSTEM_LIBS) $(call example_libs,$(1)) $(call example_gui,$(1)) -o $$@
 endef
 
@@ -571,11 +590,13 @@ shaders-dx11: $(EMBED_BIN)
 
 shaders: $(EMBED_BIN)
 	@$(call MKDIR,$(SHADER_TMP))
-	"$(DXC)" -nologo -T vs_6_0 -E vsMain -O3 -Fo $(SHADER_TMP)/ui_vs.dxil $(SHADER_SRC)
-	"$(DXC)" -nologo -T ps_6_0 -E psMain -O3 -Fo $(SHADER_TMP)/ui_ps.dxil $(SHADER_SRC)
-	"$(DXC)" -nologo -T ps_6_0 -E psBlurDown -O3 -Fo $(SHADER_TMP)/blur_down_ps.dxil $(SHADER_SRC)
-	"$(DXC)" -nologo -T ps_6_0 -E psBlurUp -O3 -Fo $(SHADER_TMP)/blur_up_ps.dxil $(SHADER_SRC)
-	"$(DXC)" -nologo -T vs_6_0 -E vsFullscreen -O3 -Fo $(SHADER_TMP)/fullscreen_vs.dxil $(SHADER_SRC)
+	"$(DXC)" -nologo -Wall -WX -T vs_6_0 -E vsMain -O3 -Fo $(SHADER_TMP)/ui_vs.dxil $(SHADER_SRC)
+	"$(DXC)" -nologo -Wall -WX -T ps_6_0 -E psMain -O3 -Fo $(SHADER_TMP)/ui_ps.dxil $(SHADER_SRC)
+	"$(DXC)" -nologo -Wall -WX -T ps_6_0 -E psBlurDown -O3 -Fo $(SHADER_TMP)/blur_down_ps.dxil $(SHADER_SRC)
+	"$(DXC)" -nologo -Wall -WX -T ps_6_0 -E psBlurUp -O3 -Fo $(SHADER_TMP)/blur_up_ps.dxil $(SHADER_SRC)
+	"$(DXC)" -nologo -Wall -WX -T vs_6_0 -E vsFullscreen -O3 -Fo $(SHADER_TMP)/fullscreen_vs.dxil $(SHADER_SRC)
+	"$(DXC)" -nologo -Wall -WX -T ps_6_0 -E psClear -O3 -Fo $(SHADER_TMP)/clear_ps.dxil shaders/hlsl/offscreen_clear.hlsl
+	$(call native,$(EMBED_BIN)) $(SHADER_TMP)/clear_ps.dxil $(SHADER_OUT)/clear_ps_dxil.cpp CLEAR_PS_DXIL
 	$(call native,$(EMBED_BIN)) $(SHADER_TMP)/ui_vs.dxil $(SHADER_OUT)/ui_vs_dxil.cpp UI_VS_DXIL
 	$(call native,$(EMBED_BIN)) $(SHADER_TMP)/ui_ps.dxil $(SHADER_OUT)/ui_ps_dxil.cpp UI_PS_DXIL
 	$(call native,$(EMBED_BIN)) $(SHADER_TMP)/blur_down_ps.dxil $(SHADER_OUT)/blur_down_ps_dxil.cpp BLUR_DOWN_PS_DXIL
@@ -670,18 +691,24 @@ re: fclean
 
 # SPIR-V встроен; SDK-компилятор нужен только при изменении HLSL.
 # SPIR-V is embedded; the SDK compiler is only needed when changing HLSL.
+SPIRV_VAL ?= spirv-val
 .PHONY: shaders-vulkan
 shaders-vulkan: $(EMBED_BIN)
 	@$(call MKDIR,$(OBJ_DIR)/shaders)
-	"$(DXC)" -spirv -fspv-target-env=vulkan1.0 -DGRAN_VULKAN=1 -fvk-invert-y -T vs_6_0 -E vsMain -O3 -Fo $(OBJ_DIR)/shaders/ui_vs.spv shaders/hlsl/ui.hlsl
+	"$(DXC)" -Wall -WX -spirv -fspv-target-env=vulkan1.0 -DGRAN_VULKAN=1 -fvk-invert-y -T vs_6_0 -E vsMain -O3 -Fo $(OBJ_DIR)/shaders/ui_vs.spv shaders/hlsl/ui.hlsl
+	"$(SPIRV_VAL)" --target-env vulkan1.0 $(OBJ_DIR)/shaders/ui_vs.spv
 	$(EMBED_BIN) $(OBJ_DIR)/shaders/ui_vs.spv src/rhi/shaders_gen/ui_vs_spv.cpp UI_VS_SPV
-	"$(DXC)" -spirv -fspv-target-env=vulkan1.0 -DGRAN_VULKAN=1 -T ps_6_0 -E psMain -O3 -Fo $(OBJ_DIR)/shaders/ui_ps.spv shaders/hlsl/ui.hlsl
+	"$(DXC)" -Wall -WX -spirv -fspv-target-env=vulkan1.0 -DGRAN_VULKAN=1 -T ps_6_0 -E psMain -O3 -Fo $(OBJ_DIR)/shaders/ui_ps.spv shaders/hlsl/ui.hlsl
+	"$(SPIRV_VAL)" --target-env vulkan1.0 $(OBJ_DIR)/shaders/ui_ps.spv
 	$(EMBED_BIN) $(OBJ_DIR)/shaders/ui_ps.spv src/rhi/shaders_gen/ui_ps_spv.cpp UI_PS_SPV
-	"$(DXC)" -spirv -fspv-target-env=vulkan1.0 -DGRAN_VULKAN=1 -fvk-invert-y -T vs_6_0 -E vsFullscreen -O3 -Fo $(OBJ_DIR)/shaders/fullscreen_vs.spv shaders/hlsl/ui.hlsl
+	"$(DXC)" -Wall -WX -spirv -fspv-target-env=vulkan1.0 -DGRAN_VULKAN=1 -fvk-invert-y -T vs_6_0 -E vsFullscreen -O3 -Fo $(OBJ_DIR)/shaders/fullscreen_vs.spv shaders/hlsl/ui.hlsl
+	"$(SPIRV_VAL)" --target-env vulkan1.0 $(OBJ_DIR)/shaders/fullscreen_vs.spv
 	$(EMBED_BIN) $(OBJ_DIR)/shaders/fullscreen_vs.spv src/rhi/shaders_gen/fullscreen_vs_spv.cpp FULLSCREEN_VS_SPV
-	"$(DXC)" -spirv -fspv-target-env=vulkan1.0 -DGRAN_VULKAN=1 -T ps_6_0 -E psBlurDown -O3 -Fo $(OBJ_DIR)/shaders/blur_down_ps.spv shaders/hlsl/ui.hlsl
+	"$(DXC)" -Wall -WX -spirv -fspv-target-env=vulkan1.0 -DGRAN_VULKAN=1 -T ps_6_0 -E psBlurDown -O3 -Fo $(OBJ_DIR)/shaders/blur_down_ps.spv shaders/hlsl/ui.hlsl
+	"$(SPIRV_VAL)" --target-env vulkan1.0 $(OBJ_DIR)/shaders/blur_down_ps.spv
 	$(EMBED_BIN) $(OBJ_DIR)/shaders/blur_down_ps.spv src/rhi/shaders_gen/blur_down_ps_spv.cpp BLUR_DOWN_PS_SPV
-	"$(DXC)" -spirv -fspv-target-env=vulkan1.0 -DGRAN_VULKAN=1 -T ps_6_0 -E psBlurUp -O3 -Fo $(OBJ_DIR)/shaders/blur_up_ps.spv shaders/hlsl/ui.hlsl
+	"$(DXC)" -Wall -WX -spirv -fspv-target-env=vulkan1.0 -DGRAN_VULKAN=1 -T ps_6_0 -E psBlurUp -O3 -Fo $(OBJ_DIR)/shaders/blur_up_ps.spv shaders/hlsl/ui.hlsl
+	"$(SPIRV_VAL)" --target-env vulkan1.0 $(OBJ_DIR)/shaders/blur_up_ps.spv
 	$(EMBED_BIN) $(OBJ_DIR)/shaders/blur_up_ps.spv src/rhi/shaders_gen/blur_up_ps_spv.cpp BLUR_UP_PS_SPV
 
 # ---- Шейдеры Metal (M4): HLSL → SPIR-V (dxc -spirv) → MSL (spirv-cross) -------

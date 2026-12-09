@@ -93,7 +93,9 @@ float4 shadeGlyph(GpuInstance item, float2 p)
 // Картинка с маской скруглённых углов / An image with a rounded corner mask
 float4 shadeImage(GpuInstance item, float2 p)
 {
+#ifdef GRAN_INDEXED_IMAGES
     uint textureSlot = min(item.paint.x, max(frame.textureCount, 1) - 1);
+#endif
     float2 uv = lerp(item.extra.xy, item.extra.zw, (p - item.rect.xy) / item.rect.zw);
     float4 color = GRAN_IMAGE(textureSlot).SampleLevel(linearSampler, uv, 0.0);
     return color * coverage(rectDistance(p, item.rect, item.radii));

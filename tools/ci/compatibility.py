@@ -62,6 +62,11 @@ def main():
     previous = subprocess.check_output(["git", "show", f"{tag}:{SCHEMA}"])
     compare(ET.fromstring(previous), ET.parse(SCHEMA).getroot(), strict, tag == "v0.2.0" and not strict,
             webview_transition=tag == "v0.3.0")
+    overlay = "schemas/gran-overlay.xsd"
+    if subprocess.check_output(["git", "ls-tree", "--name-only", tag, "--", overlay]).strip():
+        tagged = subprocess.check_output(["git", "show", f"{tag}:{overlay}"])
+        compare(ET.fromstring(tagged), ET.parse(overlay).getroot(), strict, False, path="overlay")
+        print(f"{tag}: overlay schema compatible", flush=True)
     with tempfile.TemporaryDirectory() as temporary:
         directory = Path(temporary)
         check_abi(tag, strict, args.library, directory)

@@ -69,6 +69,7 @@ namespace gran::rhi::vk
         frame.retired.clear();
         frame.readback.reset();
         GRAN_CHECK_VK(vkResetCommandPool(_device.get(), frame.pool.get(), 0));
+        frame.descriptorSets.clear();
         GRAN_CHECK_VK(vkResetDescriptorPool(_device.get(), frame.descriptors.get(), 0));
         auto info = structure<VkCommandBufferBeginInfo>(VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO);
         info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;

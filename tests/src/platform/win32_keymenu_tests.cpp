@@ -3,8 +3,26 @@
 #ifdef _WIN32
 #include <gran/platform/win32/win32_window.hpp>
 #include <windowsx.h>
+#include <imm.h>
 
 namespace {
+
+void testWin32ImeAnchorCoordinates() {
+    gran::platform::WindowDesc desc;
+    gran::platform::win32::Win32Window window(desc);
+    window.currentScale = 1.5f;
+    window.setImeAnchor({{12, 14, 2, 20}, {12, 30}});
+    TEST_ASSERT(window.imePositioned);
+    TEST_ASSERT(window.imeArea.left == 18 && window.imeArea.top == 21);
+    TEST_ASSERT(window.imeArea.right == 21 && window.imeArea.bottom == 51);
+    TEST_ASSERT(window.imeBaseline.x == 18 && window.imeBaseline.y == 45);
+    SendMessageW(window.window, WM_IME_NOTIFY, IMN_OPENCANDIDATE, 2);
+    TEST_ASSERT((window.imeLists & 2) == 2);
+    SendMessageW(window.window, WM_IME_NOTIFY, IMN_CLOSECANDIDATE, 2);
+    TEST_ASSERT((window.imeLists & 2) == 0);
+    window.setImeAnchor({});
+    TEST_ASSERT(!window.imePositioned);
+}
 
 void testWin32AltLetterAndKeyMenu() {
     gran::platform::WindowDesc desc;
@@ -49,6 +67,7 @@ void registerWin32KeyMenuTests(test::TestRunner& runner) {
 #endif
 #ifdef _WIN32
     runner.add("win32: alt letter and key menu", testWin32AltLetterAndKeyMenu);
+    runner.add("win32: IME anchor at fractional DPI", testWin32ImeAnchorCoordinates);
 #endif // _WIN32
 }
 

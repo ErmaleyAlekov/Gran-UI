@@ -1,12 +1,15 @@
 """Тонкая обёртка C ABI Gran UI. / Thin wrapper of the Gran UI C ABI."""
 import ctypes as C
 import itertools
+import logging
 import os
 import threading
 from pathlib import Path
 import sys
 
 SIZE_MAX = C.c_size_t(-1).value
+__version__ = "0.5.0-dev"
+_ABI_VERSION = 1
 
 
 class Modifiers:
@@ -183,7 +186,8 @@ def _encode(value):
 def _configure(lib):
     p, s, z = C.c_void_p, C.c_char_p, C.c_size_t
     declarations = {
-        "abi_version": (C.c_uint32, []), "last_error": (s, []), "string_free": (None, [p]),
+        "abi_version": (C.c_uint32, []), "version_number": (C.c_uint32, []),
+        "last_error": (s, []), "string_free": (None, [p]),
         "app_create": (C.c_int32, [C.POINTER(_Options), C.POINTER(p)]),
         "app_destroy": (C.c_int32, [p]), "app_load": (C.c_int32, [p, s, C.c_int32]),
         "app_run": (C.c_int32, [p, C.POINTER(C.c_int32)]),
@@ -258,8 +262,12 @@ def _configure(lib):
     for name, (result, args) in declarations.items():
         function = getattr(lib, "gran_" + name)
         function.restype, function.argtypes = result, args
-    if lib.gran_abi_version() != 1:
+    if lib.gran_abi_version() != _ABI_VERSION:
         raise RuntimeError("unsupported Gran UI ABI")
+    native = lib.gran_version_number()
+    if native // 1000 % 1000 != int(__version__.split(".")[1]):
+        logging.getLogger(__name__).warning("Gran UI binding %s loaded native library %d.%d.%d",
+                                           __version__, native // 1000000, native // 1000 % 1000, native % 1000)
 
 class Application:
     """Владелец приложения, без финализатора другого потока. / Application owner without a cross-thread finalizer."""

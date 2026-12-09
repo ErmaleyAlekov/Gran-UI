@@ -133,11 +133,26 @@ jobs:
       - name: CMake + MSVC
         timeout-minutes: 45
         run: |
-          { cmake -S gran -B build -A x64 -DGRAN_BERESTA_DIR="$GITHUB_WORKSPACE/beresta" -DGRAN_BUILD_RENDER_TESTS=ON
+          { cmake -S gran -B build -A x64 -DGRAN_BERESTA_DIR="$GITHUB_WORKSPACE/beresta" -DGRAN_BUILD_RENDER_TESTS=ON &&
+            cmake --build build --config Release --target gran_shaders &&
             cmake --build build --config Release --parallel; } 2>&1 | tee -a "$GITHUB_WORKSPACE/$CI_LOG"
+      - name: DirectX Graphics Tools
+        shell: pwsh
+        run: |
+          $cap = Get-WindowsCapability -Online -Name 'Tools.Graphics.DirectX~~~~0.0.1.0'
+          if ($cap.State -ne 'Installed') { Add-WindowsCapability -Online -Name $cap.Name -ErrorAction Stop }
       - name: ctest (модульные, отчёт о сбое, WARP) / (unit, crash report, WARP)
+        env:
+          GRAN_REQUIRE_GPU_VALIDATION: "1"
         timeout-minutes: 25
         run: ctest --test-dir build -C Release --output-on-failure 2>&1 | tee -a "$GITHUB_WORKSPACE/$CI_LOG"
+      - name: Installed SDK
+        run: |
+          cmake --install build --config Release --prefix "$PWD/sdk"
+          cmake -E rename sdk relocated
+          cmake -S gran/tests/package -B consumer -A x64 -DCMAKE_PREFIX_PATH="$PWD/relocated"
+          cmake --build consumer --config Release --parallel 2
+          ctest --test-dir consumer -C Release --output-on-failure
       - name: Журнал в аннотации / The log into annotations
         if: failure() || cancelled()
         run: bash gran/tools/ci/annotate_log.sh "$GITHUB_WORKSPACE/$CI_LOG" "Windows MSVC"
@@ -153,3 +168,34 @@ jobs:
             build/crash-check
             build/Testing/Temporary/LastTest.log
           if-no-files-found: ignore
+
+  msvc-asan:
+    name: Windows x64 (MSVC ASan)
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: gran
+      - uses: actions/checkout@v5
+        with:
+          repository: ErmaleyAlekov/beresta
+          ref: ${{ env.BERESTA_REF }}
+          path: beresta
+      - name: AddressSanitizer runtime
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.ASAN -property installationPath
+          if (-not $vs) { throw 'Visual C++ AddressSanitizer is required' }
+          $version = (Get-Content (Join-Path $vs 'VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt') -Raw).Trim()
+          $bin = Join-Path $vs "VC/Tools/MSVC/$version/bin/Hostx64/x64"
+          if (-not (Test-Path (Join-Path $bin 'clang_rt.asan_dynamic-x86_64.dll'))) { throw 'Missing ASan runtime' }
+          Add-Content $env:GITHUB_PATH $bin
+      - name: Unit tests under MSVC ASan
+        env:
+          ASAN_OPTIONS: halt_on_error=1
+        run: |
+          cmake -S gran -B build-asan -A x64 -DGRAN_BERESTA_DIR="$GITHUB_WORKSPACE/beresta" -DGRAN_SANITIZE=address
+          cmake --build build-asan --config RelWithDebInfo --target gran_tests --parallel 2
+          ctest --test-dir build-asan -C RelWithDebInfo -R '^gran_tests$' --output-on-failure

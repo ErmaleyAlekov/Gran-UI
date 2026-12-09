@@ -38,8 +38,8 @@ namespace gran::input::internal
         }
     }
 
-    // Расширение влево и вправо, пока класс тот же; position в конце текста — последний символ
-    // Extending left and right while the class is the same; position at the text end is the last character
+    // Группируем графемы по классу первого символа. Начало строки даёт безопасную границу для прохода вперёд.
+    // Group graphemes by the class of their first character. The line start is a safe boundary for scanning forwards.
     void wordBounds(const std::string& text, std::size_t position, std::size_t& from, std::size_t& to)
     {
         from = 0;
@@ -48,10 +48,19 @@ namespace gran::input::internal
             return;
         if (position >= text.size())
             position = previousBoundary(text, text.size());
+        else
+            position = floorBoundary(text, position);
         CharClass kind = classAt(text, position);
         from = position;
-        while (from > 0 && classAt(text, previousBoundary(text, from)) == kind)
-            from = previousBoundary(text, from);
+        const bool newline = kind == CLASS_NEWLINE;
+        while (from > 0 && ((text[from - 1] == '\n' || text[from - 1] == '\r') == newline))
+            --from;
+        for (auto cursor = from; cursor < position;)
+        {
+            const bool same = classAt(text, cursor) == kind;
+            cursor = nextBoundary(text, cursor);
+            if (!same) from = cursor;
+        }
         to = nextBoundary(text, position);
         while (to < text.size() && classAt(text, to) == kind)
             to = nextBoundary(text, to);

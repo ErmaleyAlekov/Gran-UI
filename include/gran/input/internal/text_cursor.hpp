@@ -10,11 +10,15 @@ namespace gran::input::internal
 {
     // ---- text_cursor.cpp ----
 
-    // Начало предыдущего символа UTF-8 / The start of the previous UTF-8 character
+    // Предыдущая граница графемы / The previous grapheme boundary
     std::size_t previousBoundary(const std::string& text, std::size_t position) noexcept;
 
-    // Начало следующего символа UTF-8 / The start of the next UTF-8 character
+    // Следующая граница от известного начала графемы / The next boundary from a known grapheme start
     std::size_t nextBoundary(const std::string& text, std::size_t position) noexcept;
+
+    // Округление смещения до границы графемы / Snapping an offset to a grapheme boundary
+    std::size_t floorBoundary(const std::string& text, std::size_t position) noexcept;
+    std::size_t ceilBoundary(const std::string& text, std::size_t position) noexcept;
 
     // Текст поля изменился: перекомпоновка, перерисовка, onChange / The input text changed: relayout, repaint, onChange
     void textChanged(RouterState& state, ui::Node& input);

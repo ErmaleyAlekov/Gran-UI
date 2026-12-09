@@ -11,7 +11,7 @@
 #    bin/       — инструменты gran_rcc (ресурсы в exe) и gran_snapshot (кадр без окна);
 #    schemas/   — схема разметки gran-ui.xsd и тема по умолчанию;
 #    samples/   — примеры разметки (их можно сразу снять gran_snapshot);
-#    docs/, LICENSE, LICENSE.beresta, README, CHANGELOG, BUILD_INFO.txt.
+#    docs/, LICENSE, LICENSE.beresta, LICENSE.unicode, README, CHANGELOG, BUILD_INFO.txt.
 # ============================================================================
 #  Common functions of the Gran UI release build (P.2): the version from gran_version.h, apt
 #  packages, the release archive layout and its packing. Sourced with "." from
@@ -24,7 +24,7 @@
 #    bin/       — the gran_rcc (resources in the exe) and gran_snapshot (a frame without a window) tools;
 #    schemas/   — the gran-ui.xsd markup schema and the default theme;
 #    samples/   — markup samples (gran_snapshot can render them right away);
-#    docs/, LICENSE, LICENSE.beresta, README, CHANGELOG, BUILD_INFO.txt.
+#    docs/, LICENSE, LICENSE.beresta, LICENSE.unicode, README, CHANGELOG, BUILD_INFO.txt.
 # ============================================================================
 
 # Печатает версию движка «X.Y.Z[-суффикс]» из include/gran/gran_version.h
@@ -67,7 +67,7 @@ sdk_stage() {
     mkdir -p "$root/lib" "$root/bin" "$root/include"
     cp -R include/gran "$root/include/"
     cp -R "$beresta/include/." "$root/include/"
-    cp -R schemas samples docs LICENSE README.md README.en.md CHANGELOG.md CHANGELOG.en.md "$root/"
+    cp -R schemas samples docs LICENSE LICENSE.unicode README.md README.en.md CHANGELOG.md CHANGELOG.en.md "$root/"
     cp "$beresta/LICENSE" "$root/LICENSE.beresta"
     # Сведения о сборке — для отчётов об ошибках: на чём и из чего собран архив
     # The build information — for bug reports: on what and from what the archive was built

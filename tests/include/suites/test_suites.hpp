@@ -51,6 +51,10 @@ namespace suites
     void registerCodeEditorFoldTests(test::TestRunner& runner);
     void registerChartTests(test::TestRunner& runner);
     void registerHmiTests(test::TestRunner& runner);
+    void registerRichImportTests(test::TestRunner& runner);
+    void registerRichFormatTests(test::TestRunner& runner);
+    void registerRichExportTests(test::TestRunner& runner);
+    void registerRichEditorTests(test::TestRunner& runner);
     void registerRichTextTests(test::TestRunner& runner);
     void registerLayerOrderTests(test::TestRunner& runner);
     void registerPopupTests(test::TestRunner& runner);
@@ -129,6 +133,7 @@ namespace suites
     void registerTextStepTests(test::TestRunner& runner);
     void registerDriverKeyTests(test::TestRunner& runner);
     void registerTextKeyTests(test::TestRunner& runner);
+    void registerGraphemeTests(test::TestRunner& runner);
     void registerFontDamageTests(test::TestRunner& runner);
     void registerPieceTableTests(test::TestRunner& runner);
     void registerInflateLimitTests(test::TestRunner& runner);

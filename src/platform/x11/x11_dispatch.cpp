@@ -11,10 +11,15 @@ namespace gran::platform::x11
             case Expose: push(EventKind::EXPOSE); break;
             case ClientMessage: clientMessage(event.xclient); break;
             case ConfigureNotify: resized(event); break;
-            case FocusIn: if (_native.input != nullptr) XSetICFocus(_native.input); push(EventKind::FOCUS_GAINED); break;
+            case FocusIn:
+                _native.windowFocused = true;
+                if (_native.input && (!_native.positionedInput || _native.textFocused)) XSetICFocus(_native.input);
+                push(EventKind::FOCUS_GAINED);
+                break;
             // Потеря фокуса: захват XGrabPointer отпускается (контракт платформы; без захвата вызов ничего не делает)
             // A focus loss: the XGrabPointer capture is released (the platform contract; without a grab the call does nothing)
             case FocusOut:
+                _native.windowFocused = false;
                 if (_native.input != nullptr) XUnsetICFocus(_native.input);
                 XUngrabPointer(_native.display, CurrentTime);
                 push(EventKind::FOCUS_LOST);

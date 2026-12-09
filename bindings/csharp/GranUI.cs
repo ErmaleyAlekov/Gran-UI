@@ -80,6 +80,7 @@ internal static class Native
         internal double Value; internal int Checked;
     }
     [DllImport(Library, CallingConvention=CallingConvention.Cdecl)] internal static extern uint gran_abi_version();
+    [DllImport(Library, CallingConvention=CallingConvention.Cdecl)] internal static extern uint gran_version_number();
     [DllImport(Library, CallingConvention=CallingConvention.Cdecl)] internal static extern IntPtr gran_last_error();
     [DllImport(Library, CallingConvention=CallingConvention.Cdecl)] internal static extern void gran_string_free(IntPtr value);
     [DllImport(Library, CallingConvention=CallingConvention.Cdecl)] internal static extern int gran_app_create(ref Options options, out IntPtr result);
@@ -188,7 +189,12 @@ public sealed partial class Application : IDisposable
         finally { Native.gran_string_free(value); }
     }
     public Application(int backend=0, double exitAfter=0, bool warp=false) {
-        if (Native.gran_abi_version() != 1) throw new NotSupportedException("unsupported Gran UI ABI");
+        const uint expectedAbi = 1;
+        if (Native.gran_abi_version() != expectedAbi) throw new NotSupportedException("unsupported Gran UI ABI");
+        var version = typeof(Application).Assembly.GetName().Version!;
+        uint native = Native.gran_version_number();
+        if (native / 1000 % 1000 != version.Minor)
+            System.Diagnostics.Trace.TraceWarning($"Gran UI binding {version} loaded native library {native / 1000000}.{native / 1000 % 1000}.{native % 1000}");
         var options = new Native.Options { Size=(uint)Marshal.SizeOf<Native.Options>(), Backend=backend, ExitAfter=exitAfter, Warp=warp ? 1 : 0 };
         listenerEntry = (key, pointer) => listeners.TryGetValue((long)key, out var handler) ? RunEvent(handler, pointer) : 0;
         releaseListener = key => listeners.TryRemove((long)key, out _);

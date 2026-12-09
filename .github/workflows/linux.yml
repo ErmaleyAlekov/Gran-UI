@@ -28,13 +28,15 @@ on:
     branches: ['**']
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 1 * * *'
 
 permissions:
   contents: read
 
 # Новый push в ту же ветку отменяет устаревший прогон / A new push to the same branch cancels the outdated run
 concurrency:
-  group: linux-${{ github.ref }}
+  group: linux-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'regular' }}
   cancel-in-progress: true
 
 # Выпуск «Берёсты», с которым проверяется движок (тот же, что в macos.yml и windows.yml)
@@ -46,7 +48,7 @@ env:
   CI_LOG: ci.log
   # Пакеты сборки: X11 и заголовки Vulkan; lavapipe — программный Vulkan для GPU-проверок без видеокарты
   # The build packages: X11 and the Vulkan headers; lavapipe is software Vulkan for the GPU checks without a video card
-  GRAN_PACKAGES: libx11-dev libx11-xcb-dev libxcb1-dev libvulkan-dev mesa-vulkan-drivers clang
+  GRAN_PACKAGES: libx11-dev libx11-xcb-dev libxcb1-dev libvulkan-dev mesa-vulkan-drivers vulkan-validationlayers clang
 
 # bash у GitHub — это `bash -eo pipefail`: упавшая команда перед `| tee` роняет шаг
 # GitHub's bash is `bash -eo pipefail`: a failed command before `| tee` fails the step
@@ -58,6 +60,7 @@ jobs:
   # ---- Makefile (GCC): обе архитектуры, всё, что собирается на Linux --------------
   # ---- Makefile (GCC): both architectures, everything that is built on Linux --------------
   make:
+    if: github.event_name != 'schedule'
     name: Linux ${{ matrix.arch }} (Makefile, GCC)
     strategy:
       fail-fast: false
@@ -79,6 +82,8 @@ jobs:
           repository: ErmaleyAlekov/beresta
           ref: ${{ env.BERESTA_REF }}
           path: beresta
+      - name: Binding versions
+        run: python3 gran/tools/release/binding_versions.py --check
       - name: Пакеты / Packages
         run: sudo apt-get update -q && sudo apt-get install -y -q $GRAN_PACKAGES
       - name: «Берёста» / Beresta (libberesta.a)
@@ -112,6 +117,8 @@ jobs:
       - name: GPU-проверки на lavapipe / GPU checks on lavapipe
         timeout-minutes: 25
         working-directory: gran
+        env:
+          GRAN_REQUIRE_GPU_VALIDATION: "1"
         run: make BERESTA_DIR=../beresta test-render 2>&1 | tee -a "$GITHUB_WORKSPACE/$CI_LOG"
       - name: Журнал в аннотации / The log into annotations
         if: failure() || cancelled()
@@ -127,6 +134,7 @@ jobs:
   # ---- CMake (Clang) + ctest c GPU-проверками ----------------------------------
   # ---- CMake (Clang) + ctest with the GPU checks ----------------------------------
   cmake:
+    if: github.event_name != 'schedule'
     name: Linux x86_64 (CMake, Clang)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -141,12 +149,35 @@ jobs:
           path: beresta
       - name: Пакеты / Packages
         run: sudo apt-get update -q && sudo apt-get install -y -q $GRAN_PACKAGES
+      - name: Validate embedded Vulkan shaders
+        working-directory: gran
+        run: |
+          sudo apt-get install -y -q spirv-tools
+          python3 tools/ci/validate_spirv.py
+      - name: Install pinned DXC for Vulkan shaders
+        run: |
+          archive="$RUNNER_TEMP/gran-dxc.tar.gz"
+          curl --fail --location --retry 3 --output "$archive" https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2609/linux_dxc_2026_09_28.x86_x64.tar.gz
+          echo "96faadc7f5c282d2ffda49804beb4c3ee38127bc252b723234e3c5cdf7aa39a1  $archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/gran-dxc"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/gran-dxc"
       - name: CMake + ctest
+        env:
+          GRAN_REQUIRE_GPU_VALIDATION: "1"
         timeout-minutes: 25
         run: |
-          { cmake -S gran -B build -DCMAKE_CXX_COMPILER=clang++ -DGRAN_BERESTA_DIR="$GITHUB_WORKSPACE/beresta" -DGRAN_BUILD_RENDER_TESTS=ON
-            cmake --build build -j"$(nproc)"
+          { cmake -S gran -B build -DCMAKE_CXX_COMPILER=clang++ -DGRAN_BERESTA_DIR="$GITHUB_WORKSPACE/beresta" -DGRAN_BUILD_RENDER_TESTS=ON -DGRAN_DXC="$RUNNER_TEMP/gran-dxc/bin/dxc" &&
+            cmake --build build --target gran_shaders_vulkan &&
+            git -C gran diff --exit-code -- 'src/rhi/shaders_gen/*_spv.cpp' &&
+            cmake --build build -j"$(nproc)" &&
             ctest --test-dir build --output-on-failure; } 2>&1 | tee -a "$GITHUB_WORKSPACE/$CI_LOG"
+      - name: Installed SDK
+        run: |
+          cmake --install build --prefix "$PWD/sdk"
+          cmake -E rename sdk relocated
+          cmake -S gran/tests/package -B consumer -DCMAKE_PREFIX_PATH="$PWD/relocated" -DCMAKE_CXX_COMPILER=clang++
+          cmake --build consumer --parallel 2
+          ctest --test-dir consumer --output-on-failure
       - name: Журнал в аннотации / The log into annotations
         if: failure() || cancelled()
         run: bash gran/tools/ci/annotate_log.sh "$GITHUB_WORKSPACE/$CI_LOG" "Linux CMake"
@@ -154,6 +185,7 @@ jobs:
   # ---- Ядро без окна ОС и GPU (как на macOS) -----------------------------------
   # ---- The core without an OS window and GPU (as on macOS) -----------------------------------
   core:
+    if: github.event_name != 'schedule'
     name: Linux core NATIVE=0 (Clang)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -174,6 +206,11 @@ jobs:
         run: |
           { make -C ../beresta -j"$(nproc)" bin/libberesta.a
             make -j"$(nproc)" NATIVE=0 CXX=clang++ BERESTA_DIR=../beresta all test test-crash; } 2>&1 | tee -a "$GITHUB_WORKSPACE/$CI_LOG"
+      - name: Valgrind parser tests
+        working-directory: gran
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q valgrind
+          valgrind --tool=memcheck --error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite,indirect bin/gran_tests --parsers
       - name: Журнал в аннотации / The log into annotations
         if: failure() || cancelled()
         run: bash gran/tools/ci/annotate_log.sh "$GITHUB_WORKSPACE/$CI_LOG" "Linux core"
@@ -212,7 +249,13 @@ jobs:
       - name: Тесты под санитайзером / Tests under the sanitizer
         timeout-minutes: 25
         working-directory: gran
+        env:
+          GRAN_NIGHTLY_SEED: ${{ github.event_name == 'schedule' && github.run_number || '' }}
         run: |
+          if [[ -n "$GRAN_NIGHTLY_SEED" ]]; then
+            export GRAN_TEST_SEED="$GRAN_NIGHTLY_SEED"
+            echo "GRAN_TEST_SEED=$GRAN_TEST_SEED"
+          fi
           { make -C ../beresta -j"$(nproc)" bin/libberesta.a
             make -j"$(nproc)" DEBUG=1 SANITIZE=${{ matrix.sanitize }} BERESTA_DIR=../beresta test; } 2>&1 | tee -a "$GITHUB_WORKSPACE/$CI_LOG"
       - name: Журнал в аннотации / The log into annotations

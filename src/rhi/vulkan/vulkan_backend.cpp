@@ -1,3 +1,4 @@
+#include "gran/rhi/internal/validation.hpp"
 #include "gran/rhi/vulkan/internal/vulkan_backend_impl.hpp"
 
 namespace gran::rhi
@@ -24,8 +25,9 @@ namespace gran::rhi::vk
         // Системный загрузчик Vulkan подключается здесь, а не при запуске программы
         // The system Vulkan loader is attached here, not at program start
         loadVulkan();
-        createInstance();
-        createDebug();
+        const bool strict = _options.debugLayer && requireGpuValidation();
+        createInstance(strict);
+        createDebug(strict);
         createSurface();
         createDevice();
         createRenderPass();

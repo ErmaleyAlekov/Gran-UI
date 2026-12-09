@@ -44,6 +44,13 @@ namespace
         TEST_ASSERT(gran::render::toContentOffset(node, 3) == 2);
         TEST_ASSERT(gran::render::toContentOffset(node, 6) == 4);
         TEST_ASSERT(gran::render::toContentOffset(node, 9) == 5);
+
+        node.content.text = u8"e\u0301x";
+        TEST_ASSERT(gran::render::displayedText(node) == std::string(gran::render::PASSWORD_MASK) + std::string(gran::render::PASSWORD_MASK));
+        TEST_ASSERT(gran::render::toDisplayOffset(node, 1) == 0);
+        TEST_ASSERT(gran::render::toDisplayOffset(node, 3) == 3);
+        TEST_ASSERT(gran::render::toContentOffset(node, 3) == 3);
+        TEST_ASSERT(gran::render::toContentOffset(node, 6) == 4);
     }
 
     void testDisplayedTextNoPassword()

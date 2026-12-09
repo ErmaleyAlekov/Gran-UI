@@ -69,7 +69,9 @@ namespace gran::render
         text::GlyphAtlas _atlas;
         GradientRamps _ramps;
         Scene _scene;
-        MirroredTexture _atlasTexture;
+        std::vector<MirroredTexture> _atlasTextures;
+        std::vector<rhi::FrameSegment> _pageSegments;
+        void groupAtlasPages();
         MirroredTexture _rampTexture;
     };
 }

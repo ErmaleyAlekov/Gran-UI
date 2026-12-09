@@ -76,6 +76,50 @@ namespace
         }
     }
 
+    void testSpanGraphemeLayout()
+    {
+        gran::text::FontLibrary fonts;
+        const auto style = setupLayoutFont(fonts);
+        const std::string shown = u8"e\u0301x";
+        const std::vector<gran::text::TextRun> runs{{0, 1, style}, {1, 3, style}, {3, 4, style}};
+        const auto result = gran::text::layoutRuns(shown, runs, style, 1, fonts);
+        TEST_ASSERT(result.lines.size() == 2 && result.lines.front().count == 2);
+        TEST_ASSERT(result.glyphs.size() == 3);
+        TEST_ASSERT(result.glyphs[0].cluster == 0 && result.glyphs[0].clusterEnd == 3 && result.glyphs[0].run == 0);
+        TEST_ASSERT(result.glyphs[1].cluster == 0 && result.glyphs[1].clusterEnd == 3 && result.glyphs[1].run == 1);
+        TEST_ASSERT(result.glyphs[2].cluster == 3 && result.glyphs[2].clusterEnd == 4);
+        for (std::size_t index = 0; index < result.carets.size(); ++index)
+        {
+            const auto offset = gran::render::internal::caretStopOffset(result, index, shown);
+            TEST_ASSERT(offset == 0 || offset == 3 || offset == 4);
+        }
+    }
+
+    void testSyntheticLigatureLayout()
+    {
+        gran::text::FontLibrary fonts;
+        const auto style = setupLayoutFont(fonts);
+        gran::text::TextLayout result;
+        auto face = fonts.match(style.family, style.weight, style.italic);
+        TEST_ASSERT(face != nullptr);
+        result.faces.push_back(face);
+        using gran::text::ShapedGlyph;
+        std::vector<ShapedGlyph> glyphs{{face.get(), 0, 5, 0, false, false, false, 0, 2},
+            {face.get(), 0, 3, 2, false, false, false, 0, 3}};
+        gran::text::placeShaped(glyphs, style, 100, result);
+        TEST_ASSERT(result.glyphs.size() == 2 && result.glyphs[0].clusterEnd == 2);
+        TEST_ASSERT(result.carets.size() == 3);
+        TEST_ASSERT(gran::render::internal::caretStopAt(result, 1, "fix").cluster == 0);
+        TEST_ASSERT(gran::render::internal::caretStopAt(result, 2, "fix").cluster == 2);
+        std::swap(glyphs[0], glyphs[1]);
+        gran::text::TextLayout reordered;
+        reordered.faces.push_back(face);
+        reordered.logicalBoundaries = {0, 2, 3};
+        gran::text::placeShaped(glyphs, style, 100, reordered);
+        TEST_ASSERT(reordered.logicalBoundaries.front() == 0 && reordered.glyphs.front().cluster == 2);
+        TEST_ASSERT(gran::render::internal::caretStopAt(reordered, 0, "fix").x == 3);
+    }
+
     void testResourceFontCatalog()
     {
         static const auto font = namedReviewFont();
@@ -250,6 +294,8 @@ namespace suites
     {
         runner.add("text: run boundaries preserve wrapping and bounds", testTextRunBoundaries);
         runner.add("text: CR and split CRLF keep caret boundaries", testCarriageReturnClusters);
+        runner.add("text: grapheme crosses styled runs without splitting caret or wrap", testSpanGraphemeLayout);
+        runner.add("text: synthetic ligature keeps one caret range", testSyntheticLigatureLayout);
         runner.add("font: resource catalog deduplicates and rejects a short directory", testResourceFontCatalog);
         runner.add("font: catalog tries another face and can retry a re-registered font", testFailedFontRegistration);
         runner.add("font: prefers healthy GPOS and falls back from damaged pair data", testGposKerningFallback);

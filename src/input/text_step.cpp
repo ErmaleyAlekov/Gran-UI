@@ -1,3 +1,4 @@
+#include "gran/input/internal/text_cursor.hpp"
 #include "gran/input/internal/text_history.hpp"
 
 #include <algorithm>
@@ -13,7 +14,7 @@ namespace gran::input::internal
 
         // Замена участка и новое выделение; ширина текста влияет на компоновку / Replacing a part and the new selection; the text width affects layout
         ui::NodeContent& replacePart(ui::TextHistory& history, std::size_t position, const std::string& before,
-            const std::string& after)
+            const std::string& after, const std::vector<std::size_t>& lengths)
         {
             if (history.activeField == nullptr)
                 throw std::logic_error("Text history has no active field");
@@ -26,6 +27,10 @@ namespace gran::input::internal
             std::string expected;
             std::string next = editedText(content, position, before.size(), after,
                 [&](const std::string& value) { expected = value; });
+            if (!lengths.empty() && lengths.size() != runLengths(field).size())
+                throw std::logic_error("Rich text history does not match the active field");
+            auto parts = splitRunText(next, lengths);
+            commitRuns(field, parts);
             content.text.swap(next);
             history.expectedText.swap(expected);
             ui::markDirty(field, ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);
@@ -38,24 +43,32 @@ namespace gran::input::internal
         : _history(history), _position(edit.from), _removed(std::move(removed)), _inserted(edit.inserted),
           _caretBefore(field.content.caret), _anchorBefore(field.content.anchor),
           _selectedSuffix(std::min(selectedSuffix, _inserted.size())), _kind(edit.kind),
-          _time(std::chrono::steady_clock::now())
+          _runsBefore(runLengths(field)), _runsAfter(editedRunLengths(field, edit)),
+          _formatBefore(field.content.richFormat), _formatAfter(edit.formatAfter),
+          _typingMovedBefore(field.content.richTypingMoved), _time(std::chrono::steady_clock::now())
     {
     }
 
     // Вставленное заменяется удалённым, выделение — как до правки / The inserted part is replaced with the removed one, the selection is as before the edit
     void TextStep::undo()
     {
-        auto& content = replacePart(_history, _position, _inserted, _removed);
+        auto& content = replacePart(_history, _position, _inserted, _removed, _runsBefore);
         content.caret = _caretBefore;
+        content.richFormat = _formatBefore;
+        content.richTypingMoved = _typingMovedBefore;
         content.anchor = _anchorBefore;
     }
 
     // Повтор восстанавливает выделенный суффикс / Redo restores the selected suffix
     void TextStep::redo()
     {
-        auto& content = replacePart(_history, _position, _removed, _inserted);
+        auto& content = replacePart(_history, _position, _removed, _inserted, _runsAfter);
         content.caret = _position + _inserted.size();
+        content.richFormat = _formatAfter;
+        content.richTypingMoved = false;
         content.anchor = content.caret - _selectedSuffix;
+        content.caret = ceilBoundary(content.text, content.caret);
+        content.anchor = ceilBoundary(content.text, content.anchor);
     }
 
     int TextStep::mergeId() const noexcept

@@ -14,40 +14,44 @@ namespace gran::capi
         class CallbackStep final : public undo::UndoStep
         {
         public:
-            explicit CallbackStep(const gran_undo_step& step);
+            explicit CallbackStep(gran_app* app, const gran_undo_step& step);
             ~CallbackStep() override;
             void undo() override;
             void redo() override;
 
         private:
+            gran_app* _app;
             gran_undo_step _step;
         };
 
-        CallbackStep::CallbackStep(const gran_undo_step& step) : _step(step)
+        CallbackStep::CallbackStep(gran_app* app, const gran_undo_step& step) : _app(app), _step(step)
         {
         }
 
         CallbackStep::~CallbackStep()
         {
+            CallbackScope scope(_app);
             if (_step.release != nullptr)
                 _step.release(_step.user);
         }
 
         void CallbackStep::undo()
         {
+            CallbackScope scope(_app);
             if (_step.undo != nullptr)
                 _step.undo(_step.user);
         }
 
         void CallbackStep::redo()
         {
+            CallbackScope scope(_app);
             if (_step.redo != nullptr)
                 _step.redo(_step.user);
         }
     }
 
-    std::unique_ptr<undo::UndoStep> callbackStep(const gran_undo_step& step)
+    std::unique_ptr<undo::UndoStep> callbackStep(gran_app* app, const gran_undo_step& step)
     {
-        return std::make_unique<CallbackStep>(step);
+        return std::make_unique<CallbackStep>(app, step);
     }
 }

@@ -4,7 +4,8 @@ namespace gran::render
 {
     // Ресурсы создаются по требованию, в первом кадре / The resources are created on demand, in the first frame
     Renderer::Renderer(rhi::RenderBackend& backend, text::FontLibrary& fonts, const std::string& imageDirectory)
-        : _backend(backend), _text(fonts), _images(backend, imageDirectory), _sizer(_text, _images)
+        : _backend(backend), _text(fonts), _images(backend, imageDirectory), _sizer(_text, _images),
+          _atlas(1024, backend.supportsAtlasPages())
     {
     }
 
@@ -12,8 +13,8 @@ namespace gran::render
     // The textures are returned to the backend (it releases them after the frames that read them)
     Renderer::~Renderer()
     {
-        if (_atlasTexture.slot != NO_TEXTURE)
-            _backend.releaseTexture(_atlasTexture.slot);
+        for (const auto& texture : _atlasTextures)
+            if (texture.slot != NO_TEXTURE) _backend.releaseTexture(texture.slot);
         if (_rampTexture.slot != NO_TEXTURE)
             _backend.releaseTexture(_rampTexture.slot);
     }
@@ -44,6 +45,7 @@ namespace gran::render
         resources.documentSelection = marks.documentSelection;
         rhi::FrameData frame;
 
+        _atlas.beginFrame();
         std::uint32_t atlasGeneration = _atlas.generation();
         std::uint32_t rampGeneration = _ramps.generation();
         buildScene(root, window, scale, resources, _scene);
@@ -54,19 +56,20 @@ namespace gran::render
         }
         syncAtlas();
         syncRamps();
+        groupAtlasPages();
         frame.instances = _scene.instances.data();
         frame.instanceCount = static_cast<std::uint32_t>(_scene.instances.size());
         frame.clips = _scene.clips.data();
         frame.clipCount = static_cast<std::uint32_t>(_scene.clips.size());
-        frame.segments = _scene.segments.data();
-        frame.segmentCount = static_cast<std::uint32_t>(_scene.segments.size());
+        frame.segments = _pageSegments.data();
+        frame.segmentCount = static_cast<std::uint32_t>(_pageSegments.size());
         Color clear = _scene.clearColor;
         frame.clearColor[0] = clear.r * clear.a;
         frame.clearColor[1] = clear.g * clear.a;
         frame.clearColor[2] = clear.b * clear.a;
         frame.clearColor[3] = clear.a;
         frame.rampRows = _ramps.capacity();
-        frame.atlasSlot = _atlasTexture.slot;
+        frame.atlasSlot = _atlasTextures.front().slot;
         frame.rampSlot = _rampTexture.slot;
         _text.endFrame();
         return _backend.render(frame);

@@ -30,7 +30,7 @@ gran_status gran_app_post(gran_app* app, gran_task_fn callback, void* user)
     GRAN_CAPI_TRY
     gran::capi::checkApp(app, false);
     gran::capi::require(callback != nullptr);
-    app->application.post(gran::capi::Task{callback, user});
+    app->application.post(gran::capi::Task{app, callback, user});
     GRAN_CAPI_END
 }
 
@@ -43,7 +43,7 @@ gran_status gran_app_timer(gran_app* app, const gran_timer* timer, uint64_t* res
     gran::capi::checkApp(app);
     gran::capi::require(timer != nullptr && result != nullptr && timer->callback != nullptr);
     gran::capi::require(std::isfinite(timer->seconds) && timer->seconds >= 0.0);
-    gran::capi::Task callback{timer->callback, timer->user};
+    gran::capi::Task callback{app, timer->callback, timer->user};
     if (timer->repeat != 0) *result = app->application.setInterval(timer->seconds, callback);
     else *result = app->application.setTimeout(timer->seconds, callback);
     GRAN_CAPI_END

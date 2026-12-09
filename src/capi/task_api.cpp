@@ -17,11 +17,13 @@ namespace
     // Итог: состояние GRAN_TASK_* совпадает с порядком TaskStatus / The outcome: the GRAN_TASK_* status matches the TaskStatus order
     struct CDone
     {
+        gran_app* app;
         gran_task_done_fn callback;
         void* user;
 
         void operator()(gran::TaskOutcome& outcome) const
         {
+            gran::capi::CallbackScope scope(app);
             callback(user, outcome.id, static_cast<int32_t>(outcome.status), outcome.error.c_str());
         }
     };
@@ -29,11 +31,13 @@ namespace
     // Прогресс: строка действительна только во время вызова / The progress: the string is valid only during the call
     struct CProgress
     {
+        gran_app* app;
         gran_task_progress_fn callback;
         void* user;
 
         void operator()(const gran::TaskProgressInfo& info) const
         {
+            gran::capi::CallbackScope scope(app);
             callback(user, info.id, info.fraction, info.text.c_str());
         }
     };
@@ -50,9 +54,9 @@ gran_status gran_app_run_task(gran_app* app, const gran_background* task, uint64
     gran::TaskDone done;
     gran::TaskProgress progress;
     if (task->done != nullptr)
-        done = CDone{task->done, task->user};
+        done = CDone{app, task->done, task->user};
     if (task->progress != nullptr)
-        progress = CProgress{task->progress, task->user};
+        progress = CProgress{app, task->progress, task->user};
     *result = app->application.runTask(CWork{task->work, task->user}, done, progress);
     GRAN_CAPI_END
 }

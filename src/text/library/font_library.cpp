@@ -1,8 +1,9 @@
 #include "gran/text/font_library.hpp"
+#include "gran/text/internal/family_list.hpp"
 
 namespace gran::text
 {
-    namespace
+    namespace internal
     {
         // Список семейств через запятую, без пробелов и кавычек по краям / A comma separated family list without edge spaces and quotes
         std::vector<std::string> splitFamilies(const std::string& families)
@@ -53,7 +54,7 @@ namespace gran::text
     // The families in order; the generic ones unfold into OS names; sans-serif at the end
     std::shared_ptr<const FontFace> FontLibrary::match(const std::string& families, int weight, bool italic)
     {
-        std::vector<std::string> names = splitFamilies(families);
+        std::vector<std::string> names = internal::splitFamilies(families);
 
         names.push_back("sans-serif");
         for (const std::string& family : names)

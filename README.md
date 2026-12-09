@@ -68,6 +68,25 @@ ctest --test-dir build --output-on-failure
 
 ---
 
+## Подключение через CMake на Windows и Linux
+
+После сборки выполните `cmake --install build --config Release --prefix <каталог-SDK>`.
+Укажите этот каталог в `CMAKE_PREFIX_PATH` внешнего проекта. Статическая библиотека
+и заголовки «Берёсты» входят в комплект. Для C++ используйте совместимый компилятор и CRT.
+
+```cmake
+find_package(GranUI CONFIG REQUIRED)
+if(MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "${GranUI_MSVC_RUNTIME_LIBRARY}")
+endif()
+add_executable(example main.cpp)
+target_link_libraries(example PRIVATE GranUI::gran)
+```
+
+При сборке с C ABI пакет также предоставляет `GranUI::gran_c`. На Windows установите DLL
+рядом с программой или добавьте каталог SDK `bin` в `PATH`. На Linux статический пакет
+также доступен через `pkg-config --cflags --libs gran-ui`.
+
 ## Документация
 
 - [Руководство: разметка, стили и программный интерфейс](docs/guide.md)

@@ -20,6 +20,8 @@ namespace gran::rhi::dx11
         for (UINT index = 0; index < frame.segmentCount; ++index)
         {
             const FrameSegment& segment = frame.segments[index];
+            const auto atlas = segment.atlasOr(frame.atlasSlot);
+            if (atlas >= _textures.size() || !_textures[atlas].resource) invalid("segment atlas");
             if (segment.first > frame.instanceCount || segment.count > frame.instanceCount - segment.first
                 || !std::isfinite(segment.backdropRadius) || segment.backdropRadius < 0)
                 invalid("segment");

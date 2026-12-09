@@ -69,6 +69,19 @@ namespace gran::render::internal
         return float(row()) * step;
     }
 
+    platform::ImeAnchor editorImeAnchor(TextEngine& engine, const ui::Node& node)
+    {
+        const auto box = contentRect(node);
+        auto cursor = locate(engine, node, node.content.caret);
+        const auto step = cursor.editor.style.size * cursor.editor.style.lineHeight;
+        const auto origin = box.y + float(cursor.editor.rows.start(cursor.line) * double(step) - node.layout.scrollOffset.y);
+        const auto x = box.x + cursor.editor.gutter + cursor.stop.x;
+        const auto y = origin + cursor.stop.line * step;
+        const auto& lines = cursor.shaped.layout.lines;
+        const auto baseline = cursor.stop.line < lines.size() ? origin + lines[cursor.stop.line].baseline : y + step;
+        return {{x, y, 1.5f, step}, {x, baseline}};
+    }
+
     std::size_t editorEdge(TextEngine& engine, const ui::Node& node, std::size_t offset, bool end)
     {
         auto cursor = locate(engine, node, offset);

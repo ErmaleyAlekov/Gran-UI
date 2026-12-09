@@ -42,6 +42,7 @@ namespace gran::text
         bool breakAfter = false;
         bool newline = false;
         std::uint16_t run = 0;
+        std::uint32_t clusterEnd = 0;
     };
 
     // Глиф на месте: x — от левого края блока, y — базовая линия строки, run — номер участка (TextRun)
@@ -54,6 +55,7 @@ namespace gran::text
         float y = 0.0f;
         std::uint32_t cluster = 0;
         std::uint16_t run = 0;
+        std::uint32_t clusterEnd = 0;
     };
 
     /*
@@ -103,6 +105,9 @@ namespace gran::text
         float fontSize = 0.0f;
         float width = 0.0f;
         float height = 0.0f;
+        // Границы кластеров в логическом порядке; glyphs и carets идут в порядке отрисовки.
+        // Logical cluster boundaries; glyphs and carets follow display order.
+        std::vector<std::size_t> logicalBoundaries;
     };
 
     // ---- text_shaper.cpp ----

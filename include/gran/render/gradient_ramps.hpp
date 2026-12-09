@@ -32,6 +32,8 @@ namespace gran::render
 
         // Изменённые строки с прошлого вызова; false — изменений нет / The rows changed since the last call; false — no changes
         bool takeDirty(std::uint32_t& firstRow, std::uint32_t& rowCount);
+        // Диапазон до подтверждения загрузки / Pending rows until upload succeeds
+        bool dirtyRegion(std::uint32_t& firstRow, std::uint32_t& rowCount) const noexcept;
 
         // Ёмкость в строках, пиксели, поколение / The capacity in rows, the pixels, the generation
         std::uint32_t capacity() const noexcept;

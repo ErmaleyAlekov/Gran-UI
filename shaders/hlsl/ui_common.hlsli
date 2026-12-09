@@ -138,6 +138,7 @@ VK_BINDING(2, 0) SamplerState linearSampler : register(s0, space0);
 VK_BINDING(0, 1) Texture2D textures[] : register(t0, space1);
 #define GRAN_ATLAS textures[NonUniformResourceIndex(frame.atlasSlot)]
 #define GRAN_RAMP textures[NonUniformResourceIndex(frame.rampSlot)]
+#define GRAN_INDEXED_IMAGES 1
 #define GRAN_IMAGE(slot) textures[NonUniformResourceIndex(slot)]
 #define GRAN_BACKDROP textures[TEXTURE_BACKDROP]
 #define GRAN_BLUR_SOURCE textures[NonUniformResourceIndex(frame.instanceBase)]

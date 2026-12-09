@@ -50,7 +50,7 @@ namespace gran::platform::x11
                 ::poll(&descriptor, 1, 10);
             }
             while (!_clipboardReady && std::chrono::steady_clock::now() < deadline && XPending(_native.display) != 0)
-            { XEvent event{}; XNextEvent(_native.display, &event); if (!XFilterEvent(&event, _native.window)) dispatch(event); }
+            { XEvent event{}; XNextEvent(_native.display, &event); if (!XFilterEvent(&event, None)) dispatch(event); }
         }
         _clipboardReadTime = CurrentTime;
         return _clipboardReply;

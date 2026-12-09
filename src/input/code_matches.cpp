@@ -1,4 +1,5 @@
 #include "gran/input/internal/code_search.hpp"
+#include "gran/input/internal/text_cursor.hpp"
 #include "gran/input/internal/text_history.hpp"
 #include "gran/text/internal/piece_table.hpp"
 #include "gran/utils/utf8.hpp"
@@ -43,8 +44,8 @@ namespace gran::input
         if (index == std::string::npos) return false;
         ui::revealCodeRange(editor, index, index + query.size());
         field.codeMatch = {index, index + query.size(), version};
-        field.anchor = index;
-        field.caret = index + query.size();
+        field.anchor = internal::floorBoundary(field.text, index);
+        field.caret = internal::ceilBoundary(field.text, index + query.size());
         internal::breakTyping(editor);
         ui::markDirty(editor, ui::DIRTY_PAINT);
         return true;

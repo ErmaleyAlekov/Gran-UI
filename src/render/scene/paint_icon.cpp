@@ -93,8 +93,9 @@ namespace gran::render::internal
         if (entry == nullptr)
             return;
         GpuInstance instance = placeInstance(state, Rect{0.0f, 0.0f, 1.0f, 1.0f}, context.scale, unit);
-        float atlasSize = static_cast<float>(context.resources.atlas.size());
+        float atlasSize = static_cast<float>(context.resources.atlas.page(entry->page).size());
         instance.kind = KIND_GLYPH;
+        instance.paint[0] = entry->page;
         instance.fill = colorPackPremultiplied(color);
         placeRaster(instance, *entry, box, state, rasterScale, device / rasterScale);
         instance.extra[0] = entry->x / atlasSize;

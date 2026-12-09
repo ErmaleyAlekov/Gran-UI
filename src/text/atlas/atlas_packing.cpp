@@ -5,7 +5,7 @@
 namespace gran::text
 {
     // Поколение атласа / The atlas generation
-    std::uint32_t GlyphAtlas::generation() const noexcept
+    std::uint32_t GlyphAtlasPage::generation() const noexcept
     {
         return _generation;
     }
@@ -19,7 +19,7 @@ namespace gran::text
     ** (otherwise small glyphs would eat the room of tall shelves); otherwise — a new shelf at the bottom.
     ** There is 1 empty pixel between rasters so linear sampling does not catch the neighbours.
     */
-    bool GlyphAtlas::pack(std::uint32_t width, std::uint32_t height, std::uint32_t& x, std::uint32_t& y)
+    bool GlyphAtlasPage::pack(std::uint32_t width, std::uint32_t height, std::uint32_t& x, std::uint32_t& y)
     {
         std::uint32_t bottom = 0;
 
@@ -44,7 +44,7 @@ namespace gran::text
 
     // Строки старого атласа переносятся в больший; координаты глифов не меняются
     // The old atlas rows move into the larger one; the glyph coordinates stay the same
-    bool GlyphAtlas::grow()
+    bool GlyphAtlasPage::grow()
     {
         if (_size >= MAX_SIZE)
             return false;
@@ -60,9 +60,8 @@ namespace gran::text
     }
 
     // Всё заново: старые записи недействительны, поколение меняется / Everything anew: the old entries are invalid, the generation changes
-    void GlyphAtlas::reset()
+    void GlyphAtlasPage::reset()
     {
-        _entries.clear();
         _shelves.clear();
         std::fill(_pixels.begin(), _pixels.end(), std::uint8_t{0});
         _generation += 1;
@@ -73,7 +72,7 @@ namespace gran::text
     }
 
     // Пиксели атласа построчно / The atlas pixels row by row
-    const std::uint8_t* GlyphAtlas::pixels() const noexcept
+    const std::uint8_t* GlyphAtlasPage::pixels() const noexcept
     {
         return _pixels.data();
     }

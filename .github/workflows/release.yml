@@ -68,6 +68,8 @@ jobs:
       version: ${{ steps.read.outputs.version }}
     steps:
       - uses: actions/checkout@v5
+      - name: Binding metadata
+        run: python3 tools/release/binding_versions.py --check
       - id: read
         name: Версия из gran_version.h / The version from gran_version.h
         run: |

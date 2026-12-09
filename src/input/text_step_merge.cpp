@@ -34,7 +34,7 @@ namespace gran::input::internal
     bool TextStep::mergeWith(const undo::UndoStep& next)
     {
         const auto* candidate = dynamic_cast<const TextStep*>(&next);
-        if (candidate == nullptr)
+        if (candidate == nullptr || _runsAfter != candidate->_runsBefore)
             return false;
         const TextStep& step = *candidate;
         TextEdit edit{step._position, step._position + step._removed.size(), step._inserted, step._kind};
@@ -43,6 +43,7 @@ namespace gran::input::internal
             return false;
         if (!continues(_kind, _position, _position + _inserted.size(), edit))
             return false;
+        auto nextRuns = step._runsAfter;
         if (_kind == EditKind::TYPING)
             _inserted += step._inserted;
         else if (_kind == EditKind::ERASE_BACK)
@@ -52,6 +53,8 @@ namespace gran::input::internal
         }
         else
             _removed += step._removed;
+        _runsAfter.swap(nextRuns);
+        _formatAfter = step._formatAfter;
         _selectedSuffix = step._selectedSuffix;
         _time = step._time;
         return true;

@@ -1,6 +1,7 @@
 #include "gran/input/internal/text_history.hpp"
 #include "gran/input/internal/text_cursor.hpp"
 #include "gran/utils/utf8.hpp"
+#include "gran/ui/rich_format.hpp"
 
 #include <algorithm>
 #include <memory>
@@ -66,6 +67,16 @@ namespace gran::input::internal
             return false;
         if (!content.inputMask.empty() && !matchesMask(std::string(content.text).replace(from, to - from, edit.inserted), content.inputMask))
             return false;
+        std::vector<std::string> parts;
+        TextEdit actual{from, to, edit.inserted, edit.kind};
+        if (ui::hasSpans(input))
+        {
+            syncEditorRuns(input);
+            actual.formatAfter = ui::replaceRichFormat(input, from, to, edit.inserted.size());
+            const auto lengths = editedRunLengths(input, actual);
+            if (!ui::fitsRichLayout(lengths, actual.formatAfter.get())) return false;
+            parts = splitRunText(std::string(content.text).replace(from, to - from, edit.inserted), lengths);
+        }
         if (content.undoable)
         {
             std::string expected;
@@ -73,7 +84,7 @@ namespace gran::input::internal
             std::string next = editedText(content, from, to - from, edit.inserted, [&](const std::string& value)
             {
                 expected = value;
-                history = recordEdit(input, TextEdit{from, to, edit.inserted, edit.kind}, selectedSuffix);
+                history = recordEdit(input, actual, selectedSuffix);
             });
             content.text.swap(next);
             history->expectedText.swap(expected);
@@ -87,14 +98,20 @@ namespace gran::input::internal
                 content.text.replace(from, to - from, edit.inserted);
             content.history.reset();
         }
+        commitRuns(input, parts);
+        content.richFormat = std::move(actual.formatAfter);
+        content.richTypingMoved = false;
         content.caret = from + edit.inserted.size();
         content.anchor = content.caret - std::min(selectedSuffix, edit.inserted.size());
+        content.caret = ceilBoundary(content.text, content.caret);
+        content.anchor = ceilBoundary(content.text, content.anchor);
         textChanged(state, input);
         return true;
     }
 
     void breakTyping(ui::Node& node) noexcept
     {
+        node.content.richTypingMoved = true;
         if (node.content.history)
             node.content.history->steps.breakMerge();
     }

@@ -28,6 +28,8 @@ namespace gran::markup { class FormDocument; }
 namespace gran::ui
 {
     struct GridState;
+    struct RichFormat;
+    struct RichBlock;
     struct ChartState;
     struct GaugeSpec;
     enum class WizardPart : std::uint8_t { NONE, DIALOG, PAGE, FOOTER, BACK, NEXT, CANCEL };
@@ -343,6 +345,10 @@ namespace gran::ui
         // Input, TextArea: the edit history for Ctrl+Z / Ctrl+Y; created on the first edit, reset by a value from code.
         // shared_ptr — for copying the content (the list template copies); a node copy does not share the history (copyTree drops it).
         std::shared_ptr<TextHistory> history;
+        // Неизменяемые правки начертания поверх исходных Span / Immutable font edits over the original Span nodes
+        std::shared_ptr<const RichFormat> richFormat;
+        std::shared_ptr<const RichBlock> richBlock;
+        bool richTypingMoved = false;
         // DataGrid: столбцы, их ширины, текущий столбец и сортировка (ui/data_grid.hpp); у прочих узлов — nullptr
         // DataGrid: the columns, their widths, the current column and the sort (ui/data_grid.hpp); nullptr for other nodes
         std::shared_ptr<GridState> grid;

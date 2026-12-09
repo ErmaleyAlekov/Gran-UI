@@ -17,10 +17,15 @@ namespace gran::capi
         gran_event event{target.c_str(), modelName.c_str(), index, textValue.c_str(), option.c_str(),
             payload.c_str(), node.content.value, 0};
         if (node.content.checked) event.checked = 1;
+        CallbackScope scope(app);
         callback(user, &event);
     }
 
     void Action::operator()(ui::Node& node) const { deliver(node, ""); }
     void Action::operator()(ui::Node& node, const std::string& message) const { deliver(node, message); }
-    void Task::operator()() const { callback(user); }
+    void Task::operator()() const
+    {
+        CallbackScope scope(app);
+        callback(user);
+    }
 }

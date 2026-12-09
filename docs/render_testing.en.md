@@ -40,8 +40,8 @@ bin/gran_render_tests --d3d12 --hardware --tolerance 3 --output scratchpad/rende
 
 Each channel of RGBA8 is compared; the default tolerance is 2. Any pixel outside the tolerance, size mismatch,
 missing baseline, GPU error, or debug layer error results in a non-zero return code.
-D3D12 checks ERROR/CORRUPTION severity; D3D11 additionally fails on warnings.
-The debug layer is enabled if Windows Graphics Tools are present; its absence is allowed.
+D3D11 fails on warnings. D3D12 reports errors and corruption and includes warnings in strict mode.
+Normal runs use Windows Graphics Tools when available. CI requires them.
 A failed frame is saved; the output shows the number of mismatched pixels and the maximum channel difference.
 `max` can be non-zero on success if the difference is within the tolerance.
 
@@ -60,7 +60,7 @@ ctest --test-dir build --output-on-failure
 
 On Windows, `gran_render_d3d12` and `gran_render_d3d11` are added. Frames are located in the build folder,
 baselines are read from the sources. For multi-configuration builds, add `--config Release` and `ctest -C Release`.
-The set is designed for Windows 10/11; Linux/macOS do not yet have a ready-made graphics backend.
+These baselines target Windows 10/11. Linux uses the separate `gran_linux_tests` target for Vulkan.
 
 ## Updating Baselines
 
@@ -99,3 +99,17 @@ Keys can be mixed with positional sizes after the two paths.
 A debug layer error terminates the tool with a non-zero code.
 Compilers are needed only when changing HLSL: `make shaders` (DXIL/dxc), `make shaders-dx11` (DXBC/fxc);
 CMake — `gran_shaders` and `gran_shaders_dx11`.
+
+## R.4 acceptance checks
+
+The backend samples GPU validation flags at creation. On Linux, the host must synchronize process environment changes with backend creation. The next backend reads the flags again. Clearing the strict flag removes the GPU-Based Validation requirement for the new backend. Windows reads the flags from the Win32 process environment.
+
+Run the GPU tests with `GRAN_REQUIRE_GPU_VALIDATION=1`. On Windows, install DirectX Graphics Tools.
+D3D12 requires GPU-Based Validation and reads the message queue after the frame fence. On Linux,
+the Khronos validation layer must support synchronization validation and debug reporting.
+
+On Linux, run `python3 tools/ci/validate_spirv.py` to validate all five embedded modules with `spirv-val`.
+The script also uses `spirv-dis` to compare UI member offsets and array strides with the C++ layout assertions.
+Both tools are part of SPIRV-Tools. Rebuilding Vulkan shaders additionally requires DXC with SPIR-V support.
+For the parser suites, run
+`valgrind --leak-check=full --errors-for-leak-kinds=definite,indirect --error-exitcode=1 bin/gran_tests --parsers`.

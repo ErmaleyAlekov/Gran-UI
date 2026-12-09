@@ -19,12 +19,14 @@ namespace gran::rhi::dx12
     {
         bool valid = frame.clipCount >= 1 && frame.clips != nullptr
             && (frame.instanceCount == 0 || frame.instances != nullptr)
-            && (frame.segmentCount == 0 || frame.segments != nullptr) && frame.rampRows >= 1;
+            && (frame.segmentCount == 0 || frame.segments != nullptr) && frame.rampRows >= 1
+            && _textures.contains(frame.rampSlot, frame.rampRows) && _textures.contains(frame.atlasSlot);
 
         for (std::uint32_t index = 0; valid && index < frame.segmentCount; ++index)
         {
             const FrameSegment& segment = frame.segments[index];
-            valid = segment.first <= frame.instanceCount && segment.count <= frame.instanceCount - segment.first;
+            valid = _textures.contains(segment.atlasOr(frame.atlasSlot))
+                && segment.first <= frame.instanceCount && segment.count <= frame.instanceCount - segment.first;
         }
         if (!valid)
             throw GpuException(ErrorCode::INVALID_ARGUMENT, i18n::format(i18n::Message::GPU_BUFFER_OVERFLOW,
@@ -62,7 +64,7 @@ namespace gran::rhi::dx12
         _frameIndex = (_frameIndex + 1) % FRAMES_IN_FLIGHT;
         if (_context.debug)
         {
-            for (std::string& message : drainDebugMessages(_context.device.get()))
+            for (std::string& message : drainDebugMessages(_context.device.get(), _context.strictValidation))
                 _diagnostics.push_back(std::move(message));
         }
         if (isDeviceLoss(presented))

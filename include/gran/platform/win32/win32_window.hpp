@@ -64,6 +64,8 @@ namespace gran::platform::win32
 
         // ---- win32_cursor.cpp ----
         void setCursor(CursorShape shape) override;
+        void setImeAnchor(const ImeAnchor& anchor) override;
+        void applyImeAnchor(DWORD lists) noexcept;
 
         // ---- win32_commands.cpp ----
         void minimize() override;
@@ -108,6 +110,10 @@ namespace gran::platform::win32
 
         // Состояние для обработчиков сообщений / The state for the message handlers
         HWND window = nullptr;
+        RECT imeArea{};
+        POINT imeBaseline{};
+        bool imePositioned = false;
+        DWORD imeLists = 0;
         float currentScale = 1.0f;
         bool sizing = false;
         bool trackingLeave = false;

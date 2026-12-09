@@ -214,7 +214,8 @@ namespace gran::i18n
             {Message::GPU_NO_WINDOW, "{0}: the window surface is not a CAMetalLayer (the Cocoa window nativeHandle)"},
             {Message::PLATFORM_MENU_QUIT, "Quit {0}"},
             {Message::SETTINGS_ATTRIBUTE_SKIPPED, "the saved attribute {1} of the node \"{0}\" is skipped: {2}"},
-            {Message::GRID_FILTER_PLACEHOLDER, "Filter"}
+            {Message::GRID_FILTER_PLACEHOLDER, "Filter"},
+            {Message::GLYPH_ATLAS_FULL, "All glyph atlas pages are in use by this frame; additional glyphs cannot be drawn."}
         };
     }
 

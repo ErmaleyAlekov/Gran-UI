@@ -669,6 +669,7 @@
       <xs:element name="NumberBox" type="SliderType"/>
       <xs:element name="TextArea" type="TextAreaType"/>
       <xs:element name="CodeEditor" type="CodeEditorType"/>
+      <xs:element name="RichTextEditor" type="RichTextEditorType"/>
       <xs:element name="Popup" type="PopupType"/>
       <xs:element name="MenuItem" type="MenuItemType"/>
       <xs:element name="WebView" type="WebViewType"/>
@@ -1061,6 +1062,20 @@
         <xs:attribute name="onSubmit" type="Action"/>
         <xs:assert test="not(@value and text()[normalize-space(.)])"/>
         <xs:assert test="not(@maxLength) or not(@value) or string-length(@value) &lt;= @maxLength"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="RichTextEditorType" mixed="true">
+    <xs:complexContent>
+      <xs:extension base="ElementBase">
+        <xs:sequence>
+          <xs:element name="Span" type="SpanType" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+        <xs:attribute name="readOnly" type="xs:boolean"/>
+        <xs:attribute name="undo" type="xs:boolean"/>
+        <xs:attribute name="rows" type="xs:positiveInteger"/>
+        <xs:attribute name="onChange" type="Action"/>
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>

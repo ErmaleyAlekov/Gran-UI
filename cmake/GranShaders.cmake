@@ -60,10 +60,15 @@ if(GRAN_DXC)
         list(GET parts 2 entry)
         list(GET parts 3 symbol)
         list(APPEND commands
-            COMMAND "${GRAN_DXC}" -nologo -T ${profile} -E ${entry} -O3 -Fo "${temporary}/${name}.dxil" "${source}"
+            COMMAND "${GRAN_DXC}" -nologo -Wall -WX -T ${profile} -E ${entry} -O3 -Fo "${temporary}/${name}.dxil" "${source}"
             COMMAND gran_embed "${temporary}/${name}.dxil"
                 "${CMAKE_CURRENT_SOURCE_DIR}/src/rhi/shaders_gen/${name}_dxil.cpp" ${symbol})
     endforeach()
+    list(APPEND commands
+        COMMAND "${GRAN_DXC}" -nologo -Wall -WX -T ps_6_0 -E psClear -O3 -Fo "${temporary}/clear_ps.dxil"
+            "${CMAKE_CURRENT_SOURCE_DIR}/shaders/hlsl/offscreen_clear.hlsl"
+        COMMAND gran_embed "${temporary}/clear_ps.dxil"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/rhi/shaders_gen/clear_ps_dxil.cpp" CLEAR_PS_DXIL)
     add_custom_target(gran_shaders ${commands} DEPENDS gran_embed WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
         COMMENT "HLSL → DXIL → src/rhi/shaders_gen" VERBATIM)
 else()

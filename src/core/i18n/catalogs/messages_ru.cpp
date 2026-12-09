@@ -214,7 +214,8 @@ namespace gran::i18n
             {Message::GPU_NO_WINDOW, "{0}: поверхность окна — не CAMetalLayer (nativeHandle окна Cocoa)"},
             {Message::PLATFORM_MENU_QUIT, "Завершить {0}"},
             {Message::SETTINGS_ATTRIBUTE_SKIPPED, "сохранённый атрибут {1} узла \"{0}\" пропущен: {2}"},
-            {Message::GRID_FILTER_PLACEHOLDER, "Фильтр"}
+            {Message::GRID_FILTER_PLACEHOLDER, "Фильтр"},
+            {Message::GLYPH_ATLAS_FULL, "Все страницы атласа заняты текущим кадром. Дополнительные глифы не помещаются."}
         };
     }
 

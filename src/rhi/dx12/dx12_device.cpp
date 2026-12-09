@@ -3,7 +3,8 @@
 #include "gran/core/i18n.hpp"
 #include "gran/rhi/adapter_choice.hpp"
 
-#include <cstdlib>
+#include "gran/rhi/internal/validation.hpp"
+
 #include <string>
 
 namespace gran::rhi::dx12
@@ -17,19 +18,25 @@ namespace gran::rhi::dx12
         ** The D3D12 debug layer before the device is created; GPU-Based Validation — by the
         ** GRAN_GPU_VALIDATION=1 environment variable (slow, catches out-of-bounds reads in shaders).
         */
-        bool enableDebugLayer()
+        bool enableDebugLayer(bool required)
         {
             ComRef<ID3D12Debug> debug;
             ComRef<ID3D12Debug1> validation;
-            const char* gpuValidation = std::getenv("GRAN_GPU_VALIDATION");
+            wchar_t gpuValidation[2]{};
+            const bool wantValidation = GetEnvironmentVariableW(L"GRAN_GPU_VALIDATION", gpuValidation, 2) == 1
+                && gpuValidation[0] == L'1';
 
-            if (FAILED(D3D12GetDebugInterface(__uuidof(ID3D12Debug), reinterpret_cast<void**>(debug.put()))))
+            const auto result = D3D12GetDebugInterface(__uuidof(ID3D12Debug), reinterpret_cast<void**>(debug.put()));
+            if (required) GRAN_CHECK_HR(result);
+            if (FAILED(result))
                 return false;
             debug->EnableDebugLayer();
-            bool wantValidation = gpuValidation != nullptr && gpuValidation[0] == '1' && gpuValidation[1] == '\0';
-            if (wantValidation && SUCCEEDED(debug->QueryInterface(__uuidof(ID3D12Debug1),
-                reinterpret_cast<void**>(validation.put()))))
-                validation->SetEnableGPUBasedValidation(TRUE);
+            if (wantValidation || required)
+            {
+                const auto hr = debug->QueryInterface(__uuidof(ID3D12Debug1), reinterpret_cast<void**>(validation.put()));
+                if (required) GRAN_CHECK_HR(hr);
+                if (SUCCEEDED(hr)) validation->SetEnableGPUBasedValidation(TRUE);
+            }
             return true;
         }
 
@@ -109,7 +116,8 @@ namespace gran::rhi::dx12
         ComRef<IDXGIFactory5> factory5;
         D3D12_COMMAND_QUEUE_DESC queueDesc{};
 
-        context.debug = debug && enableDebugLayer();
+        context.strictValidation = debug && requireGpuValidation();
+        context.debug = debug && enableDebugLayer(context.strictValidation);
         if (context.debug)
             factoryFlags = DXGI_CREATE_FACTORY_DEBUG;
         GRAN_CHECK_HR(CreateDXGIFactory2(factoryFlags, __uuidof(IDXGIFactory4), reinterpret_cast<void**>(context.factory.put())));

@@ -30,9 +30,15 @@ namespace gran::text
             ShapedGlyph dots{&primary, primary.glyphIndex(0x2026), 0.0f, 0, false, false, false};
             dots.advance = primary.advance(dots.glyph) * style.size / primary.metrics().unitsPerEm;
             while (last > first && (glyphs[last - 1].space || lineWidth(glyphs, first, last) + dots.advance > maxWidth))
-                --last;
+            {
+                const auto cluster = glyphs[last - 1].cluster;
+                do { --last; } while (last > first && glyphs[last - 1].cluster == cluster);
+            }
             if (last < glyphs.size())
+            {
                 dots.cluster = glyphs[last].cluster;
+                dots.clusterEnd = glyphs.back().clusterEnd;
+            }
             glyphs.erase(glyphs.begin() + static_cast<std::ptrdiff_t>(last), glyphs.end());
             glyphs.push_back(dots);
             bounds.back() = glyphs.size();
@@ -77,9 +83,10 @@ namespace gran::text
             for (std::size_t index = line.first; index < line.first + line.count; ++index)
             {
                 const ShapedGlyph& glyph = glyphs[index];
-                layout.carets.push_back(CaretStop{glyph.cluster, x, number});
+                if (index == line.first || glyphs[index - 1].cluster != glyph.cluster)
+                    layout.carets.push_back(CaretStop{glyph.cluster, x, number});
                 if (!glyph.space && !glyph.newline)
-                    layout.glyphs.push_back(PositionedGlyph{glyph.face, glyph.glyph, x, line.baseline, glyph.cluster, glyph.run});
+                    layout.glyphs.push_back(PositionedGlyph{glyph.face, glyph.glyph, x, line.baseline, glyph.cluster, glyph.run, glyph.clusterEnd});
                 x += glyph.advance;
                 if (glyph.space)
                     x += perSpace;

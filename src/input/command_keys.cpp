@@ -62,7 +62,11 @@ namespace gran::input
             if (chord == ALT_GR)
                 return os != platform::HostOs::MACOS;
             if (chord == platform::MODIFIER_CONTROL)
+            {
+                if (event.modifiers == platform::MODIFIER_CONTROL && (event.key == platform::Key::B || event.key == platform::Key::I))
+                    return field.kind == ui::ElementKind::TEXT_AREA && ui::hasSpans(field);
                 return editingChord(field, event.key, os);
+            }
             return false;
         }
 

@@ -1,5 +1,6 @@
 #include "gran/text/internal/text_internal.hpp"
 #include "gran/utils/utf8.hpp"
+#include "gran/text/grapheme.hpp"
 #include "gran/core/gran_exception.hpp"
 #include "gran/core/i18n.hpp"
 
@@ -89,7 +90,7 @@ namespace gran::text
     }
 
     // Кернинг прибавляется к предыдущему глифу того же начертания / The kerning is added to the previous glyph of the same face
-    std::vector<ShapedGlyph> shapeText(std::string_view text, const TextStyle& style, FontLibrary& fonts,
+    std::vector<ShapedGlyph> shapeScalars(std::string_view text, const TextStyle& style, FontLibrary& fonts,
         std::vector<std::shared_ptr<const FontFace>>& faces)
     {
         std::vector<Symbol> symbols = decodeAll(text);
@@ -111,6 +112,28 @@ namespace gran::text
                     * style.size / shaped.face->metrics().unitsPerEm;
             glyphs.push_back(shaped);
         }
+        return glyphs;
+    }
+
+    void assignClusters(std::vector<ShapedGlyph>& glyphs, const std::vector<std::size_t>& boundaries)
+    {
+        auto end = boundaries.begin() + 1;
+        for (auto& glyph : glyphs)
+        {
+            if (glyph.cluster < *(end - 1))
+                end = std::upper_bound(boundaries.begin(), end, glyph.cluster);
+            else
+                while (*end <= glyph.cluster) ++end;
+            glyph.clusterEnd = static_cast<std::uint32_t>(*end);
+            glyph.cluster = static_cast<std::uint32_t>(*(end - 1));
+        }
+    }
+
+    std::vector<ShapedGlyph> shapeText(std::string_view text, const TextStyle& style, FontLibrary& fonts,
+        std::vector<std::shared_ptr<const FontFace>>& faces)
+    {
+        auto glyphs = shapeScalars(text, style, fonts, faces);
+        assignClusters(glyphs, graphemeBoundaries(text));
         return glyphs;
     }
 }

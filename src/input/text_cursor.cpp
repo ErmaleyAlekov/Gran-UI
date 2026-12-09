@@ -2,40 +2,34 @@
 #include "gran/input/internal/code_search.hpp"
 #include "gran/markup/form.hpp"
 
+#include "gran/text/grapheme.hpp"
+
 #include <algorithm>
 
 namespace gran::input::internal
 {
-    namespace
-    {
-        // Байт продолжения UTF-8 (10xxxxxx) / A UTF-8 continuation byte (10xxxxxx)
-        bool isContinuation(char byte) noexcept
-        {
-            return (static_cast<unsigned char>(byte) & 0xC0) == 0x80;
-        }
-    }
-
-    // Назад через байты продолжения / Backward through the continuation bytes
     std::size_t previousBoundary(const std::string& text, std::size_t position) noexcept
     {
-        position = std::min(position, text.size());
-        if (position == 0)
-            return 0;
-        --position;
-        while (position > 0 && isContinuation(text[position]))
-            --position;
-        return position;
+        return gran::text::previousGrapheme(text, position);
     }
 
-    // Вперёд через байты продолжения / Forward through the continuation bytes
     std::size_t nextBoundary(const std::string& text, std::size_t position) noexcept
     {
-        if (position >= text.size())
-            return text.size();
-        ++position;
-        while (position < text.size() && isContinuation(text[position]))
-            ++position;
-        return position;
+        return gran::text::nextGrapheme(text, position);
+    }
+
+    std::size_t ceilBoundary(const std::string& text, std::size_t position) noexcept
+    {
+        if (position == 0 || position >= text.size()) return std::min(position, text.size());
+        return nextBoundary(text, previousBoundary(text, position));
+    }
+
+    std::size_t floorBoundary(const std::string& text, std::size_t position) noexcept
+    {
+        if (position == 0 || position >= text.size()) return std::min(position, text.size());
+        const auto previous = previousBoundary(text, position);
+        if (nextBoundary(text, previous) == position) return position;
+        return previous;
     }
 
     // Ширина текста влияет на компоновку (auto-размер), поэтому DIRTY_LAYOUT / The text width affects layout (an auto size), hence DIRTY_LAYOUT
@@ -44,7 +38,8 @@ namespace gran::input::internal
         if (input.content.searchPart == ui::SearchPart::QUERY && input.parent && input.parent->content.codeEditor)
         {
             auto& owner = *input.parent;
-            if (owner.content.codeMatch.version) owner.content.caret = std::min(owner.content.codeMatch.begin, owner.content.text.size());
+            if (owner.content.codeMatch.version)
+                owner.content.caret = floorBoundary(owner.content.text, owner.content.codeMatch.begin);
             owner.content.codeMatch = {};
             findCodeMatch(owner, false);
         }

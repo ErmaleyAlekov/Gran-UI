@@ -7,15 +7,17 @@ namespace gran::render::internal
     /*
     ** Место каретки для байта показа caret. Сначала точное совпадение: байт после мягкого переноса
     ** стоит в начале следующей строки, а не в конце предыдущей. Затем конец строки, раскрытый в тот же
-    ** байт (перед переводом строки, пустая последняя строка); иначе — последнее место текста.
+    ** байт (перед переводом строки, пустая последняя строка); байт внутри графемы округляется к её началу.
     **
     ** The caret place for the display byte caret. First an exact match: the byte after a soft wrap
     ** stands at the start of the next line, not at the end of the previous one. Then a line end resolved
-    ** into the same byte (before a line break, an empty last line); otherwise — the last text place.
+    ** into the same byte (before a line break, an empty last line). An offset inside a grapheme snaps to its start.
     */
     text::CaretStop caretStopAt(const text::TextLayout& layout, std::size_t caret, const std::string& shown) noexcept
     {
         std::size_t found = layout.carets.size();
+        std::size_t previous = layout.carets.size();
+        std::size_t previousOffset = 0;
         if (caret > 0 && caret < shown.size() && shown[caret - 1] == '\r' && shown[caret] == '\n')
             --caret;
 
@@ -23,11 +25,20 @@ namespace gran::render::internal
         {
             if (layout.carets[index].cluster == caret)
                 return layout.carets[index];
-            if (found == layout.carets.size() && caretStopOffset(layout, index, shown) == caret)
+            const auto offset = caretStopOffset(layout, index, shown);
+            if (found == layout.carets.size() && offset == caret)
                 found = index;
+            if (offset < caret && (previous == layout.carets.size() || offset > previousOffset ||
+                (offset == previousOffset && layout.carets[index].cluster == offset)))
+            {
+                previous = index;
+                previousOffset = offset;
+            }
         }
         if (found < layout.carets.size())
             return layout.carets[found];
+        if (previous < layout.carets.size())
+            return layout.carets[previous];
         if (layout.carets.empty())
             return text::CaretStop{};
         return layout.carets.back();

@@ -7,6 +7,10 @@ namespace gran::rhi::vk
     VkDescriptorSet VulkanBackend::descriptors(const std::array<VkImageView, 4>& views)
     {
         Frame& frame = _frames[_current];
+        std::array<std::uint64_t, 4> key{};
+        std::transform(views.begin(), views.end(), key.begin(), [](VkImageView view) { return handleValue(view); });
+        const auto cached = frame.descriptorSets.find(key);
+        if (cached != frame.descriptorSets.end()) return cached->second;
         VkDescriptorSet set = VK_NULL_HANDLE;
         VkDescriptorSetLayout layout = _descriptorLayout.get();
         auto allocation = structure<VkDescriptorSetAllocateInfo>(VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO);
@@ -29,6 +33,7 @@ namespace gran::rhi::vk
             if (index == 2) write.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER;
         }
         vkUpdateDescriptorSets(_device.get(), 7, writes, 0, nullptr);
+        frame.descriptorSets.emplace(key, set);
         return set;
     }
 

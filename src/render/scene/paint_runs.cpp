@@ -1,5 +1,6 @@
 #include "gran/render/internal/scene_internal.hpp"
 #include "gran/utils/utf8.hpp"
+#include "gran/ui/rich_format.hpp"
 
 #include <algorithm>
 
@@ -48,6 +49,8 @@ namespace gran::render::internal
         fill.radius = 3.0f;
         for (const std::unique_ptr<ui::Node>& span : place.node.children)
         {
+            if (span->kind != ui::ElementKind::SPAN)
+                continue;
             fill.to = fill.from + span->content.text.size();
             if (runBackground(*span, fill.color))
                 paintRange(place, fill, state, context);
@@ -68,9 +71,11 @@ namespace gran::render::internal
         GlyphPaint paint;
 
         paint.run = 0;
-        for (const std::unique_ptr<ui::Node>& span : place.node.children)
+        for (const auto& run : ui::styledRuns(place.node))
         {
-            fill.to = fill.from + span->content.text.size();
+            const auto* span = run.span;
+            fill.from = run.begin;
+            fill.to = run.end;
             paint.color = span->computed.color;
             paint.size = span->computed.fontSize;
             paintGlyphs(place.layout, place.origin, paint, state, context);

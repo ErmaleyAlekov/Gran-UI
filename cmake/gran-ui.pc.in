@@ -1,0 +1,9 @@
+prefix=${pcfiledir}/@gran_pc_prefix@
+libdir=@gran_pc_LIBDIR@
+includedir=@gran_pc_INCLUDEDIR@
+
+Name: Gran UI
+Description: Gran UI C++ framework
+Version: @GRAN_VERSION@
+Libs: -L${libdir} -lgran -lberesta_static@gran_pc_libs@
+Cflags: -I${includedir} -I${includedir}/beresta @gran_pc_defines@

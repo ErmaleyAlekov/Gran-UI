@@ -25,6 +25,11 @@ namespace gran::rhi::dx12
         writeView(device, slot, resource, TARGET_FORMAT);
     }
 
+    bool TextureTable::contains(std::uint32_t slot, std::uint32_t rows) const noexcept
+    {
+        return slot < _entries.size() && _entries[slot].resource.get() && rows <= _entries[slot].desc.height;
+    }
+
     // Куча для привязки / The heap for binding
     ID3D12DescriptorHeap* TextureTable::heap() const noexcept
     {

@@ -37,7 +37,7 @@ namespace gran::markup::internal
     // Перебор видов по их именам (видов немного, поиск только при загрузке) / Walking the kinds by their names (there are few kinds, the lookup happens only at load time)
     bool elementKind(std::string_view name, ui::ElementKind& kind) noexcept
     {
-        if (name == "CodeEditor")
+        if (name == "CodeEditor" || name == "RichTextEditor")
         {
             kind = ui::ElementKind::TEXT_AREA;
             return true;

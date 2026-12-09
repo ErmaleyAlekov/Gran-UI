@@ -1,6 +1,7 @@
 #include "gran/rhi/dx11/internal/dx11_backend_impl.hpp"
 #include "gran/rhi/dx12/internal/dx12_internal.hpp"
 #include "gran/rhi/adapter_choice.hpp"
+#include "gran/rhi/internal/validation.hpp"
 
 #include <string>
 
@@ -83,16 +84,20 @@ namespace gran::rhi::dx11
         if (_options.debugLayer)
             flags |= D3D11_CREATE_DEVICE_DEBUG;
         HRESULT result = tryDevice(chosen.get(), type, flags);
-        if (result == DXGI_ERROR_SDK_COMPONENT_MISSING)
+        const bool required = _options.debugLayer && requireGpuValidation();
+        if (result == DXGI_ERROR_SDK_COMPONENT_MISSING && !required)
             result = tryDevice(chosen.get(), type, D3D11_CREATE_DEVICE_BGRA_SUPPORT);
         if (FAILED(result) && type == D3D_DRIVER_TYPE_HARDWARE)
-            result = tryDevice(nullptr, D3D_DRIVER_TYPE_WARP, D3D11_CREATE_DEVICE_BGRA_SUPPORT);
+        {
+            if (!required) flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
+            result = tryDevice(nullptr, D3D_DRIVER_TYPE_WARP, flags);
+        }
         GRAN_DX11_CHECK(result);
         _factory = deviceFactory(_device.get());
         // Без отладочного слоя E_NOINTERFACE ожидаем и не считаем ошибкой.
         // E_NOINTERFACE is expected without the debug layer and is not an error.
         HRESULT infoResult = _device->QueryInterface(__uuidof(ID3D11InfoQueue), reinterpret_cast<void**>(_info.put()));
-        if (infoResult != E_NOINTERFACE)
+        if (required || infoResult != E_NOINTERFACE)
             GRAN_DX11_CHECK(infoResult);
     }
 }

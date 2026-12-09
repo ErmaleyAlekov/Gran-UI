@@ -8,6 +8,8 @@
 
 namespace gallery
 {
+    bool openRichDocument(gran::Application& application, const std::string& path);
+    void saveRichDocument(gran::Application& application, gran::ui::Node& owner, bool markdown);
     /*
     ** Действия витрины: save (имя из поля — в строку состояния), more (меню moreMenu у кнопки),
     ** command и choice (подпись пункта или выбранное значение — в строку состояния),

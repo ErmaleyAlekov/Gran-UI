@@ -98,7 +98,10 @@ namespace gran::markup::internal
                 && static_cast<const beresta::Element*>(child)->getLocalName() == "Span")
                 ui::appendChild(text, buildNode(*static_cast<const beresta::Element*>(child), context));
         }
-        collapseRuns(text);
+        if (text.kind == ui::ElementKind::TEXT)
+            collapseRuns(text);
+        else if (text.children.empty())
+            appendPlain(text, {});
         ui::joinSpans(text);
     }
 }

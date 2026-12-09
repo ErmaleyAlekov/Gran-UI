@@ -11,6 +11,13 @@ Version sections: "Added", "Changed", "Incompatible Changes", "Deprecated", "Rem
 ## [Unreleased]
 
 ### Added
+
+- The installable C and C++ SDK includes the static Beresta library, CMake targets and `gran-ui.pc`. Windows examples and the DLL now include an icon, a manifest and version information.
+- Python, C# and Java bindings expose their Gran UI version and log a native library minor-version mismatch. Rebuild C# consumers when upgrading from the previous default `AssemblyVersion 1.0.0.0`.
+- `RichTextEditor` supports editing text in styled `Span` runs. Undo restores run boundaries and the selection.
+- Ctrl+B and Ctrl+I change the selected text or the typing style. Markdown and HTML export include these edits.
+- HTML import creates editable paragraphs, lists and tables. Local images become Image nodes. Applications receive a click action for remote images.
+- The gallery opens and saves HTML and Markdown documents. Win32 IMM and compatible X11 input methods receive the caret position for input windows.
 - Added linear and radial industrial gauges with labeled color ranges and a status indicator with bindable text, color and UI Automation announcements.
 - Model-backed line, area, bar and pie charts support axes, legends, tooltips and live updates.
 - CodeEditor can fold blocks using brackets, indentation or versioned ranges from the application.

@@ -97,7 +97,11 @@ namespace gran::rhi::dx11
                 backdrop(segment.backdropRadius);
                 bindUi(frame);
             }
-            drawSegment(frame, segment);
+            auto batch = frame;
+            batch.atlasSlot = segment.atlasOr(frame.atlasSlot);
+            auto* atlas = _textures.at(batch.atlasSlot).view.get();
+            _context->PSSetShaderResources(2, 1, &atlas);
+            drawSegment(batch, segment);
         }
     }
 }

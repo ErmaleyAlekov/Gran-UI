@@ -9,6 +9,7 @@
 #include <array>
 #include <algorithm>
 #include <limits>
+#include <map>
 #include <mutex>
 #include <type_traits>
 
@@ -71,6 +72,7 @@ namespace gran::rhi::vk
     {
         Owned<VkCommandPool> pool;
         Owned<VkDescriptorPool> descriptors;
+        std::map<std::array<std::uint64_t, 4>, VkDescriptorSet> descriptorSets;
         Owned<VkFence> fence;
         Owned<VkSemaphore> acquired;
         VkCommandBuffer commands = VK_NULL_HANDLE;
@@ -94,6 +96,7 @@ namespace gran::rhi::vk
         unsigned createTexture(const TextureDesc& desc) override;
         void updateTexture(unsigned slot, const TextureRegion& region, const std::uint8_t* pixels, unsigned pitch) override;
         void releaseTexture(unsigned slot) override;
+        bool supportsAtlasPages() const noexcept override { return true; }
         FrameStatus render(const FrameData& data) override;
         std::vector<std::string> takeDiagnostics() override;
 
@@ -107,9 +110,9 @@ namespace gran::rhi::vk
         Presentation pollPresentation(std::uint64_t id) override;
         void readPixels(std::vector<std::uint8_t>& rgba, unsigned& width, unsigned& height) override;
     private:
-        void createInstance();
+        void createInstance(bool strict);
         void instanceLayers(std::vector<const char*>& extensions, const char*& validation);
-        void createDebug();
+        void createDebug(bool strict);
         void nameObject(VkObjectType type, std::uint64_t handle, const char* name);
         void nameImage(Image& image, const char* name);
         void nameStatics();

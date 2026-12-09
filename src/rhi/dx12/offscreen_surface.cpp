@@ -21,6 +21,7 @@ namespace gran::rhi::dx12
             desc.SampleDesc.Count = 1;
             desc.Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
             clear.Format = TARGET_FORMAT;
+            clear.Color[3] = 1.0f;
             GRAN_CHECK_HR(device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
                 D3D12_RESOURCE_STATE_COPY_SOURCE, &clear, __uuidof(ID3D12Resource), reinterpret_cast<void**>(target.put())));
             setDebugName(target.get(), "gran.offscreenTarget");

@@ -19,6 +19,7 @@ namespace gran::capi
     // Имя стека живёт только на время вызова / The stack name lives only during the call
     void UndoCallback::operator()(const std::string& name, const undo::UndoStack& stack) const
     {
+        CallbackScope scope(app);
         callback(user, name.c_str(), undoFlags(stack));
     }
 }
@@ -30,7 +31,7 @@ gran_status gran_app_undo_push(gran_app* app, const char* stack, const gran_undo
     gran::capi::checkApp(app);
     gran::capi::require(step != nullptr && step->size >= sizeof(gran_undo_step));
     gran::capi::require(step->undo != nullptr && step->redo != nullptr);
-    app->application.undoStack(gran::capi::text(stack)).push(gran::capi::callbackStep(*step));
+    app->application.undoStack(gran::capi::text(stack)).push(gran::capi::callbackStep(app, *step));
     GRAN_CAPI_END
 }
 
@@ -52,6 +53,6 @@ gran_status gran_app_on_undo(gran_app* app, gran_undo_fn callback, void* user)
     if (callback == nullptr)
         app->application.onUndoChanged(gran::UndoHandler());
     else
-        app->application.onUndoChanged(gran::capi::UndoCallback{callback, user});
+        app->application.onUndoChanged(gran::capi::UndoCallback{app, callback, user});
     GRAN_CAPI_END
 }

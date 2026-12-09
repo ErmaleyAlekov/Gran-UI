@@ -104,6 +104,24 @@ namespace gran::render
     static_assert(sizeof(FrameConstants) == 48, "FrameConstants — 12 корневых констант / 12 root constants");
     static_assert(offsetof(FrameConstants, atlasSlot) == 32, "смещение atlasSlot / the atlasSlot offset");
 
+    static_assert(offsetof(GpuInstance, rect) == 0);
+    static_assert(offsetof(GpuInstance, param) == 76);
+    static_assert(offsetof(GpuInstance, clip) == 84);
+    static_assert(offsetof(GpuInstance, fill) == 88);
+    static_assert(offsetof(GpuInstance, stroke) == 92);
+    static_assert(offsetof(GpuClip, rect) == 0);
+    static_assert(offsetof(GpuClip, radii) == 16);
+    static_assert(offsetof(GpuClip, inverseTranslate) == 48);
+    static_assert(offsetof(GpuClip, padding) == 56);
+    static_assert(offsetof(FrameConstants, viewport) == 0);
+    static_assert(offsetof(FrameConstants, inverseViewport) == 8);
+    static_assert(offsetof(FrameConstants, instanceBase) == 16);
+    static_assert(offsetof(FrameConstants, clipCount) == 20);
+    static_assert(offsetof(FrameConstants, textureCount) == 24);
+    static_assert(offsetof(FrameConstants, rampRows) == 28);
+    static_assert(offsetof(FrameConstants, rampSlot) == 36);
+    static_assert(offsetof(FrameConstants, reserved) == 40);
+
     // Число 32-битных корневых констант / The number of 32-bit root constants
     constexpr std::uint32_t FRAME_CONSTANT_COUNT = sizeof(FrameConstants) / 4;
 

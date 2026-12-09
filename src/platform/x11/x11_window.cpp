@@ -23,6 +23,7 @@ namespace gran::platform::x11
     Native::~Native()
     {
         if (input != nullptr) XDestroyIC(input);
+        if (imeFont != nullptr) XFreeFontSet(display, imeFont);
         if (method != nullptr) XCloseIM(method);
         if (display != nullptr && cursor != 0) XFreeCursor(display, cursor);
         if (display != nullptr && window != 0) XDestroyWindow(display, window);
@@ -60,15 +61,4 @@ namespace gran::platform::x11
         destroySync();
     }
 
-    // Input method использует локаль пользователя и возвращает UTF-8, в том числе кириллицу.
-    // The input method uses the user locale and returns UTF-8, including Cyrillic.
-    void X11Window::inputMethod()
-    {
-        std::setlocale(LC_CTYPE, "");
-        XSetLocaleModifiers("");
-        _native.method = XOpenIM(_native.display, nullptr, nullptr, nullptr);
-        if (_native.method == nullptr) return;
-        _native.input = XCreateIC(_native.method, XNInputStyle, XIMPreeditNothing | XIMStatusNothing,
-            XNClientWindow, _native.window, XNFocusWindow, _native.window, nullptr);
-    }
 }

@@ -40,6 +40,8 @@ namespace render_tests
     // Живой цикл проверяет замену из таймера и восстановление после неверного файла.
     // The live loop checks timer-triggered replacement and recovery from an invalid file.
     bool runReload(const Options& options);
+    bool drawAtlasPages(gran::rhi::RenderBackend& backend);
+    bool checkOffscreenClear(gran::rhi::RenderBackend& backend);
     bool runBackend(const Options& options);
     bool runDeviceRecovery(const Options& options);
     // Серия изменений размера в модальном цикле не должна вешать окно (Т-14).

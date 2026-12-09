@@ -34,10 +34,24 @@ namespace gran::app
     static void writeText(ui::Node& node, const std::string& value)
     {
         if (node.content.codeEditor && node.content.text != value) node.content.codeDocument = {};
-        node.content.text = value;
+        std::string replacement = value;
+        if (node.kind == ui::ElementKind::TEXT_AREA && ui::hasSpans(node) && replacement != node.content.text)
+        {
+            node.children.front()->content.text = replacement;
+            node.content.richFormat.reset();
+            for (std::size_t i = 1; i < node.children.size(); ++i)
+                if (node.children[i]->kind == ui::ElementKind::SPAN)
+                    node.children[i]->content.text.clear();
+        }
+        node.content.text.swap(replacement);
+        if (node.kind == ui::ElementKind::SPAN && node.parent && ui::hasSpans(*node.parent))
+        {
+            try { ui::joinSpans(*node.parent); }
+            catch (...) { node.content.text.swap(replacement); throw; }
+        }
         node.content.history.reset();
-        node.content.caret = value.size();
-        node.content.anchor = value.size();
+        node.content.caret = node.content.text.size();
+        node.content.anchor = node.content.caret;
         if (node.content.editableCombo) ui::syncComboText(node);
         if (node.content.form) markup::validateFormField(node);
         ui::markDirty(node, ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);

@@ -1,0 +1,7 @@
+#define GRAN_ICON_PATH "@PROJECT_SOURCE_DIR@/cmake/gran.ico"
+#define GRAN_MANIFEST_PATH "@PROJECT_SOURCE_DIR@/cmake/gran.manifest"
+#define GRAN_MANIFEST_ID @manifest_id@
+#define GRAN_FILE_TYPE @file_type@
+#define GRAN_RESOURCE_TARGET @target@
+#define GRAN_RESOURCE_FILE @filename@
+#include "@PROJECT_SOURCE_DIR@/cmake/gran_windows.rc"

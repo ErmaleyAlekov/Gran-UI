@@ -1,0 +1,6 @@
+<Window title="RichTextEditor">
+  <Stack padding="16" spacing="8">
+    <Text>Ctrl+B — полужирный. Ctrl+I — курсив. Ctrl+Z — отменить.</Text>
+    <RichTextEditor id="editor" rows="5">Выделите <Span fontWeight="700">часть текста</Span> и измените её оформление.</RichTextEditor>
+  </Stack>
+</Window>

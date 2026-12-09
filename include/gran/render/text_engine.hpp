@@ -82,11 +82,11 @@ namespace gran::render
     // ---- text_style.cpp ----
 
     /*
-    ** Отображаемый текст узла: текст, подпись или подсказка поля; у поля пароля каждый символ
-    ** заменён точкой «•» (U+2022, 3 байта UTF-8). Раскладка строится по нему, поэтому места
+    ** Отображаемый текст узла: текст, подпись или подсказка поля; у поля пароля каждая графема
+    ** заменена точкой «•» (U+2022, 3 байта UTF-8). Раскладка строится по нему, поэтому места
     ** каретки — в байтах показа; переводы — toDisplayOffset и toContentOffset (text_mask.cpp).
     **
-    ** The displayed node text: the text, the label or the input placeholder; in a password input every character
+    ** The displayed node text: the text, the label or the input placeholder; in a password input every grapheme
     ** is replaced with the dot "•" (U+2022, 3 UTF-8 bytes). The layout is built from it, so the caret places
     ** are in display bytes; the conversions are toDisplayOffset and toContentOffset (text_mask.cpp).
     */
@@ -95,10 +95,10 @@ namespace gran::render
 
     // ---- text_mask.cpp ----
 
-    // Байт текста узла → байт показа (у пароля: число символов × 3) / A node text byte → a display byte (for a password: the character count × 3)
+    // Байт текста узла → байт показа (у пароля: число графем × 3) / A node text byte → a display byte (for a password: the grapheme count × 3)
     std::size_t toDisplayOffset(const ui::Node& node, std::size_t offset) noexcept;
 
-    // Байт показа → байт текста узла (на границе символа UTF-8) / A display byte → a node text byte (on a UTF-8 character boundary)
+    // Байт показа → байт текста узла (у пароля: граница графемы) / A display byte → a node text byte (for a password: a grapheme boundary)
     std::size_t toContentOffset(const ui::Node& node, std::size_t offset) noexcept;
 
     // Параметры текста из вычисленного стиля / The text parameters from the computed style

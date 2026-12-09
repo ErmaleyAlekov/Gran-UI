@@ -13,7 +13,7 @@ gran_status gran_model_on_fetch(gran_app* app, const char* model, gran_fetch_fn 
         list.setFetcher(nullptr);
         return GRAN_OK;
     }
-    auto fetcher = std::make_shared<gran::capi::ListCallbackFetcher>(callback, user, model);
+    auto fetcher = std::make_shared<gran::capi::ListCallbackFetcher>(app, callback, user, model);
     app->fetchers[model] = fetcher;
     list.setFetcher(fetcher);
     GRAN_CAPI_END
@@ -49,7 +49,7 @@ gran_status gran_tree_on_fetch(gran_app* app, const char* tree, gran_tree_fetch_
     gran::capi::require(tree != nullptr);
     std::shared_ptr<gran::data::TreeFetcher> fetcher;
     if (callback != nullptr)
-        fetcher = std::make_shared<gran::capi::TreeCallbackFetcher>(callback, user, tree);
+        fetcher = std::make_shared<gran::capi::TreeCallbackFetcher>(app, callback, user, tree);
     app->application.tree(tree).setFetcher(fetcher);
     GRAN_CAPI_END
 }
