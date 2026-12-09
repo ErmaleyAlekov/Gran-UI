@@ -90,7 +90,7 @@ namespace
         driver.press(gran::platform::Key::Z, gran::platform::MODIFIER_CONTROL);
         TEST_ASSERT(editor.content.text == "replacement");
         TEST_ASSERT(editor.children.front()->content.text == editor.content.text);
-        driver.press(gran::platform::Key::Y, gran::platform::MODIFIER_CONTROL);
+        driver.press(gran::platform::Key::Z, gran::platform::MODIFIER_CONTROL | gran::platform::MODIFIER_SHIFT);
         TEST_ASSERT(editor.children.front()->content.text == "replacementxy");
     }
 
