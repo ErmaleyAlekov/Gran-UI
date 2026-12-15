@@ -361,13 +361,57 @@ A separate direction on the same core.
 
 They run in parallel with the stages, not at the end.
 
-- **C.1 Live interface inspector:** node tree, computed styles, layout frames, reasons for re-rendering,
+- **C.1 Live interface inspector — complete.** Node tree, computed styles, layout frames, reasons for re-rendering,
   frame time, XPath queries to the live tree, attribute editing on the fly.
-- **C.2 Interface tests for application developers:** node search via XPath, event delivery, condition waiting,
+  The Computed styles tab shows the selected element's resolved size, layout, opacity and text properties.
+  In edit mode, the Layout tab shows the position and size of the selected element's outer frame and content area
+  in logical pixels at the time the inspector opens.
+  The Redraw tab shows which parts of the selected node's last explicit update were requested: style, layout,
+  paint, or a combination. The recorded value persists across frames.
+  The same tab shows the last successful frame duration for the selected element's window in milliseconds.
+  Timing starts before frame preparation and ends when rendering returns, including waits inside the backend.
+  On the XPath tab, Run query takes a fresh snapshot of the same window's UI tree, including hidden, programmatically
+  added and engine-generated elements. The inspector dialog is excluded. Tags use the element type, with optional
+  `@id` and nonempty `@text` plus local `@visible`, `@enabled` and `@checked` flags (`true` or `false`).
+  Password field text is omitted. Try `count(//TabHeader)` or `//Button[@enabled='true']/@id`. Node sets display
+  their full match count and the first 100 results in document order.
+  The Attributes tab reads, sets and removes attributes on the selected element in the live window document.
+  Read loads the named attribute. The status distinguishes an absent attribute from an empty string.
+  Validation errors preserve the previous value. Edits are in memory until reload.
+  Select a row on the Tree tab to expand that branch and inspect the selected element across the property tabs.
+  The tree includes hidden, programmatic and generated nodes of the current window. Anonymous nodes have a serial
+  number. Refresh tree rereads the window hierarchy. Attribute editing follows the selected element's permissions.
+  The GPU tab samples memory in bytes when the inspector opens. Refresh counters takes another sample.
+  Window texture bytes include the glyph atlas; buffer bytes are tracked separately. Local memory budget and usage
+  cover the driver's accounting scope. Unsupported counters are marked unavailable.
+- **C.2 Interface tests for application developers — complete.** Node search via XPath, event delivery, condition waiting,
   frame snapshots with tolerance.
-- **C.3 `gran_lint` and `gran_compile`:** XSD markup validation, key/keyref and `xs:assert` rules (contrast,
-  touch area size, accessibility labels); pre-compilation of markup for quick start.
+  Use `AppDriver::findAllByXPath(index, expression)` to select elements in one window.
+  `requireOneByXPath` requires a single match and reports the query and match count on a cardinality error.
+  Pass the result to `click` or `hover`. Repeat the query after rebuilding the tree.
+  Use `press` and `type` for keyboard input, or `driver.window(index).pushEvent(event)` to queue an individual window event.
+  `driver.waitUntil([&] { return saved; }, std::chrono::seconds(2), "document saved")`
+  checks the condition on the UI thread and processes events and timers between checks.
+  On timeout the exception reports the duration and description. A zero timeout checks the condition once.
+  The predicate runs synchronously, like event handlers, and should return promptly.
+  `driver.compareFrame(index, reference, tolerance)` compares the window's last rendered frame to an
+  in-memory `image::Image`. Call `settle()` or `waitUntil` first to process pending changes.
+  Check `sameSize`, then `differentPixels`: a pixel counts once if any RGBA8 channel differs by more than the
+  tolerance (0–255). `maxDelta` reports the largest difference even within tolerance.
+  An unavailable snapshot raises `GranException`. After a surface resize or device recovery,
+  the snapshot becomes available with the first successfully rendered frame.
+- **C.3 `gran_lint` and `gran_compile` — complete.** XSD markup validation includes key/keyref and `xs:assert`
+  for explicit touch target dimensions. The loader also checks computed contrast, target size constraints
+  and accessible names. Precompiling markup speeds up window loading.
+  `gran_lint window.xml` checks declared `requireAccessibleName`, `minTextContrast` and `minTargetSize`
+  rules, including inherited constraints. A violation exits with code 1 and reports the input file and reason.
+  A computed contrast failure includes the measured and required ratios.
+  `gran_compile window.xml window.granc` validates and precompiles a window. The engine opens the trusted
+  `.granc` file through `loadFile` or `openWindow` and resolves external dependencies relative to it.
 - **C.4 Fuzzing and sanitizers** — see P.7.
+  In `gran_tests --parsers`, a series of valid windows is loaded as both XML and `.granc`.
+  The tests compare DOM equality, UI trees, text and source positions. Replay the series with a decimal
+  `GRAN_TEST_SEED` between 0 and 4294967295.
 - **C.5 Comparative measurements** with Qt Widgets, Qt Quick, Electron, and WPF on the same programs: memory, start,
   frame, size — see also P.11.
 - **C.6 Release:** version number in exe resources, icon, and manifest, checks on NVIDIA and Intel — see P.5 and P.12.

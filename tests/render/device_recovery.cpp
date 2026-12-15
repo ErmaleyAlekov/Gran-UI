@@ -113,17 +113,17 @@ namespace render_tests
             gran::image::Image after;
             auto* root = win.document.root.get();
             gran::app::renderFrame(win);
-            if (!dynamic_cast<LosingBackend*>(win.backend.get()) || !failing.presented()
+            if (!dynamic_cast<LosingBackend*>(win.backend.get()) || !failing.presented() || !win.surfaceHasFrame
                 || !tracksFrameMemory(failing.underlying()) || !capture(failing.underlying(), before)
                 || !hasContent(before))
                 return false;
             win.changed = false;
             gran::app::renderFrame(win);
-            if (dynamic_cast<LosingBackend*>(win.backend.get()) || win.deviceLost || !win.changed
+            if (dynamic_cast<LosingBackend*>(win.backend.get()) || win.deviceLost || !win.changed || win.surfaceHasFrame
                 || win.document.root.get() != root)
                 return false;
             gran::app::renderFrame(win);
-            return !win.deviceLost && tracksFrameMemory(*win.backend) && capture(*win.backend, after)
+            return !win.deviceLost && win.surfaceHasFrame && tracksFrameMemory(*win.backend) && capture(*win.backend, after)
                 && before.width == after.width
                 && before.height == after.height && before.pixels == after.pixels;
         }

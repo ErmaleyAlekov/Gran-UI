@@ -26,7 +26,7 @@ namespace gran::binding
         }
     }
 
-    void ListBindings::validateDocument(const markup::UiDocument& document) const
+    void ListBindings::validateDocument(const markup::UiDocument& document, ui::Node* replacement) const
     {
         Kinds kinds;
         std::map<std::string, std::string> selections;
@@ -51,14 +51,19 @@ namespace gran::binding
             if (set.kind != Kind::SELECTION && set.filter.find_first_not_of(" \t\r\n") != std::string::npos)
                 ExpressionFilter(*_expressions, set.filter);
         }
-        if (!document.root) return;
-        ui::internal::Preorder traversal(*document.root, true);
-        while (const auto* node = traversal.next())
+        auto* root = replacement ? replacement : document.root.get();
+        if (!root) return;
+        ui::internal::Preorder traversal(*root, true);
+        while (auto* node = traversal.next())
         {
+            if (replacement)
+                for (const auto& source : node->content.bindings)
+                    compileBinding(*node, source);
             const auto& items = node->content.items;
-            if (!node->itemTemplate || items.empty()) continue;
+            if ((!node->itemTemplate && !node->content.chart) || items.empty()) continue;
             if (!listKind(kinds.emplace(items, Kind::LIST).first->second))
                 throw GranException(ErrorCode::INVALID_ARGUMENT, i18n::format(i18n::Message::DATA_MODEL_KIND, {items, "list"}));
+            if (node->content.chart) continue;
             const auto& name = node->content.selection;
             if (name.empty()) continue;
             const auto* chosen = selection(name);

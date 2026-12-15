@@ -2,11 +2,47 @@
 #include "gran/input/internal/code_search.hpp"
 #include "gran/input/internal/text_history.hpp"
 #include "gran/ui/picker.hpp"
+#include "gran/layout/internal/layout_internal.hpp"
+#include <algorithm>
 
 namespace gran::input
 {
     namespace
     {
+        // Минимальный сдвиг, открывающий элемент по одной оси.
+        // Smallest offset adjustment that reveals the control along one axis.
+        float revealOffset(float pos, float size, float start, float extent, float offset, float total)
+        {
+            const float delta = pos < start || size > extent ? pos - start :
+                std::max(0.0f, pos + size - start - extent);
+            return std::clamp(offset + delta, 0.0f, std::max(0.0f, total - extent));
+        }
+
+        // Учитываем сдвиг внутренних областей перед раскрытием внешних.
+        // Account for inner scrolling before revealing the control in outer viewports.
+        void revealKeyboardFocus(ui::Node& focus)
+        {
+            Rect target = focus.layout.frame;
+            for (auto* node = &focus; node && !ui::isLayer(*node); node = node->parent)
+            {
+                auto* scroll = node->parent;
+                if (!scroll || scroll->kind != ui::ElementKind::SCROLL) continue;
+                const auto viewport = rectDeflate(scroll->layout.frame, layout::internal::contentInsets(scroll->computed));
+                auto& offset = scroll->layout.scrollOffset;
+                const Vec2 old = offset;
+                // Рамки ещё могут отражать смещение до предыдущего нажатия Tab.
+                // Frames can still reflect the offset before the previous Tab event.
+                target.x += viewport.x + node->computed.margin.left - node->layout.frame.x - old.x;
+                target.y += viewport.y + node->computed.margin.top - node->layout.frame.y - old.y;
+                if (scroll->content.direction != ui::ScrollDirection::VERTICAL)
+                    offset.x = revealOffset(target.x, target.width, viewport.x, viewport.width, old.x, scroll->layout.contentSize.width);
+                if (scroll->content.direction != ui::ScrollDirection::HORIZONTAL)
+                    offset.y = revealOffset(target.y, target.height, viewport.y, viewport.height, old.y, scroll->layout.contentSize.height);
+                target.x += old.x - offset.x;
+                target.y += old.y - offset.y;
+                if (old.x != offset.x || old.y != offset.y) ui::markDirty(*scroll, ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);
+            }
+        }
         // Направление стрелки для ползунка (0 — не стрелка) / The arrow direction for a slider (0 — not an arrow)
         int arrowDirection(platform::Key key) noexcept
         {
@@ -31,6 +67,7 @@ namespace gran::input
             if (scope == nullptr)
                 scope = state.root;
             changeFocus(state, nextFocusable(*scope, state.focus, backward));
+            if (state.focus) revealKeyboardFocus(*state.focus);
             if (state.focus != nullptr && (state.focus->kind == ui::ElementKind::INPUT || state.focus->kind == ui::ElementKind::NUMBER_BOX))
                 selectAll(state, *state.focus);
         }

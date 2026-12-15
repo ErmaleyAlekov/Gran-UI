@@ -3,6 +3,7 @@
 #include "gran/app/application.hpp"
 #include "gran/app/app_driver.hpp"
 #include "gran/core/gran_exception.hpp"
+#include "gran/core/i18n.hpp"
 #include <thread>
 #include <atomic>
 
@@ -49,6 +50,40 @@ namespace
         std::vector<std::uint8_t> rgba;
         std::uint32_t width, height;
         TEST_ASSERT(!driver.readFrame(0, rgba, width, height));
+    }
+
+    // Возвращаем точный код и текст для каждого способа неверного сравнения.
+    // Check the exact diagnostic code and text for each invalid comparison request.
+    void checkFrameError(gran::AppDriver& driver, std::size_t index, unsigned tolerance,
+        gran::ErrorCode code, const std::string& message)
+    {
+        try
+        {
+            driver.compareFrame(index, gran::image::Image{1, 1, {0, 0, 0, 255}}, tolerance);
+        }
+        catch (const gran::GranException& error)
+        {
+            TEST_ASSERT(error.getCode() == code && error.getMessage() == message);
+            return;
+        }
+        TEST_ASSERT(false);
+    }
+
+    void testAppDriverFrameErrors()
+    {
+        using gran::i18n::format;
+        using gran::i18n::Message;
+        using Code = gran::ErrorCode;
+        gran::AppOptions options;
+        options.headless = true;
+        options.backend = gran::rhi::BackendKind::NONE;
+        gran::Application app(options);
+        app.loadString("<Window><Box/></Window>");
+        gran::AppDriver driver(app);
+        driver.start();
+        checkFrameError(driver, 0, 255, Code::GPU, format(Message::APP_DRIVER_FRAME_UNAVAILABLE, {"0"}));
+        checkFrameError(driver, 1, 0, Code::INVALID_ARGUMENT, format(Message::APP_DRIVER_NO_WINDOW, {"1"}));
+        checkFrameError(driver, 0, 256, Code::INVALID_ARGUMENT, format(Message::APP_DRIVER_FRAME_TOLERANCE, {"256"}));
     }
 
     void testAppDriverInputText()
@@ -149,6 +184,7 @@ namespace suites
         runner.add("driver: no headless", testAppDriverNoHeadless);
         runner.add("driver: start without load", testAppDriverStartWithoutLoad);
         runner.add("driver: button click", testAppDriverButtonClick);
+        runner.add("driver: frame comparison rejects unavailable frames and invalid arguments", testAppDriverFrameErrors);
         runner.add("driver: input text", testAppDriverInputText);
         runner.add("driver: file dialog", testAppDriverFileDialog);
         runner.add("driver: timeout", testAppDriverTimeout);

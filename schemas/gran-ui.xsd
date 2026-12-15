@@ -259,7 +259,7 @@
     <xs:union memberTypes="xs:NCName">
       <xs:simpleType>
         <xs:restriction base="xs:string">
-          <xs:pattern value="gran:(close|minimize|maximize|restore|reload|focus|remove|showDialog|hideDialog|showPopup|hidePopup|navigate|loadHtml|postMessage|appendMarkup|capturePointer|releasePointer|runCommand|enableCommand|disableCommand|undo|redo|clearUndo|setUndoClean|setUndoLimit|setVariable|toggleVariable|expand|collapse|toggle|dockShow|dockHide|dockToggle|dockReset)(:.*)?|gran:customize|gran:profiles|gran:createElement|gran:paste|gran:layout:(create|rebind|dismiss|parameters|move|hide|resize|insert|shortcut|step|compose|style|preview|switch|save|import|export|resetScope|reset)|gran:showToast(:.*)?"/>
+          <xs:pattern value="gran:(close|minimize|maximize|restore|reload|focus|remove|showDialog|hideDialog|showPopup|hidePopup|navigate|loadHtml|postMessage|appendMarkup|capturePointer|releasePointer|runCommand|enableCommand|disableCommand|undo|redo|clearUndo|setUndoClean|setUndoLimit|setVariable|toggleVariable|expand|collapse|toggle|dockShow|dockHide|dockToggle|dockReset)(:.*)?|gran:customize|gran:profiles|gran:createElement|gran:paste|gran:layout:(create|rebind|dismiss|inspectNode|refreshTree|refreshGpu|xpath|attributeRead|attributeSet|attributeRemove|parameters|move|hide|resize|insert|shortcut|step|compose|style|preview|switch|save|import|export|resetScope|reset)|gran:showToast(:.*)?"/>
         </xs:restriction>
       </xs:simpleType>
     </xs:union>
@@ -724,6 +724,7 @@
       <xs:enumeration value="style"/>
       <xs:enumeration value="insert"/>
       <xs:enumeration value="command"/>
+      <xs:enumeration value="attributes"/>
     </xs:restriction>
   </xs:simpleType>
   <xs:simpleType name="CustomizationList">

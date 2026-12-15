@@ -260,7 +260,7 @@ namespace gran::binding
         // Данные Resources: хранилища и деревья заменяют содержимое, представления создаются или перенастраиваются / The Resources data: the storages and the trees replace the contents, the views are created or reconfigured
         void adoptData(std::vector<markup::DataSet>& sets);
         // Проверить привязки до смены живого документа / Check bindings before replacing the live document
-        void validateDocument(const markup::UiDocument& document) const;
+        void validateDocument(const markup::UiDocument& document, ui::Node* replacement = nullptr) const;
         void requireStableDocument() const;
         void requirePublished(const std::string& name) const;
 

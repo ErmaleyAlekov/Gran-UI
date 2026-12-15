@@ -84,6 +84,7 @@ namespace gran::markup
         ui::ElementKind kind = parent.kind;
         ui::ElementKind own = child.kind;
 
+        if (child.layoutInspector) return true;
         if (child.content.wizardPart == ui::WizardPart::FOOTER) return false;
         if (child.appendedByApplication && child.domElement == nullptr)
             return true;

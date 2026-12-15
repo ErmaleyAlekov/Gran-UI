@@ -3,10 +3,13 @@
 
 #include "gran/app/application.hpp"
 #include "gran/platform/headless/headless_window.hpp"
+#include "gran/render/pixel_compare.hpp"
 #include "gran/rhi/null/null_backend.hpp"
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -66,6 +69,13 @@ namespace gran
         // Steps while frames are drawn (at most limit: an animation always draws); returns the number of steps
         unsigned settle(unsigned limit = 50);
 
+        // Проверяет условие сразу, затем после шагов цикла. Нулевой таймаут допускает только первую проверку.
+        // Checks immediately, then after loop steps. A zero timeout allows only the initial check.
+        // При таймауте или выходе бросает GranException с описанием; исключения предиката передаются вызывающему.
+        // Timeout and application exit throw GranException with the description; predicate exceptions propagate.
+        void waitUntil(const std::function<bool()>& predicate, std::chrono::milliseconds timeout,
+                       const std::string& description);
+
         // ---- app_driver_windows.cpp ----
 
         std::size_t windowCount() const;
@@ -76,6 +86,14 @@ namespace gran
         // Окно, в дереве которого лежит узел / The window whose tree holds the node
         platform::HeadlessWindow& windowOf(const ui::Node& node);
 
+        // XPath выбирает элементы живого дерева окна в порядке документа. После перестройки запрос повторяют.
+        // Select live window elements in document order. Query again after the tree is rebuilt.
+        std::vector<ui::Node*> findAllByXPath(std::size_t index, const std::string& expression) const;
+
+        // При числе совпадений, отличном от одного, ошибка содержит выражение и число узлов.
+        // Unless exactly one element matches, the error includes the expression and the count.
+        ui::Node& requireOneByXPath(std::size_t index, const std::string& expression) const;
+
         // Ответ следующему диалогу файлов (пусто — «Отмена»); ответы расходуются по порядку
         // The answer to the next file dialog (empty — "Cancel"); the answers are used in order
         void answerFileDialog(const std::vector<std::string>& paths);
@@ -84,6 +102,12 @@ namespace gran
 
         // Пиксели последнего кадра окна (RGBA); false — бэкенд кадр не читает (NONE) / The last frame pixels of a window (RGBA); false — the backend does not read frames (NONE)
         bool readFrame(std::size_t index, std::vector<std::uint8_t>& rgba, std::uint32_t& width, std::uint32_t& height);
+
+        // Сравнивает последний кадр без шага цикла. Допуск включителен для каждого канала RGBA8 (0..255).
+        // Compare the last frame without stepping the loop. The per-channel RGBA8 tolerance is inclusive (0..255).
+        // Различия возвращаются в статистике; если кадр недоступен, метод бросает GranException.
+        // Differences are reported in the result; an unavailable frame throws GranException.
+        render::PixelComparison compareFrame(std::size_t index, const image::Image& reference, unsigned tolerance);
 
         // Счётчики пустого бэкенда окна; nullptr — бэкенд не пустой / The empty backend counters of a window; nullptr — the backend is not empty
         const rhi::NullStats* nullStats(std::size_t index = 0) const;

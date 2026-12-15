@@ -3,6 +3,7 @@
 
 #include "gran/markup/markup_loader.hpp"
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -87,7 +88,7 @@ namespace gran::markup
     ** GranException(INVALID_ARGUMENT); in both cases the DOM stays as it was.
     */
     std::unique_ptr<ui::Node> editMarkupAttribute(UiDocument& document, const ui::Node& node, std::string_view name,
-        const std::optional<std::string>& value);
+        const std::optional<std::string>& value, const std::function<void(ui::Node&)>& prepare = {});
 
     /*
     ** Поддерево из элемента со стилями и темой document (для правки и частичной перезагрузки).

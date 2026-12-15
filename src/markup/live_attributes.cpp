@@ -64,7 +64,7 @@ namespace gran::markup
     ** that only the builder catches (for example, an unknown $token) bring the attributes back as they were.
     */
     std::unique_ptr<ui::Node> editMarkupAttribute(UiDocument& document, const ui::Node& node, std::string_view name,
-        const std::optional<std::string>& value)
+        const std::optional<std::string>& value, const std::function<void(ui::Node&)>& prepare)
     {
         beresta::Element* element = internal::editableElement(node);
 
@@ -83,7 +83,9 @@ namespace gran::markup
             // The same DOM, the same schema as at load time (with the component libraries): editing one attribute
             // may break document level rules (id uniqueness, style references, xs:assert, instance parameters)
             internal::checkSchema(*document.dom, internal::documentSchema(document));
-            return rebuildFromElement(document, *element);
+            auto fresh = rebuildFromElement(document, *element);
+            if (prepare) prepare(*fresh);
+            return fresh;
         }
         catch (...)
         {

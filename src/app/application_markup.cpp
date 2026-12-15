@@ -1,4 +1,5 @@
 #include "gran/app/internal/app_state.hpp"
+#include "gran/app/internal/attribute_children.hpp"
 #include "gran/core/gran_exception.hpp"
 #include "gran/core/i18n.hpp"
 #include "gran/markup/live_document.hpp"
@@ -25,9 +26,13 @@ namespace gran
             if (win == nullptr)
                 throw GranException(ErrorCode::INVALID_ARGUMENT,
                     i18n::format(i18n::Message::MARKUP_NOT_LIVE, {ui::elementName(node.kind)}));
-            std::unique_ptr<ui::Node> fresh = markup::editMarkupAttribute(win->document, node, name, value);
+            std::vector<app::AttributeChild> children;
+            auto fresh = markup::editMarkupAttribute(win->document, node, name, value, [&](ui::Node& candidate) {
+                state.lists.validateDocument(win->document, &candidate);
+                children = app::planAttributeChildren(node, candidate);
+            });
             bool stateValue = name == "text" || name == "value" || name == "checked" || name == "expanded" || name == "start";
-            app::rebuildInPlace(*win, node, std::move(fresh), !stateValue);
+            app::rebuildInPlace(*win, node, std::move(fresh), !stateValue, &children);
         }
     }
 

@@ -3,6 +3,8 @@
 #include "gran/core/gran_exception.hpp"
 #include "gran/core/i18n.hpp"
 
+#include <thread>
+
 namespace gran
 {
     namespace
@@ -62,5 +64,43 @@ namespace gran
                 break;
         }
         return steps;
+    }
+
+    void AppDriver::waitUntil(const std::function<bool()>& predicate, std::chrono::milliseconds timeout,
+                              const std::string& description)
+    {
+        using namespace std::chrono;
+        using Message = i18n::Message;
+        auto& initial = state();
+        if (!predicate || timeout < milliseconds::zero())
+            throw GranException(ErrorCode::INVALID_ARGUMENT, i18n::format(Message::APP_DRIVER_WAIT_ARGUMENT, {description}));
+
+        const auto startTime = steady_clock::now();
+        const auto elapsed = [&] { return duration_cast<milliseconds>(steady_clock::now() - startTime); };
+        const auto checkQuit = [&](bool quit) {
+            if (quit)
+                throw GranException(ErrorCode::INVALID_ARGUMENT, i18n::format(Message::APP_DRIVER_WAIT_QUIT, {description}));
+        };
+        const auto ready = [&] {
+            const bool met = predicate();
+            checkQuit(state().quit);
+            return met && (timeout == milliseconds::zero() || elapsed() < timeout);
+        };
+        checkQuit(initial.quit);
+        if (ready()) return;
+        while (elapsed() < timeout)
+        {
+            auto& current = state();
+            const auto result = stepOnce(current);
+            checkQuit(result == app::LoopStep::QUIT || current.quit);
+            if (elapsed() >= timeout) break;
+            if (ready()) return;
+            // При простое уступаем поток; следующий шаг проверит таймеры и события всех окон.
+            // Yield while idle. The next step checks timers and events in every window.
+            if (result == app::LoopStep::IDLE && elapsed() < timeout)
+                std::this_thread::sleep_for(milliseconds(1));
+        }
+        throw GranException(ErrorCode::LIMIT_EXCEEDED, i18n::format(Message::APP_DRIVER_WAIT_TIMEOUT,
+                            {std::to_string(timeout.count()), description}));
     }
 }

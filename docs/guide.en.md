@@ -1620,6 +1620,19 @@ app.loadFile("res:/ui/main.xml");                 // relative paths inside go to
 - The language wrappers mount the bundle as one block: `gran_rcc … --blob store.bin`, then `mount_resources("store.bin")`.
 - Sample: `gran_gallery res:/samples/program.xml` — the section sample without files beside the program.
 
+**Precompiling a window.** Run `gran_compile window.xml window.granc` when building the application.
+The compiler validates the XML and schema and builds the window tree. Load the result with
+`app.loadFile("window.granc")` or `app.openWindow("window.granc")`. The source XML is optional at runtime.
+Deploy component libraries, fonts and images at the same relative paths from the `.granc` file.
+You can also include the file in a resource bundle and load it via `res:/`. To export edits,
+call `saveMarkupFile("edited.xml")` and recompile the artifact.
+
+The format is intended for trusted build artifacts. The loader checks the version, schema fingerprint,
+record structure and CRC32, then restores the DOM and builds the window without parsing XML or
+revalidating the embedded XSD. External component libraries are loaded and validated together with
+the window at runtime. Recompile after a schema or format version change. Use the schema-validated XML
+path for user-supplied input files.
+
 **Settings and the window layout.** The settings file is XML with its own schema (`schemas/gran-settings.xsd`):
 `%APPDATA%\<program>\settings.xml` (Windows) or `~/.config/<program>/settings.xml` (Linux, `$XDG_CONFIG_HOME`);
 a custom path is `AppOptions::settingsFile`. It is loaded in the constructor by `appName` and saved at the end of `run()`.
@@ -1676,6 +1689,8 @@ When the author exposes only global tokens, press Shift+F10 in the working windo
 Press **Ctrl+F12** (**Cmd+F12** on macOS) or choose **View → Layout Profiles** to save or select a profile. This separate command, `gran:profiles`, also works outside edit mode.
 
 The nearest explicit `customizable` list replaces the inherited permissions. An empty list disables editing. `move` permits moving the element, `insert` permits receiving elements, `hide` permits hiding it, and `style` permits local style and size changes. Reordering within the same parent requires `move` on the source. Give each addressable element a stable `id`.
+
+On the Attributes tab, `style` permits edits to style properties. Authors can grant `customizable="attributes"` to allow general schema-validated edits, including actions. This permission follows the same inheritance rules. Setting or removing an attribute changes only the open document. Editing `id` or `customizable` closes the inspector.
 
 ```xml
 <Window>

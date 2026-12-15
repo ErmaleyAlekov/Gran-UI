@@ -2,6 +2,7 @@
 #include "gran/core/gran_exception.hpp"
 #include "gran/core/i18n.hpp"
 #include "gran/markup/components.hpp"
+#include "gran/markup/compiled_markup.hpp"
 #include "gran/markup/live_document.hpp"
 
 #include "gran/utils/file_system.hpp"
@@ -31,6 +32,8 @@ namespace gran
     // The path is UTF-8, as for loadFile; the file is written in binary: the line breaks are as in the text
     void Application::saveMarkupFile(const std::string& path, const ui::Node* window) const
     {
+        if (markup::isCompiledMarkupPath(path))
+            throw GranException(ErrorCode::INVALID_ARGUMENT, i18n::format(i18n::Message::COMPILED_XML_EXPORT));
         std::string text = saveMarkup(window);
         std::ofstream file;
 

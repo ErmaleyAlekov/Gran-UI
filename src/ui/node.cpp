@@ -46,23 +46,6 @@ namespace gran::ui
         return NAMES[static_cast<std::size_t>(kind)];
     }
 
-    // Подъём к корню прекращается на предке, у которого все нужные флаги уже стоят
-    // Climbing to the root stops at an ancestor that already has all the needed flags
-    void markDirty(Node& node, std::uint8_t flags) noexcept
-    {
-        std::uint8_t upward = DIRTY_DESCENDANT;
-
-        node.dirty = static_cast<std::uint8_t>(node.dirty | flags);
-        if ((flags & DIRTY_LAYOUT) != 0)
-            upward = static_cast<std::uint8_t>(upward | DIRTY_LAYOUT | DIRTY_PAINT);
-        for (Node* ancestor = node.parent; ancestor != nullptr; ancestor = ancestor->parent)
-        {
-            if ((ancestor->dirty & upward) == upward)
-                break;
-            ancestor->dirty = static_cast<std::uint8_t>(ancestor->dirty | upward);
-        }
-    }
-
     // Обход поддерева: биты состояний из полей узла / Walking the subtree: the state bits from the node fields
     void applyInitialStates(Node& node) noexcept
     {

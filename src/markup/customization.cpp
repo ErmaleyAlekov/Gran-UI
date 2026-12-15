@@ -22,6 +22,7 @@ namespace gran::markup
                     || (word == "hide" && permission == Customization::HIDE)
                     || (word == "style" && permission == Customization::STYLE)
                     || (word == "command" && permission == Customization::COMMAND)
+                    || (word == "attributes" && permission == Customization::ATTRIBUTES)
                     || (word == "insert" && permission == Customization::INSERT))
                     return true;
             }
@@ -40,6 +41,16 @@ namespace gran::markup
             if (rule)
                 return containsPermission(*rule, permission);
         }
+        return false;
+    }
+
+    // Жест выбора и дерево инспектора используют одни и те же права автора.
+    // Gesture selection and the inspector tree honor the same author permissions.
+    bool permitsAnyCustomization(const beresta::Element& element)
+    {
+        using Right = Customization;
+        for (auto right : {Right::MOVE, Right::INSERT, Right::HIDE, Right::STYLE, Right::COMMAND, Right::ATTRIBUTES})
+            if (permitsCustomization(element, right)) return true;
         return false;
     }
 }

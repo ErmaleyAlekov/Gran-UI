@@ -23,6 +23,7 @@ namespace gran::app
         // Бэкенд под текущий размер окна в пикселях / The backend for the current window size in pixels
         void createBackend(AppWindow& win)
         {
+            win.surfaceHasFrame = false;
             Size pixels = win.window->pixelSize();
             rhi::BackendOptions options;
 

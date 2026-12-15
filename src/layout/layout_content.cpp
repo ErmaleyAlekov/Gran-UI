@@ -4,6 +4,30 @@ namespace gran::layout::internal
 {
     namespace
     {
+        // Замер полной полосы не меняет опубликованное размещение.
+        // Measuring the full bar preserves its last arranged visibility.
+        Size measureFullBar(ui::Node& bar, ui::Node& more, Size room, LayoutPass& pass)
+        {
+            struct Restore
+            {
+                ui::Node& more;
+                bool visible;
+                std::vector<ui::Node*> hidden;
+                ~Restore()
+                {
+                    for (auto* child : hidden)
+                    {
+                        child->content.overflowed = true;
+                        child->visible = false;
+                    }
+                    more.visible = visible;
+                }
+            } restore{more, more.visible, {}};
+            for (const auto& child : bar.children)
+                if (child->content.overflowed) restore.hidden.push_back(child.get());
+            ui::unfoldToolBar(bar);
+            return measureStack(bar, room, pass);
+        }
         // Раскладывает ли узел детей стеком (Stack, Box, Popup, Dialog, вкладки, строка меню, панель и группа, кнопка с детьми)
         // Whether the node lays out its children as a stack (Stack, Box, Popup, Dialog, tabs, a menu bar, a toolbar and a group, a button with children)
         bool isStackLike(const ui::Node& node) noexcept
@@ -33,8 +57,8 @@ namespace gran::layout::internal
     // Алгоритм выбирается видом узла / The algorithm is chosen by the node kind
     Size measureContent(ui::Node& node, Size contentAvailable, LayoutPass& pass)
     {
-        if (ui::toolBarMore(node) != nullptr)
-            ui::unfoldToolBar(node);
+        if (auto* more = ui::toolBarMore(node))
+            return measureFullBar(node, *more, contentAvailable, pass);
         // DockHost меряется по центру: края берут место у него при размещении / A DockHost is measured by the center: the edges take room from it at placement
         if (node.kind == ui::ElementKind::DOCK_HOST && ui::dockCenter(node) != nullptr)
             return measureNode(*ui::dockCenter(node), contentAvailable, pass);

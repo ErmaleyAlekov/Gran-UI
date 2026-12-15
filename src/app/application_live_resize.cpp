@@ -22,6 +22,7 @@ namespace gran::app
         {
             Size pixels = win.window->pixelSize();
 
+            win.surfaceHasFrame = false;
             win.backend->resize(platform::pixelExtent(pixels.width), platform::pixelExtent(pixels.height));
             ui::markDirty(*win.document.root, ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);
             renderFrame(win, false);

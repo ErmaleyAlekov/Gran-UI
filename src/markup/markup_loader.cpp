@@ -1,4 +1,5 @@
 #include "gran/markup/internal/build_context.hpp"
+#include "gran/markup/internal/compiled_dom.hpp"
 
 #include "beresta.hpp"
 
@@ -32,7 +33,8 @@ namespace gran::markup
 
         if (fileOptions.baseDirectory.empty())
             fileOptions.baseDirectory = fs::parentPath(path);
-        std::shared_ptr<beresta::Document> dom = std::make_shared<beresta::Document>(internal::parseMarkupFile(path));
+        auto dom = std::make_shared<beresta::Document>(isCompiledMarkupPath(path)
+            ? internal::readCompiledFile(path) : internal::parseMarkupFile(path));
         return internal::buildDocument(std::move(dom), fileOptions);
     }
 }

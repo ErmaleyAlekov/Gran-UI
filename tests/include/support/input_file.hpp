@@ -13,10 +13,17 @@ namespace support
         explicit InputFile(const char* filename)
         {
             auto root = std::filesystem::temp_directory_path();
-            auto directory = root / ("gran-input-" + std::to_string(std::random_device{}()));
-            path = directory / filename;
-            if (!std::filesystem::create_directory(directory))
-                throw std::runtime_error("Temporary input directory already exists");
+            const auto prefix = "gran-input-" + std::to_string(std::random_device{}()) + "-";
+            for (unsigned attempt = 0; attempt < 64; ++attempt)
+            {
+                const auto directory = root / (prefix + std::to_string(attempt));
+                path = directory / filename;
+                std::error_code error;
+                if (std::filesystem::create_directory(directory, error)) return;
+                if (error && error != std::errc::file_exists)
+                    throw std::filesystem::filesystem_error("Cannot create temporary input directory", directory, error);
+            }
+            throw std::runtime_error("Temporary input directory names exhausted");
         }
         InputFile(const InputFile&) = delete;
         InputFile& operator=(const InputFile&) = delete;

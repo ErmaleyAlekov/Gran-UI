@@ -24,6 +24,15 @@ namespace suites
     void registerCustomizationTests(test::TestRunner& runner);
     void registerLayoutCreationTests(test::TestRunner& runner);
     void registerLayoutEditModeTests(test::TestRunner& runner);
+    void registerLayoutComputedStyleTests(test::TestRunner& runner);
+    void registerLayoutFramesTests(test::TestRunner& runner);
+    void registerLayoutRedrawReasonTests(test::TestRunner& runner);
+    void registerLayoutFrameTimeTests(test::TestRunner& runner);
+    void registerLayoutXPathTests(test::TestRunner& runner);
+    void registerLayoutAttributeTests(test::TestRunner& runner);
+    void registerLayoutInspectionNodeTests(test::TestRunner& runner);
+    void registerLayoutInspectionTreeTests(test::TestRunner& runner);
+    void registerLayoutGpuCountersTests(test::TestRunner& runner);
     void registerLayoutPreviewTests(test::TestRunner& runner);
     void registerProfileRuntimeTests(test::TestRunner& runner);
     void registerProfileSafetyTests(test::TestRunner& runner);
@@ -117,6 +126,7 @@ namespace suites
     void registerKeyframeAnimatorTests(test::TestRunner& runner);
     void registerReloadTests(test::TestRunner& runner);
     void registerLiveAppTests(test::TestRunner& runner);
+    void registerCompiledMarkupTests(test::TestRunner& runner);
     void registerComponentTests(test::TestRunner& runner);
     void registerExpressionTests(test::TestRunner& runner);
     void registerBuiltinCommandTests(test::TestRunner& runner);
@@ -129,6 +139,8 @@ namespace suites
     void registerShortcutSymbolsTests(test::TestRunner& runner);
     void registerHeadlessWindowTests(test::TestRunner& runner);
     void registerAppDriverTests(test::TestRunner& runner);
+    void registerAppDriverXPathTests(test::TestRunner& runner);
+    void registerAppDriverWaitTests(test::TestRunner& runner);
     void registerDriverFieldTests(test::TestRunner& runner);
     void registerTextStepTests(test::TestRunner& runner);
     void registerDriverKeyTests(test::TestRunner& runner);

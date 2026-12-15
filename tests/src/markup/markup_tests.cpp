@@ -58,10 +58,12 @@ namespace
 namespace suites
 {
     void registerGeneratedDocumentTests(test::TestRunner& runner);
+    void registerGeneratedCompiledTests(test::TestRunner& runner);
 
     void registerMarkupTests(test::TestRunner& runner)
     {
         registerGeneratedDocumentTests(runner);
+        registerGeneratedCompiledTests(runner);
         runner.add("markup: loading and parsing", testMarkupLoading);
     }
 }

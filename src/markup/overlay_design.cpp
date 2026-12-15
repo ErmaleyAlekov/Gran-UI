@@ -1,14 +1,27 @@
 #include "gran/markup/internal/overlay.hpp"
 #include "gran/markup/theme.hpp"
+#include "gran/core/i18n.hpp"
 #include "gran/a11y/access_tree.hpp"
 #include "gran/style/value_parsers.hpp"
 #include "gran/ui/style_pass.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <iomanip>
+#include <limits>
+#include <locale>
+#include <sstream>
 
 namespace gran::markup::internal
 {
+    // Идентификатор живого узла помогает найти экземпляр шаблона.
+    // The live node ID helps identify a template instance.
+    std::string designTarget(const ui::Node& node)
+    {
+        const auto& tag = node.domElement->getName();
+        return node.id.empty() ? tag : tag + "#" + node.id;
+    }
+
     namespace
     {
         struct Limits
@@ -19,6 +32,24 @@ namespace gran::markup::internal
             float opacity = 1;
             DesignBackdrop backdrop;
         };
+
+        // У близких значений показываем достаточно цифр, чтобы нарушение было видно.
+        // Keep enough significant digits to distinguish a ratio just below the minimum.
+        std::string contrastMessage(const ui::Node& node, double ratio, double minimum)
+        {
+            std::ostringstream actual, required;
+            actual.imbue(std::locale::classic());
+            required.imbue(std::locale::classic());
+            for (int digits = 6; digits <= std::numeric_limits<double>::max_digits10; ++digits)
+            {
+                actual.str({});
+                required.str({});
+                actual << std::setprecision(digits) << ratio;
+                required << std::setprecision(digits) << minimum;
+                if (actual.str() != required.str()) break;
+            }
+            return i18n::format(i18n::Message::DESIGN_CONTRAST, {designTarget(node), actual.str(), required.str()});
+        }
 
         // Явное значение заменяет предел области у родителя.
         // An explicit value replaces the limit inherited from the parent region.
@@ -40,13 +71,14 @@ namespace gran::markup::internal
             if (node.domElement && a11y::isFocusable(node))
             {
                 if (limits.name && a11y::accessibleName(node).empty())
-                    denyOverlay(*node.domElement, "requireAccessibleName");
+                    throwElementError(*node.domElement, i18n::format(i18n::Message::DESIGN_NAME, {designTarget(node)}));
             }
             if (limits.contrast > 1 && node.domElement
                 && (!node.content.text.empty() || !node.content.placeholder.empty() || ui::isTextField(node)))
             {
-                if (designContrast(node.computed.color, limits.opacity, limits.backdrop) < limits.contrast)
-                    denyOverlay(*node.domElement, "minTextContrast");
+                const double ratio = designContrast(node.computed.color, limits.opacity, limits.backdrop);
+                if (ratio < limits.contrast)
+                    throwElementError(*node.domElement, contrastMessage(node, ratio, limits.contrast));
             }
             for (auto& child : node.children) inspect(*child, limits);
         }

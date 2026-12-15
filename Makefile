@@ -324,6 +324,8 @@ RCC_OBJ       := $(OBJ_DIR)/$(TOOL_DIR)/rcc/rcc_main.o
 RCC_BIN       := $(BIN_DIR)/gran_rcc$(EXE)
 LINT_OBJ      := $(OBJ_DIR)/$(TOOL_DIR)/lint/lint_main.o
 LINT_BIN      := $(BIN_DIR)/gran_lint$(EXE)
+COMPILE_OBJ   := $(OBJ_DIR)/$(TOOL_DIR)/compile/compile_main.o
+COMPILE_BIN   := $(BIN_DIR)/gran_compile$(EXE)
 
 TEST_SRC      := $(call rwildcard,$(TEST_DIR)/src,*.cpp)
 TEST_OBJ      := $(TEST_SRC:$(TEST_DIR)/src/%.cpp=$(OBJ_DIR)/$(TEST_DIR)/%.o)
@@ -362,7 +364,7 @@ example_libs  = $(if $(wildcard $(EXAMPLE_DIR)/$(1)/system_libs.txt),$(addprefix
 example_gui   = $(if $(and $(filter windows,$(PLATFORM_OS)),$(wildcard $(EXAMPLE_DIR)/$(1)/windows_gui.txt)),-mwindows)
 
 LIB_BIN       := $(BIN_DIR)/$(NAME)
-ALL_OBJ       := $(LIB_OBJ) $(TEST_OBJ) $(EMBED_OBJ) $(RCC_OBJ) $(LINT_OBJ) $(CHAT_COMMON) $(CHAT_OPTIONS) $(CHAT_VIEW) \
+ALL_OBJ       := $(LIB_OBJ) $(TEST_OBJ) $(EMBED_OBJ) $(RCC_OBJ) $(LINT_OBJ) $(COMPILE_OBJ) $(CHAT_COMMON) $(CHAT_OPTIONS) $(CHAT_VIEW) \
                  $(foreach e,$(EXAMPLES),$(call example_resources,$(e))) \
                  $(foreach e,$(EXAMPLES),$(patsubst %.cpp,$(OBJ_DIR)/%.o,$(call rwildcard,$(EXAMPLE_DIR)/$(e),*.cpp)))
 ALL_DEP       := $(call dep_of,$(ALL_OBJ))
@@ -425,7 +427,7 @@ update-render-baselines: $(RENDER_TEST_BIN)
 	$(call native,$(RENDER_TEST_BIN)) --update
 endif
 
-all: $(LIB_BIN) $(RCC_BIN) $(LINT_BIN) $(EXAMPLE_BINS) $(WEBVIEW2_DLL)
+all: $(LIB_BIN) $(RCC_BIN) $(LINT_BIN) $(COMPILE_BIN) $(EXAMPLE_BINS) $(WEBVIEW2_DLL)
 
 # Языки загружают одну библиотеку; C++-примеры продолжают использовать статическую.
 # Languages load one library; C++ examples continue to use the static library.
@@ -471,6 +473,14 @@ $(CAPI_TARGET): $(CAPI_SRC) include/gran/gran_version.h $(LIB_BIN) $(CAPI_RESOUR
 
 test: $(TEST_BIN)
 	$(call native,$(TEST_BIN))
+
+.PHONY: test-lint
+.PHONY: test-compile
+test-compile: $(COMPILE_BIN) $(LINT_BIN)
+	cmake "-DCOMPILER_EXECUTABLE=$(abspath $(COMPILE_BIN))" "-DLINT_EXECUTABLE=$(abspath $(LINT_BIN))" "-DTEST_DIRECTORY=$(abspath $(BIN_DIR))/compile-check" -P tests/compile/check.cmake
+
+test-lint: $(LINT_BIN)
+	cmake "-DLINT_EXECUTABLE=$(abspath $(LINT_BIN))" "-DTEST_DIRECTORY=$(abspath $(BIN_DIR))/lint-check" -P tests/lint/check.cmake
 
 # Отчёт о сбое: программа падает сама (SEGV, terminate, abort) и проверяет свои отчёты
 # The crash report: the program crashes itself (SEGV, terminate, abort) and checks its reports
@@ -521,6 +531,9 @@ $(RCC_BIN): $(RCC_OBJ) $(LIB_BIN) | $(BIN_DIR)
 
 $(LINT_BIN): $(LINT_OBJ) $(LIB_BIN) | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) $(LINT_OBJ) $(LIB_BIN) $(BERESTA_LIB) $(SYSTEM_LIBS) -o $@
+
+$(COMPILE_BIN): $(COMPILE_OBJ) $(LIB_BIN) | $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) $(COMPILE_OBJ) $(LIB_BIN) $(BERESTA_LIB) $(SYSTEM_LIBS) -o $@
 $(foreach e,$(EXAMPLES),$(eval $(call EXAMPLE_RULE,$(e))))
 
 # Загрузчик WebView2 рядом с программами: движок ищет его только в каталоге программы и System32
@@ -663,6 +676,9 @@ $(RCC_OBJ): $(TOOL_DIR)/rcc/rcc_main.cpp | $(ALL_DIRS)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(DEPFLAGS) -c $< -o $@
 
 $(LINT_OBJ): $(TOOL_DIR)/lint/lint_main.cpp | $(ALL_DIRS)
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $(DEPFLAGS) -c $< -o $@
+
+$(COMPILE_OBJ): $(TOOL_DIR)/compile/compile_main.cpp | $(ALL_DIRS)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(DEPFLAGS) -c $< -o $@
 
 $(ALL_DIRS):

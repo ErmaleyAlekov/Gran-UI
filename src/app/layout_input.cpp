@@ -24,11 +24,7 @@ namespace gran::app
         // Effective rights determine whether the inspector is available.
         ui::Node* editableElement(ui::Node* node)
         {
-            using Right = markup::Customization;
-            if (node)
-                for (auto right : {Right::MOVE, Right::INSERT, Right::HIDE, Right::STYLE, Right::COMMAND})
-                    if (markup::permitsCustomization(*node->domElement, right)) return node;
-            return nullptr;
+            return node && node->domElement && markup::permitsAnyCustomization(*node->domElement) ? node : nullptr;
         }
 
         // Выбор хранится как id, чтобы пережить замену документа без висячих указателей.
@@ -73,7 +69,8 @@ namespace gran::app
             else if (event.key == Key::CONTEXT_MENU || (event.key == Key::F10 && event.modifiers == platform::MODIFIER_SHIFT))
             {
                 auto* target = editableElement(authoredElement(const_cast<ui::Node*>(win.router->focused())));
-                if (!target && !state.editSelection.empty()) target = ui::findNode(*win.document.root, state.editSelection);
+                if (!target && !state.editSelection.empty())
+                    target = editableElement(ui::findNode(*win.document.root, state.editSelection));
                 openLayoutInspector(win, target);
             }
             else if (event.key == Key::UP && event.modifiers == platform::MODIFIER_ALT)

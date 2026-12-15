@@ -73,6 +73,30 @@ namespace
         TEST_ASSERT(added.parent == panel && app.find("label") != nullptr);
     }
 
+    // Правка предка сохраняет живой узел внутри авторского потомка.
+    // Editing an ancestor preserves a runtime node inside an authored descendant.
+    void testLiveAppNestedRuntimeChildKept()
+    {
+        gran::Application app;
+        app.loadString(R"(<Window><Stack id="panel" width="120"><Tabs id="host"><Tab id="first" text="First"/></Tabs></Stack></Window>)");
+        auto newNode = std::make_unique<gran::ui::Node>();
+        newNode->id = "runtime";
+        newNode->kind = gran::ui::ElementKind::TAB;
+        auto* host = app.find("host");
+        auto* panel = app.find("panel");
+        TEST_ASSERT(host && panel);
+        auto& added = app.append(*host, std::move(newNode));
+        const auto serial = added.serial;
+        gran::ui::syncTabs(*host);
+        TEST_ASSERT(gran::ui::headerOfPage(added));
+        app.setMarkupAttribute(*panel, "width", "160");
+        const auto* found = app.find("runtime");
+        TEST_ASSERT(found && found == &added && found->serial == serial);
+        TEST_ASSERT(found->parent == app.find("host"));
+        TEST_ASSERT(gran::ui::headerOfPage(added));
+        TEST_ASSERT(app.markupAttribute(*panel, "width") == "160");
+    }
+
     void testLiveAppSaveMarkup()
     {
         gran::Application app;
@@ -166,6 +190,7 @@ namespace suites
         runner.add("live: set invalid attribute", testLiveAppSetInvalidAttribute);
         runner.add("live: set attribute on code node", testLiveAppSetAttributeOnCodeNode);
         runner.add("live: runtime child kept", testLiveAppRuntimeChildKept);
+        runner.add("live: nested runtime child kept after attribute edit", testLiveAppNestedRuntimeChildKept);
         runner.add("live: save markup", testLiveAppSaveMarkup);
         runner.add("live: rich text persistence", testLiveAppRichTextPersistence);
         runner.add("live: partial reload", testLiveAppPartialReload);

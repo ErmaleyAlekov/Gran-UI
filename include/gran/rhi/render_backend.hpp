@@ -89,6 +89,9 @@ namespace gran::rhi
         std::uint64_t usageBytes = 0;
         std::uint64_t textureBytes = 0;
         std::uint64_t bufferBytes = 0;
+        // Бэкенд учитывает логические размеры ресурсов окна, включая нулевые.
+        // The backend reports logical window resource sizes, including zero.
+        bool resourceBytesAvailable = false;
     };
 
     enum class FrameStatus : std::uint8_t

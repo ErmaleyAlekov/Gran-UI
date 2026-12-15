@@ -50,7 +50,7 @@ namespace gran::app
         {
             if (node.rule)
                 node.rule = styles.find(node.rule->name);
-            node.dirty |= ui::DIRTY_STYLE | ui::DIRTY_LAYOUT | ui::DIRTY_PAINT;
+            ui::markDirty(node, ui::DIRTY_STYLE | ui::DIRTY_LAYOUT | ui::DIRTY_PAINT);
             for (const auto& child : node.children)
                 refreshRules(*child, styles);
         }

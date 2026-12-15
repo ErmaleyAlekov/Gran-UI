@@ -251,7 +251,7 @@ namespace gran
         void closeLayoutInspector(AppWindow& win);
         bool receivesChildren(ui::ElementKind kind);
         void openLayoutCreator(AppWindow& win);
-        void openLayoutInspector(AppWindow& win, ui::Node* target);
+        void openLayoutInspector(AppWindow& win, ui::Node* target, bool showTree = false);
         void openLayoutPanel(Application::State& state);
         void refreshLayoutChoices(Application::State& state);
         void layoutPanelAction(AppWindow& win, ui::Node& source, const std::string& action);
@@ -309,7 +309,9 @@ namespace gran
         ** the hover and the focus are kept); the former descendants are dropped from all the window references and destroyed.
         ** The descendants state (and the node own one with keepOwnState) moves to the new nodes, the focus too.
         */
-        void rebuildInPlace(AppWindow& win, ui::Node& node, std::unique_ptr<ui::Node> fresh, bool keepOwnState);
+        struct AttributeChild;
+        void rebuildInPlace(AppWindow& win, ui::Node& node, std::unique_ptr<ui::Node> fresh, bool keepOwnState,
+            std::vector<AttributeChild>* nested = nullptr);
 
         // Проверить файлы <Font> до замены дерева: испорченный шрифт оставляет прежний интерфейс
         // Check the <Font> files before replacing the tree: a broken font keeps the former interface

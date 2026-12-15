@@ -85,7 +85,7 @@ namespace gran::ui
                 pass.observer->styleCreated(node, next);
             node.styled = true;
             if (style::affectsLayout(node.computed, next))
-                markDirty(node, DIRTY_LAYOUT);
+                invalidateLayoutAfterStyle(node);
             node.computed = std::move(next);
             node.dirty = static_cast<std::uint8_t>(node.dirty | DIRTY_PAINT);
         }

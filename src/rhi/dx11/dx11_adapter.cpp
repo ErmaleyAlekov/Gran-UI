@@ -30,6 +30,7 @@ namespace gran::rhi::dx11
         if (SUCCEEDED(_device->QueryInterface(__uuidof(IDXGIDevice), reinterpret_cast<void**>(device.put()))))
             device->GetAdapter(adapter.put());
         auto info = dx12::dxgiMemory(adapter.get());
+        info.resourceBytesAvailable = true;
         for (const auto& texture : _textures)
             if (texture.resource) info.textureBytes += std::uint64_t(texture.width) * texture.height * texture.bytes;
         info.bufferBytes = std::uint64_t(_instances.capacity) + _clips.capacity;

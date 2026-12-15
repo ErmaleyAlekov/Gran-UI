@@ -53,7 +53,10 @@ namespace gran::app
             Size pixels = win.window->pixelSize();
 
             if (!win.deviceLost)
+            {
+                win.surfaceHasFrame = false;
                 win.backend->resize(platform::pixelExtent(pixels.width), platform::pixelExtent(pixels.height));
+            }
         }
     }
 

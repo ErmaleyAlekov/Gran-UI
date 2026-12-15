@@ -1,10 +1,14 @@
 #include "gran/markup/internal/overlay.hpp"
 #include "gran/a11y/access_tree.hpp"
+#include "gran/core/i18n.hpp"
 #include "gran/style/value_parsers.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <iomanip>
+#include <locale>
+#include <sstream>
 
 namespace gran::markup::internal
 {
@@ -88,7 +92,8 @@ namespace gran::markup::internal
         // The distance between opposite edges equals the layout extent divided by the inverse row length.
         void enforceSize(ui::Node& node, float minimum, const Path& path)
         {
-            if (!path.range.valid) denyOverlay(*node.domElement, "minTargetSize");
+            if (!path.range.valid)
+                throwElementError(*node.domElement, i18n::format(i18n::Message::DESIGN_TARGET_TRANSFORM, {designTarget(node)}));
             const auto& style = node.computed;
             const float width = static_cast<float>(minimum * std::sqrt(largestExtent(&path, 1, 0)));
             const float height = static_cast<float>(minimum * std::sqrt(largestExtent(&path, 0, 1)));
@@ -96,7 +101,13 @@ namespace gran::markup::internal
                 || (style.width.unit == style::LengthUnit::PIXELS && style.width.value < width)
                 || (style.height.unit == style::LengthUnit::PIXELS && style.height.value < height)
                 || style.maxWidth < width || style.maxHeight < height)
-                denyOverlay(*node.domElement, "minTargetSize");
+            {
+                std::ostringstream size;
+                size.imbue(std::locale::classic());
+                size << std::fixed << std::setprecision(0) << minimum;
+                throwElementError(*node.domElement, i18n::format(i18n::Message::DESIGN_TARGET_SIZE,
+                    {designTarget(node), size.str()}));
+            }
             style::setDeclaration(node.declared.base, style::PropertyId::MIN_WIDTH, std::max(style.minWidth, width));
             style::setDeclaration(node.declared.base, style::PropertyId::MIN_HEIGHT, std::max(style.minHeight, height));
         }

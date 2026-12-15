@@ -1,4 +1,6 @@
 #include "support/layout_helpers.hpp"
+#include "framework/test_framework.hpp"
+#include "gran/app/app_driver.hpp"
 #include "gran/markup/theme.hpp"
 
 #include <cmath>
@@ -6,6 +8,30 @@
 
 namespace support
 {
+    // Открываем вкладку нажатием на заголовок или его пункт в меню переполнения.
+    // Open a tab by clicking its header or its entry in the overflow menu.
+    void clickTabHeader(gran::AppDriver& driver, gran::ui::Node& header)
+    {
+        if (header.visible)
+        {
+            driver.click(header);
+            return;
+        }
+        TEST_ASSERT(header.content.overflowed && header.parent);
+        auto* more = gran::ui::toolBarMore(*header.parent);
+        TEST_ASSERT(more && more->visible && !more->children.empty());
+        driver.click(*more);
+        auto& menu = *more->children.front();
+        TEST_ASSERT(menu.visible);
+        for (const auto& item : menu.children)
+            if (item->visible && item->content.option == header.content.option)
+            {
+                driver.click(*item);
+                return;
+            }
+        TEST_ASSERT(false);
+    }
+
     // Ширина символа — половина кегля; при нехватке ширины — столько строк, сколько нужно
     // The character width is half the font size; when the width is short — as many lines as needed
     gran::Size FixedMeasurer::measureText(const gran::ui::Node& node, float maxWidth)

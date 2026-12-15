@@ -46,7 +46,7 @@ namespace gran::layout::internal
         ** Handing out the room in the children order: never always stay, always always go, the others stay
         ** while they fit; after the first one that went, all the next ones go too — the button order in the menu is the same as in the bar.
         */
-        void placeOverflow(ui::Node& bar, float room, const std::vector<float>& lengths)
+        void placeOverflow(ui::Node& bar, float room, const std::vector<float>& lengths, const ui::Node* selected)
         {
             std::size_t index = 0;
             float used = 0.0f;
@@ -57,6 +57,11 @@ namespace gran::layout::internal
                 if (!fitsCandidate(*child))
                     continue;
                 float length = lengths[index++] + bar.computed.spacing;
+                if (child.get() == selected)
+                {
+                    setOverflowed(*child, false);
+                    continue;
+                }
                 ui::OverflowMode mode = child->content.overflowMode;
                 bool stays = mode == ui::OverflowMode::NEVER || (mode == ui::OverflowMode::AS_NEEDED && !spilled
                     && used + length - bar.computed.spacing <= room);
@@ -87,6 +92,8 @@ namespace gran::layout::internal
         std::vector<float> lengths;
         float total = 0.0f;
         bool forced = false;
+        ui::Node* selected = nullptr;
+        float selectedLength = 0;
 
         for (const std::unique_ptr<ui::Node>& child : bar.children)
         {
@@ -94,6 +101,11 @@ namespace gran::layout::internal
                 continue;
             setOverflowed(*child, false);
             lengths.push_back(mainLength(*child, available, horizontal, pass));
+            if (bar.kind == ui::ElementKind::TAB_BAR && child->kind == ui::ElementKind::TAB_HEADER && child->content.checked)
+            {
+                selected = child.get();
+                selectedLength = lengths.back();
+            }
             total += lengths.back() + bar.computed.spacing;
             forced = forced || child->content.overflowMode == ui::OverflowMode::ALWAYS;
         }
@@ -102,6 +114,11 @@ namespace gran::layout::internal
         bool overflow = forced || total - bar.computed.spacing > limit;
         more->visible = overflow;
         if (overflow)
-            placeOverflow(bar, limit - mainLength(*more, available, horizontal, pass) - bar.computed.spacing, lengths);
+        {
+            float room = limit - mainLength(*more, available, horizontal, pass) - bar.computed.spacing;
+            if (selected && selectedLength <= room) room -= selectedLength + bar.computed.spacing;
+            else selected = nullptr;
+            placeOverflow(bar, room, lengths, selected);
+        }
     }
 }

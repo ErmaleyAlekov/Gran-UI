@@ -33,6 +33,7 @@ namespace gran::rhi::dx12
     VideoMemoryInfo Dx12Backend::videoMemoryInfo() const
     {
         auto info = dxgiMemory(_context.adapter.get());
+        info.resourceBytesAvailable = true;
         info.textureBytes = _textures.textureBytes();
         for (const auto& frame : _frames) info.bufferBytes += frame.ring.capacity();
         return info;

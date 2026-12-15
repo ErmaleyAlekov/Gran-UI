@@ -55,6 +55,7 @@ namespace gran::rhi::vk
     VideoMemoryInfo VulkanBackend::videoMemoryInfo() const
     {
         VideoMemoryInfo info;
+        info.resourceBytesAvailable = true;
         for (const auto& image : _textures)
             if (image.handle.get()) info.textureBytes += std::uint64_t(image.width) * image.height * image.bytes;
         for (const auto& frame : _frames)

@@ -49,17 +49,21 @@ int main(int argc, char* argv[])
         std::cerr << gran::i18n::format(Message::LINT_USAGE) << '\n';
         return 2;
     }
+    const char* path = argv[1];
     try
     {
-        const Ids current = loadIds(argv[1], false);
+        const Ids current = loadIds(path, false);
         if (argc == 4)
-            for (const auto& id : loadIds(argv[3], true))
+        {
+            path = argv[3];
+            for (const auto& id : loadIds(path, true))
                 if (current.count(id) == 0)
                     std::cerr << gran::i18n::format(Message::LINT_REMOVED_ID, {id}) << '\n';
+        }
     }
     catch (const std::exception& error)
     {
-        std::cerr << error.what() << '\n';
+        std::cerr << path << ": " << error.what() << '\n';
         return 1;
     }
     return 0;

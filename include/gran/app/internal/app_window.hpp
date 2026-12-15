@@ -12,6 +12,7 @@
 #include "gran/render/renderer.hpp"
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace gran::app
@@ -150,6 +151,12 @@ namespace gran::app
         bool deviceLost = false;
         double nextMemoryLog = 0;
         double presentationRetry = -1;
+        // От начала подготовки до возврата рендера последнего успешного кадра.
+        // From preparation start through render return for the last successful frame.
+        std::optional<double> lastFrameMilliseconds;
+        // Текущая поверхность содержит завершённый кадр / The current surface holds a completed frame
+        bool surfaceHasFrame = false;
+        std::uint64_t inspectedNode = 0;
         std::uint64_t presentationId = 0;
         std::uint64_t presentationRequest = 0;
         bool animating = false;

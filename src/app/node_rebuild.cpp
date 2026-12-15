@@ -1,8 +1,10 @@
 #include "gran/app/internal/app_state.hpp"
+#include "gran/app/internal/attribute_children.hpp"
 #include "gran/markup/live_document.hpp"
 #include "gran/ui/node_state.hpp"
 
 #include <utility>
+#include <unordered_set>
 
 namespace gran::app
 {
@@ -80,6 +82,14 @@ namespace gran::app
         ** The new subtree is prepared as on append; a parent assembled from its children (the Tabs header
         ** strip, the ComboBox item layer) is assembled anew — the former headers are dropped from the input references.
         */
+        void refreshTabHeaders(AppWindow& win, ui::Node& tabs)
+        {
+            if (!tabs.children.empty() && tabs.children.front()->kind == ui::ElementKind::TAB_BAR)
+                for (const auto& header : tabs.children.front()->children)
+                    win.shared.nodeRemoving(*header);
+            ui::syncTabs(tabs);
+        }
+
         void finishSubtree(AppWindow& win, ui::Node& node)
         {
             ui::Node* parent = node.parent;
@@ -90,11 +100,7 @@ namespace gran::app
             win.shared.lists.bind(node);
             ui::syncComboBoxes(node);
             if (parent != nullptr && parent->kind == ui::ElementKind::TABS && !parent->children.empty())
-            {
-                for (const std::unique_ptr<ui::Node>& header : parent->children.front()->children)
-                    win.shared.nodeRemoving(*header);
-                ui::syncTabs(*parent);
-            }
+                refreshTabHeaders(win, *parent);
             if (parent != nullptr && parent->parent != nullptr && parent->parent->kind == ui::ElementKind::COMBO_BOX)
                 ui::syncComboBoxes(*parent->parent);
         }
@@ -102,7 +108,8 @@ namespace gran::app
 
     // Фокус ставится заново, только если он был у потомка: узел в фокусе router уже помнит
     // The focus is set again only if a descendant had it: the router already remembers a focused node
-    void rebuildInPlace(AppWindow& win, ui::Node& node, std::unique_ptr<ui::Node> fresh, bool keepOwnState)
+    void rebuildInPlace(AppWindow& win, ui::Node& node, std::unique_ptr<ui::Node> fresh, bool keepOwnState,
+        std::vector<AttributeChild>* nested)
     {
         const ui::Node* focused = nullptr;
 
@@ -110,11 +117,25 @@ namespace gran::app
             focused = win.router->focused();
         ui::TreeState saved = ui::captureState(node, focused);
         std::vector<std::unique_ptr<ui::Node>> runtime = takeRuntimeChildren(node);
+        if (nested) detachAttributeChildren(*nested);
         dropDescendants(win, node);
         adoptContent(node, std::move(*fresh));
-        finishSubtree(win, node);
-        for (std::unique_ptr<ui::Node>& child : runtime)
-            ui::appendChild(node, std::move(child));
+        const auto restoreChildren = [&] {
+            for (auto& child : runtime) ui::appendChild(node, std::move(child));
+            if (nested) restoreAttributeChildren(*nested);
+        };
+        try { finishSubtree(win, node); }
+        catch (...) { restoreChildren(); throw; }
+        restoreChildren();
+        if (node.kind == ui::ElementKind::TABS && !runtime.empty()) refreshTabHeaders(win, node);
+        if (nested)
+        {
+            std::unordered_set<ui::Node*> updated;
+            for (const auto& entry : *nested)
+                if (entry.child->kind == ui::ElementKind::TAB && entry.destination->kind == ui::ElementKind::TABS &&
+                    updated.insert(entry.destination).second)
+                    refreshTabHeaders(win, *entry.destination);
+        }
         ui::Node* focus = ui::restoreState(node, saved, !keepOwnState);
         win.shared.lists.refreshGridFilters(node);
         if (focus != nullptr && win.router && win.router->focused() != focus)

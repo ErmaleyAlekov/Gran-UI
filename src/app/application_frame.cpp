@@ -117,12 +117,13 @@ namespace gran
                 recreateGraphics(win);
                 win.deviceLost = false;
             }
+            const double frameStart = now();
             ui::Node& root = *win.document.root;
             const markup::Theme& theme = markup::defaultTheme();
             float scale = win.window->scale();
             Size pixels = win.window->pixelSize();
 
-            win.animator.setTime(now());
+            win.animator.setTime(frameStart);
             applyWebFailures(win);
             syncWindowFrame(win);
             // Текст поля мог смениться из кода (история сбрасывается): включённость gran:undo — до стилей кадра
@@ -144,6 +145,12 @@ namespace gran
                 render::FrameMarks{caret, win.router->selected(), win.router->mnemonicsShown(),
                     layoutMark(win, win.shared.editSelection), layoutMark(win, win.shared.editDrop),
                     win.shared.editMode && win.shared.windows.front().get() == &win ? &root : nullptr, win.shared.dropEdge, &win.router->openLayers(), &win.router->documentSelection()});
+            if (status == rhi::FrameStatus::PRESENTED)
+            {
+                win.lastFrameMilliseconds = (now() - frameStart) * 1000.0;
+                win.surfaceHasFrame = true;
+                root.redrawFrame = 0;
+            }
             if (status == rhi::FrameStatus::DEVICE_LOST)
             {
                 win.deviceLost = true;

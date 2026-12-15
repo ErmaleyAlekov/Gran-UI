@@ -28,6 +28,7 @@ namespace gran::markup::internal
     void applyToken(OverlayContext& context, const beresta::Element& operation);
     void materializeTokens(OverlayContext& context);
     void checkOverlayDesign(UiDocument& document);
+    std::string designTarget(const ui::Node& node);
     struct DesignBackdrop
     {
         Color dark{1, 1, 1, 1};

@@ -427,6 +427,11 @@ namespace gran::ui
         bool styled = false;
         std::uint16_t stateMask = 0;
         std::uint8_t dirty = DIRTY_STYLE | DIRTY_LAYOUT | DIRTY_PAINT;
+        // Явные причины последнего изменения узла / Explicit reasons from the node's last changed frame
+        std::uint8_t lastChange = 0;
+        std::uint64_t lastChangeFrame = 0;
+        // Корень хранит номер открытого кадра / The root holds the current frame identifier
+        std::uint64_t redrawFrame = 0;
         std::size_t line = 0;
         std::size_t column = 0;
         Node* parent = nullptr;
@@ -477,6 +482,7 @@ namespace gran::ui
     ** clean branches), and with DIRTY_LAYOUT — DIRTY_LAYOUT too: a child size changes the parent size.
     */
     void markDirty(Node& node, std::uint8_t flags) noexcept;
+    void invalidateLayoutAfterStyle(Node& node) noexcept;
 
     // Начальные состояния из разметки: enabled="false" → DISABLED, checked="true" → CHECKED (всё поддерево)
     // The initial states from the markup: enabled="false" → DISABLED, checked="true" → CHECKED (the whole subtree)

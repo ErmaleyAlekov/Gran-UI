@@ -217,6 +217,10 @@ add_executable(gran_lint "${CMAKE_CURRENT_SOURCE_DIR}/tools/lint/lint_main.cpp")
 target_link_libraries(gran_lint PRIVATE gran)
 gran_apply_compile_options(gran_lint)
 gran_apply_link_options(gran_lint)
+add_executable(gran_compile "${CMAKE_CURRENT_SOURCE_DIR}/tools/compile/compile_main.cpp")
+target_link_libraries(gran_compile PRIVATE gran)
+gran_apply_compile_options(gran_compile)
+gran_apply_link_options(gran_compile)
 # std::filesystem в libstdc++ до GCC 9 — отдельная libstdc++fs (Astra Linux SE 1.7)
 # std::filesystem in libstdc++ before GCC 9 is a separate libstdc++fs (Astra Linux SE 1.7)
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
@@ -426,4 +430,10 @@ if(GRAN_BUILD_TESTS)
     gran_apply_compile_options(gran_tests)
     gran_apply_link_options(gran_tests)
     add_test(NAME gran_tests COMMAND gran_tests WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME gran_lint_accessibility COMMAND "${CMAKE_COMMAND}"
+        "-DLINT_EXECUTABLE=$<TARGET_FILE:gran_lint>" "-DTEST_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}/lint-check"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/lint/check.cmake")
+    add_test(NAME gran_compile_window COMMAND "${CMAKE_COMMAND}"
+        "-DCOMPILER_EXECUTABLE=$<TARGET_FILE:gran_compile>" "-DLINT_EXECUTABLE=$<TARGET_FILE:gran_lint>"
+        "-DTEST_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}/compile-check" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/compile/check.cmake")
 endif()

@@ -4,6 +4,8 @@
 #include "gran/layout/layout.hpp"
 #include "gran/markup/markup_loader.hpp"
 
+namespace gran { class AppDriver; }
+
 namespace support
 {
     /*
@@ -28,6 +30,8 @@ namespace support
 
     // Узел по id (бросает std::runtime_error, если его нет) / A node by id (throws std::runtime_error if missing)
     const gran::ui::Node& nodeById(const gran::markup::UiDocument& document, const char* id);
+
+    void clickTabHeader(gran::AppDriver& driver, gran::ui::Node& header);
 }
 
 #endif
