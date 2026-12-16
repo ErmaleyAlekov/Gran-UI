@@ -81,4 +81,6 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           $scopeArgs = @(if (!$env:PR_BASE) { '--full' })
+          # Старые тесты используют std::min после windows.h. / Older tests use std::min after windows.h.
+          $env:_CL_ = "$env:_CL_ /DNOMINMAX="
           python gran/tools/ci/static_analysis.py msvc baseline baseline-build gran gran-build @scopeArgs

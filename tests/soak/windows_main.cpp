@@ -88,7 +88,7 @@ namespace
         if (!picture || !viewport) throw std::runtime_error("Incomplete soak scene");
         verifyImages(renderer, *picture);
         std::cout << "seconds,frames,privateBytes,usageBytes,budgetBytes,textureBytes,bufferBytes,atlasBytes" << std::endl;
-        const unsigned interval = std::min(60u, seconds / 4);
+        const unsigned interval = (std::min)(60u, seconds / 4);
         const auto start = Clock::now();
         unsigned frames = 0, nextSample = interval;
         Memory baseline{};
