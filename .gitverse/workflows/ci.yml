@@ -28,7 +28,7 @@ on:
 # Выпуск «Берёсты», с которым проверяется движок (тот же, что в .github/workflows)
 # The Beresta release the engine is checked with (the same as in .github/workflows)
 env:
-  BERESTA_REF: v2.2.1
+  BERESTA_REF: v2.4.0
 
 jobs:
   # ---- Makefile (GCC): библиотека, примеры, модульные тесты ----------------------

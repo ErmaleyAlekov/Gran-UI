@@ -14,8 +14,9 @@ namespace gran::app::panel
         if (id.substr(0, prefix.size()) != prefix) return 0;
         id.remove_prefix(prefix.size());
         std::uint64_t serial = 0;
-        const auto end = id.data() + id.size();
-        const auto read = std::from_chars(id.data(), end, serial);
+        const auto begin = id.data();
+        const auto end = begin + id.size();
+        const auto read = std::from_chars(begin, end, serial);
         return read.ec == std::errc{} && read.ptr == end ? serial : 0;
     }
 

@@ -52,7 +52,7 @@ permissions:
 # Выпуск «Берёсты», с которым собирается архив (тот же, что в linux.yml, windows.yml, macos.yml)
 # The Beresta release the archive is built with (the same as in linux.yml, windows.yml, macos.yml)
 env:
-  BERESTA_REF: v2.2.1
+  BERESTA_REF: v2.4.0
 
 defaults:
   run:

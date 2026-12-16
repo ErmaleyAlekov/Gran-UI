@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: ErmaleyAlekov/beresta
-          ref: v2.2.1
+          ref: v2.4.0
           path: beresta
       - name: Baseline
         shell: bash
@@ -80,5 +80,5 @@ jobs:
             cmake --build "$tree-build" --parallel 2
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
-          $scopeArgs = if (!$env:PR_BASE) { @('--full') } else { @() }
+          $scopeArgs = @(if (!$env:PR_BASE) { '--full' })
           python gran/tools/ci/static_analysis.py msvc baseline baseline-build gran gran-build @scopeArgs

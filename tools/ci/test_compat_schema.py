@@ -64,6 +64,19 @@ class CompatibilityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare(old, new, False, False)
 
+    def test_tabs_attribute_group_before_assertion(self):
+        path = "schema/TabsType/complexContent/extension"
+        group = '<xs:attributeGroup ref="StackAttributes"/>'
+        assertion = '<xs:assert test="@items"/>'
+        old, new = schema(assertion + group), schema(group + assertion)
+        compare(old, new, False, False, path)
+        with self.assertRaises(ValueError):
+            compare(old, new, True, False, path)
+        with self.assertRaises(ValueError):
+            compare(old, schema(group), False, False, path)
+        with self.assertRaises(ValueError):
+            compare(old, schema(group + '<xs:assert test="@other"/>'), False, False, path)
+
     def test_release_assertion(self):
         existing = '<xs:assert test="not(contains(@value, &quot;$&quot;))"/>'
         reviewed = '<xs:assert test="not(@min) or number(@value) ge @min"/>'
@@ -87,6 +100,33 @@ class CompatibilityTests(unittest.TestCase):
         compare(old, new, False, True, path)
         with self.assertRaises(ValueError):
             compare(new, old, False, True, path)
+
+    def test_inspector_actions_preserve_existing_commands(self):
+        path = "schema/PlainAction/union/simpleType/restriction/pattern"
+        actions = "inspectNode|refreshTree|refreshGpu|xpath|attributeRead|attributeSet|attributeRemove|"
+        previous = "gran:layout:(create|rebind|dismiss|parameters|reset)"
+        extended = previous.replace("parameters", actions + "parameters") + "|gran:showToast(:.*)?"
+        old = schema(f'<xs:pattern value="{previous}"/>')[0]
+        new = schema(f'<xs:pattern value="{extended}"/>')[0]
+        narrowed = extended.replace("|reset", "")
+        missing_reset = schema(f'<xs:pattern value="{narrowed}"/>')[0]
+        compare(old, new, False, False, path)
+        for strict, target, pattern in ((True, path, new), (False, "schema/Other", new),
+                                       (False, path, missing_reset)):
+            with self.assertRaises(ValueError):
+                compare(old, pattern, strict, False, target)
+
+    def test_attributes_permission_preserves_existing_values(self):
+        path = "schema/CustomizationPermission/restriction"
+        command = '<xs:enumeration value="command"/>'
+        attributes = '<xs:enumeration value="attributes"/>'
+        old, new = schema(command), schema(command + attributes)
+        compare(old, new, False, False, path)
+        for strict, target, candidate in ((True, path, new), (False, "schema/Other", new),
+                                          (False, path, schema(attributes)),
+                                          (False, path, schema(command + attributes * 2))):
+            with self.assertRaises(ValueError):
+                compare(old, candidate, strict, False, target)
 
     def test_toast_action_preserves_existing_pattern(self):
         path = "schema/PlainAction/union/simpleType/restriction/pattern"

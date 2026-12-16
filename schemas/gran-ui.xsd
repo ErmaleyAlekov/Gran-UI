@@ -1696,9 +1696,9 @@
         <xs:attribute name="overflowMenu" type="xs:boolean" default="false"/>
         <xs:attribute name="onClose" type="Action"/>
         <xs:attribute name="onReorder" type="Action"/>
+        <xs:attributeGroup ref="StackAttributes"/>
         <!-- Страницы — свои или из модели: шаблон только вместе с items / The pages are own ones or from a model: a template only together with items -->
         <xs:assert test="(Tab and not(@items)) or (@items and ItemTemplate) or (not(@items) and not(ItemTemplate) and Tab)"/>
-        <xs:attributeGroup ref="StackAttributes"/>
         <xs:assert test="every $t in Tab satisfies count(Tab[(if (@value) then @value else @text)
                          = (if ($t/@value) then $t/@value else $t/@text)]) = 1"/>
         <xs:assert test="not(text()[normalize-space(.)])"/>

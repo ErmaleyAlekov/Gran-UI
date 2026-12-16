@@ -20,7 +20,7 @@ set -eo pipefail
 
 mode="${1:-full}"
 dest="${2:-beresta}"
-ref="${BERESTA_REF:-v2.2.1}"
+ref="${BERESTA_REF:-v2.4.0}"
 
 # Команда от имени root: напрямую, если задача уже идёт от root, иначе через sudo
 # A command as root: directly if the job already runs as root, otherwise through sudo

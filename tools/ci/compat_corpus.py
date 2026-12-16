@@ -2,6 +2,7 @@
 import re
 import subprocess
 from pathlib import Path
+from xml.dom import minidom
 from xml.etree import ElementTree as ET
 
 SCHEMA = "schemas/gran-ui.xsd"
@@ -51,12 +52,33 @@ def doc_examples(markdown):
             yield f"{line}-{label}", (opening + content + closing).encode("utf-8")
 
 
+def historical_schema(tag):
+    raw = subprocess.check_output(["git", "show", f"{tag}:{SCHEMA}"])
+    # Старые схемы Tabs объявляли группу после assert. Сохраняем исходные привязки пространств имён.
+    # Older Tabs schemas declared the group after an assertion. Preserve the original namespace bindings.
+    ns = "http://www.w3.org/2001/XMLSchema"
+    with minidom.parseString(raw) as doc:
+        for typ in doc.getElementsByTagNameNS(ns, "complexType"):
+            if typ.getAttribute("name") != "TabsType":
+                continue
+            for group in typ.getElementsByTagNameNS(ns, "attributeGroup"):
+                if group.getAttribute("ref") != "StackAttributes":
+                    continue
+                previous = group.previousSibling
+                while previous and previous.nodeType != previous.ELEMENT_NODE:
+                    previous = previous.previousSibling
+                if previous and previous.namespaceURI == ns and previous.localName == "assert":
+                    group.parentNode.insertBefore(group, previous)
+                    return doc.toxml(encoding="utf-8")
+    return raw
+
+
 def validate_corpus(tag, directory, beresta):
     checker = directory / "validate.exe"
     subprocess.run(["g++", "-std=c++17", "-I", beresta / "include", "tools/ci/compat_validate.cpp",
                     beresta / "bin/libberesta.a", "-o", checker], check=True)
     tagged_schema = directory / "tagged.xsd"
-    tagged_schema.write_bytes(subprocess.check_output(["git", "show", f"{tag}:{SCHEMA}"]))
+    tagged_schema.write_bytes(historical_schema(tag))
     files = list(documents(tag, directory))
     docs = [file for file in files if file.name.startswith("docs_")]
     files = [file for file in files if file not in docs]

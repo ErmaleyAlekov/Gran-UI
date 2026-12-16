@@ -42,7 +42,7 @@ concurrency:
 # Выпуск «Берёсты», с которым проверяется движок (тот же, что в macos.yml и windows.yml)
 # The Beresta release the engine is checked with (the same as in macos.yml and windows.yml)
 env:
-  BERESTA_REF: v2.2.1
+  BERESTA_REF: v2.4.0
   # Общий журнал шагов задачи: при ошибке его строки уходят в аннотации (tools/ci/annotate_log.sh)
   # The common log of the job steps: on failure its lines go to annotations (tools/ci/annotate_log.sh)
   CI_LOG: ci.log

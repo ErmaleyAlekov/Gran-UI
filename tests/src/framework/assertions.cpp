@@ -25,10 +25,8 @@ namespace test
 
     // Ложное условие превращается в TestFailure с указанием файла и строки
     // A false condition becomes a TestFailure with the file and the line
-    void checkTrue(bool condition, const char* expression, const char* file, int line)
+    [[noreturn]] void failCheck(const char* expression, const char* file, int line)
     {
-        if (condition)
-            return;
         throw TestFailure(std::string(file) + ":" + std::to_string(line)
             + ": проверка не прошла: " + expression);
     }

@@ -131,7 +131,7 @@ IME (CJK, мёртвые клавиши), VoiceOver, вид шрифтов на 
 с `GranUIConfigVersion.cmake` (совместимость `SameMinorVersion` до 1.0, `SameMajorVersion` после), чтобы
 программа писала `find_package(GranUI 0.3 CONFIG REQUIRED)`; файл `gran-ui.pc` для pkg-config; у Linux-библиотеки
 `libgran_c.so.<ABI>` правильное имя soname; у `gran_c.dll` и программ-примеров — ресурс VERSIONINFO с номером
-из `gran_version.h`, значок и манифест. Минимальная версия «Берёсты» — 2.2.1.
+из `gran_version.h`, значок и манифест. Минимальная версия «Берёсты» — 2.4.0.
 Внешние C- и C++-программы проверили установку и перенос SDK на Windows и Linux.
 
 **П.6. Версия в обёртках.** Python `granui.__version__`, C# `AssemblyVersion`, Java `Implementation-Version` берут

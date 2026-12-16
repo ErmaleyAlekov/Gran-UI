@@ -66,7 +66,12 @@ namespace test
 
     // Проверка истинности условия
     // Checks that a condition is true
-    void checkTrue(bool condition, const char* expression, const char* file, int line);
+    [[noreturn]] void failCheck(const char* expression, const char* file, int line);
+    inline void checkTrue(bool condition, const char* expression, const char* file, int line)
+    {
+        if (!condition)
+            failCheck(expression, file, line);
+    }
 
     // Проверка равенства строк с выводом обоих значений при расхождении
     // Checks that strings are equal, printing both values on a mismatch

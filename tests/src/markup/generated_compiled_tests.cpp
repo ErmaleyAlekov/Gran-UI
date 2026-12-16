@@ -24,9 +24,11 @@ namespace
             const auto id = "item" + std::to_string(i);
             const auto value = std::to_string(rng() % 10000);
             if (rng() % 2)
-                xml += "<Text id=\"" + id + "\" style=\"s\">до &amp; <Span><![CDATA[<" + value + ">]]></Span> после</Text>\n";
+                xml.append("<Text id=\"").append(id).append("\" style=\"s\">до &amp; <Span><![CDATA[<")
+                    .append(value).append(">]]></Span> после</Text>\n");
             else
-                xml += "<!-- button --><Button style=\"s\" id=\"" + id + "\" text=\"OK &amp; " + value + "\"/>\n";
+                xml.append("<!-- button --><Button style=\"s\" id=\"").append(id)
+                    .append("\" text=\"OK &amp; ").append(value).append("\"/>\n");
         }
         for (unsigned i = 0; i < depth; ++i) xml += "</Stack>";
         return xml + "</Window>";

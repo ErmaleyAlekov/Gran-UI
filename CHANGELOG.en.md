@@ -10,6 +10,10 @@ Version sections: "Added", "Changed", "Incompatible Changes", "Deprecated", "Rem
 
 ## [Unreleased]
 
+### Changed
+
+- Building Gran UI requires Beresta 2.4.0 or later. CI and release builds use v2.4.0.
+
 ### Added
 
 - The installable C and C++ SDK includes the static Beresta library, CMake targets and `gran-ui.pc`. Windows examples and the DLL now include an icon, a manifest and version information.
