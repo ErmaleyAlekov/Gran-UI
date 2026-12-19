@@ -164,7 +164,9 @@ ifeq ($(PLATFORM_OS),windows)
     SYSTEM_LIBS    := -static -ld3d11 -ld3d12 -ldxgi -ldxguid -ldwmapi -lshcore -limm32 \
                       -luiautomationcore -loleaut32 -lole32 -luuid -luser32 -lgdi32 -lshell32
     native          = $(subst /,\,$(1))
-    MKDIR           = if not exist "$(call native,$(1))" mkdir "$(call native,$(1))"
+    # Вложенные каталоги могут создаваться одновременно: проверяем именно каталог после mkdir.
+    # Nested directories can be created concurrently: check that the directory exists after mkdir.
+    MKDIR           = if not exist "$(call native,$(1))\" mkdir "$(call native,$(1))" 2>nul & if exist "$(call native,$(1))\" (exit /b 0) else (echo Cannot create directory "$(call native,$(1))" 1>&2 & exit /b 1)
     RMDIR           = if exist "$(call native,$(1))" rmdir /S /Q "$(call native,$(1))"
     RMFILE          = if exist "$(call native,$(1))" del /Q "$(call native,$(1))"
     COPYFILE        = copy /Y "$(call native,$(1))" "$(call native,$(2))" >nul
