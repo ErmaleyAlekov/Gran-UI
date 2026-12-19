@@ -53,6 +53,10 @@ namespace gran::rhi::dx12
     // The target format: sRGB values without conversion (blending as in browsers)
     constexpr DXGI_FORMAT TARGET_FORMAT = DXGI_FORMAT_R8G8B8A8_UNORM;
 
+    // Промежуточные уровни размытия сохраняют дробную точность между проходами.
+    // Intermediate blur levels retain fractional precision between passes.
+    constexpr DXGI_FORMAT BLUR_FORMAT = DXGI_FORMAT_R16G16B16A16_FLOAT;
+
     // ---- dx12_check.cpp ----
 
     // Неудачный HRESULT → исключение с текстом из каталога / A failed HRESULT → an exception with a catalog text

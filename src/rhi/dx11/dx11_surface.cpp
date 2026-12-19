@@ -13,7 +13,8 @@ namespace gran::rhi::dx11
 
     // Унифицированная текстура R8/RGBA8, при необходимости с RTV.
     // A unified R8/RGBA8 texture with an optional RTV.
-    void makeTexture(ID3D11Device* device, Texture& texture, const TextureDesc& desc, bool target)
+    void makeTexture(ID3D11Device* device, Texture& texture, const TextureDesc& desc, bool target,
+        DXGI_FORMAT targetFormat)
     {
         D3D11_TEXTURE2D_DESC resource{};
 
@@ -25,6 +26,7 @@ namespace gran::rhi::dx11
         resource.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
         if (desc.format == TextureFormat::R8)
             resource.Format = DXGI_FORMAT_R8_UNORM;
+        if (targetFormat != DXGI_FORMAT_UNKNOWN) resource.Format = targetFormat;
         resource.BindFlags = D3D11_BIND_SHADER_RESOURCE;
         if (target)
             resource.BindFlags |= D3D11_BIND_RENDER_TARGET;
@@ -35,8 +37,9 @@ namespace gran::rhi::dx11
         texture.width = desc.width;
         texture.height = desc.height;
         texture.bytes = 4;
-        if (desc.format == TextureFormat::R8)
+        if (resource.Format == DXGI_FORMAT_R8_UNORM)
             texture.bytes = 1;
+        if (resource.Format == BLUR_FORMAT) texture.bytes = 8;
         nameObject(texture.resource.get(), desc.debugName);
         nameObject(texture.view.get(), desc.debugName);
         nameObject(texture.target.get(), desc.debugName);

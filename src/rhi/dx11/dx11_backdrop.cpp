@@ -12,8 +12,12 @@ namespace gran::rhi::dx11
         if (_blur[0].resource)
             return;
         for (UINT level = 0; level < BLUR_LEVELS; ++level)
+        {
+            DXGI_FORMAT format = DXGI_FORMAT_R8G8B8A8_UNORM;
+            if (level != 0) format = BLUR_FORMAT;
             makeTexture(_device.get(), _blur[level], TextureDesc{std::max(1u, _options.width >> level),
-                std::max(1u, _options.height >> level), TextureFormat::RGBA8, "gran.dx11.blur"}, true);
+                std::max(1u, _options.height >> level), TextureFormat::RGBA8, "gran.dx11.blur"}, true, format);
+        }
     }
 
     // Снимаем SRV и RTV до CopyResource: один ресурс не читается и не пишется одновременно.

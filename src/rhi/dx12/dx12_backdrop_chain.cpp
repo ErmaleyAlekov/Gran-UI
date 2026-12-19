@@ -23,9 +23,10 @@ namespace gran::rhi::dx12
             desc.DepthOrArraySize = 1;
             desc.MipLevels = 1;
             desc.Format = TARGET_FORMAT;
+            if (level != 0) desc.Format = BLUR_FORMAT;
             desc.SampleDesc.Count = 1;
             desc.Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
-            clear.Format = TARGET_FORMAT;
+            clear.Format = desc.Format;
             GRAN_CHECK_HR(device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
                 D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, &clear, __uuidof(ID3D12Resource),
                 reinterpret_cast<void**>(chain.levels[level].put())));

@@ -17,6 +17,10 @@ namespace gran::rhi::dx11
 {
     using dx12::ComRef;
     constexpr UINT BLUR_LEVELS = 6;
+
+    // Промежуточные уровни размытия сохраняют дробную точность между проходами.
+    // Intermediate blur levels retain fractional precision between passes.
+    constexpr DXGI_FORMAT BLUR_FORMAT = DXGI_FORMAT_R16G16B16A16_FLOAT;
     constexpr UINT MAX_TEXTURES = 4096;
 
     // Владеющие ссылки: D3D11 удерживает используемые команды до завершения GPU.
@@ -46,7 +50,8 @@ namespace gran::rhi::dx11
     bool deviceLost(HRESULT result) noexcept;
     void nameObject(ID3D11DeviceChild* object, const char* name);
     void invalid(const char* resource);
-    void makeTexture(ID3D11Device* device, Texture& texture, const TextureDesc& desc, bool target);
+    void makeTexture(ID3D11Device* device, Texture& texture, const TextureDesc& desc, bool target,
+        DXGI_FORMAT targetFormat = DXGI_FORMAT_UNKNOWN);
 
     /*
     ** Порядок полей задаёт обратное разрушение: ресурсы → контекст → устройство → фабрика.
