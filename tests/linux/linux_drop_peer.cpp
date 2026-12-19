@@ -1,9 +1,11 @@
 #include "linux_tests.hpp"
 #include <X11/Xlib.h>
+#include <charconv>
 #include <chrono>
-#include <cstdlib>
 #include <cstring>
 #include <poll.h>
+#include <string>
+#include <string_view>
 
 namespace linux_tests
 {
@@ -131,15 +133,22 @@ namespace linux_tests
     int dropPeer(char** arguments)
     {
         Peer peer;
-        long expected = std::strtol(arguments[3], nullptr, 10);
+        std::string_view target(arguments[0]);
+        const auto parsed = std::from_chars(target.data(), target.data() + target.size(), peer.target);
+        std::size_t xEnd = 0, yEnd = 0, expectedEnd = 0;
+        int x = std::stoi(arguments[1], &xEnd), y = std::stoi(arguments[2], &yEnd);
+        int expected = std::stoi(arguments[3], &expectedEnd);
+        require(parsed.ec == std::errc{} && parsed.ptr == target.data() + target.size() && peer.target != 0,
+            "xdnd peer target argument");
+        require(arguments[1][xEnd] == '\0' && arguments[2][yEnd] == '\0' &&
+            arguments[3][expectedEnd] == '\0' && (expected == 0 || expected == 1), "xdnd peer numeric arguments");
 
         peer.display = XOpenDisplay(nullptr);
         require(peer.display != nullptr, "xdnd peer display");
-        peer.target = static_cast<::Window>(std::strtoul(arguments[0], nullptr, 10));
         peer.source = XCreateSimpleWindow(peer.display, DefaultRootWindow(peer.display), 0, 0, 1, 1, 0, 0, 0);
         XSetSelectionOwner(peer.display, XInternAtom(peer.display, "XdndSelection", False), peer.source, CurrentTime);
         sendToTarget(peer, "XdndEnter", 5L << 24, static_cast<long>(XInternAtom(peer.display, "text/uri-list", False)), 0);
-        long accepted = positionTarget(peer, std::atoi(arguments[1]), std::atoi(arguments[2]));
+        long accepted = positionTarget(peer, x, y);
         sendToTarget(peer, "XdndDrop", 0, CurrentTime, 0);
         // Как Mutter (GNOME на Wayland): перетаскивание на стороне Wayland кончилось — XdndLeave сразу после XdndDrop,
         // не дожидаясь, пока приёмник заберёт данные (Т-38). Приёмник не должен бросать сеанс
