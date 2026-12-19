@@ -254,3 +254,44 @@ All four full suites after the fix ran with `GRAN_GPU_VALIDATION=1` and
 reference frames, live reload, backend operations, device recovery, resizing, and headless rendering.
 Vulkan and Metal were outside this change and test run. The remaining P.12 hardware and OS
 combinations are tracked separately.
+
+### 2026-12-19 — P.12: Windows, NVIDIA and Intel on main
+
+Windows 11 Pro x64, build 26300.10251, Intel Core i5-10400, MinGW GCC 15.2.
+Clean Release build of Gran UI `41b2a478` with Beresta `82d773a`.
+The dedicated stand tested all four hardware combinations sequentially with explicit `GRAN_ADAPTER`,
+`GRAN_GPU_VALIDATION=1`, `GRAN_REQUIRE_GPU_VALIDATION=1` and the existing tolerance 2.
+
+| GPU (driver) | D3D11 | D3D12 | Maximum difference in reference frames |
+|---|---:|---:|---:|
+| NVIDIA RTX 3060 (32.0.16.2140) | 9/9 | 9/9 | 2 |
+| Intel UHD 630 (30.0.101.1002) | 9/9 | 9/9 | 2 |
+
+All four runs exited with code 0. All pixels stayed within tolerance and the validation layers reported
+no messages. The suites cover four reference frames, live reload, backend resource operations,
+device recovery, window resizing and headless rendering. The reference images remain unchanged.
+
+### 2026-12-19 — P.12: ALT p11, Vulkan on NVIDIA and Intel
+
+ALT Workstation 11.2 (Prometheus), kernel 6.12.94-6.12-alt1, GCC 13.2.1, Vulkan and validation layer
+1.4.335, GNOME Wayland/XWayland, 1920×1080. Clean Debug build of Gran UI `41b2a478` with Beresta
+`82d773a`. The `gran_linux_tests --hardware`, `gran_linux_tests --hardware --window` and
+`gran_snapshot --vulkan` runs used explicit `GRAN_ADAPTER` and both strict GPU-validation variables.
+`adapterInfo()` confirmed NVIDIA and Intel as physical devices (`software=0`).
+
+| GPU (driver) | Backend and device recovery | Live XWayland window | `samples/*.xml` snapshots |
+|---|---|---|---:|
+| NVIDIA RTX 3060 (NVIDIA 595.84) | Passed | Passed on retry, initial run reported `xdnd peer answers` | 31/31 |
+| Intel UHD 630 (Mesa 26.1.8) | Passed | Passed on the first attempt | 31/31 |
+
+All passing checks exited with code 0. The validation layers yielded no messages. The snapshots
+confirm rendering and frame readback for 31 markups per device.
+
+A separate XDND diagnostic moved its own test window between translating a local point into root
+coordinates and sending `XdndPosition`. This reproduced `xdnd peer answers`: the receiver correctly
+rejected the stale point outside the drop zone. The first spontaneous failure had no coordinate trace.
+The test-peer fix waits for the window to be viewable and repeats `XdndPosition` only when the root
+position has changed. The `XdndStatus` and `XdndFinished` checks remain intact. The controlled movement
+exited with code 1 before the fix and code 0 after it, confirming acceptance inside the zone and refusal
+outside it. After the test fix, the standard NVIDIA and Intel window suites both exited with code 0
+under strict GPU validation. The remaining P.12 operating-system combinations still need testing.

@@ -130,6 +130,7 @@ clang-tidy (groups bugprone, cert, performance, concurrency), MSVC `/analyze`, c
 The [Gran UI workflow](../.github/workflows/performance.yml) checks the four medians for the C.5 form using an interactive runner on the reference Windows machine.
 
 **P.12. Hardware and OS Testing.** Before each minor version — AMD, NVIDIA, and integrated Intel GPUs; OS — Windows 10 22H2, Windows 11, Astra Linux SE 1.7 and 1.8, Alt p10 and p11, RED OS 7.3 and 8, Ubuntu LTS. Result — table in the release description.
+On 2026-12-19, the clean `41b2a478` build passed all four D3D11/D3D12 hardware runs on Windows 11 with NVIDIA RTX 3060 and Intel UHD 630 (36/36 checks). ALT p11 passed the Vulkan backend and device-recovery checks and 31 snapshots per device. Both live window suites passed after fixing the XDND test peer coordinate race. [Stand results](test_stand.en.md). The remaining P.12 operating-system combinations still need testing.
 
 **P.13. Thread Contracts and Lifetime.** Each public class and function in the header specifies: which thread to call from, who owns the object, what makes references invalid. Thread checks already in the C interface are propagated to `gran::Application` in debug builds.
 

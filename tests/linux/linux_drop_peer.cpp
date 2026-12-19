@@ -65,10 +65,9 @@ namespace linux_tests
 
         // Ждёт сообщение type (data.l[1]), отвечая на запросы данных; -1 — не пришло за 5 с (холодный старт WSLg бывает дольше 2 с)
         // Waits for the message type (data.l[1]) answering data requests; -1 — it did not come within 5 s (a cold WSLg start may take longer than 2 s)
-        long waitReply(const Peer& peer, const char* type)
+        long waitReply(const Peer& peer, const char* type, std::chrono::steady_clock::time_point deadline)
         {
             Atom wanted = XInternAtom(peer.display, type, False);
-            auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
 
             while (std::chrono::steady_clock::now() < deadline)
             {
@@ -87,6 +86,37 @@ namespace linux_tests
             }
             return -1;
         }
+
+        // Диспетчер окон может переместить окно после показа. Повторяем Position только при смене корневой точки.
+        // The window manager may move the window after mapping. Repeat Position only if the root point changes.
+        long positionTarget(const Peer& peer, int x, int y)
+        {
+            auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+
+            while (std::chrono::steady_clock::now() < deadline)
+            {
+                XWindowAttributes attributes{};
+                int rootX = 0, rootY = 0, afterX = 0, afterY = 0;
+                ::Window child = 0;
+                if (!XGetWindowAttributes(peer.display, peer.target, &attributes)) return -1;
+                if (attributes.map_state != IsViewable)
+                {
+                    ::poll(nullptr, 0, 5);
+                    continue;
+                }
+                if (!XTranslateCoordinates(peer.display, peer.target, DefaultRootWindow(peer.display), x, y,
+                    &rootX, &rootY, &child)) return -1;
+                // Обе половины координат упакованы без знака, чтобы избежать сдвига отрицательного числа.
+                // Both coordinate halves are packed unsigned to avoid shifting a negative number.
+                unsigned long packed = ((static_cast<unsigned long>(rootX) & 0xFFFFUL) << 16) | (static_cast<unsigned long>(rootY) & 0xFFFFUL);
+                sendToTarget(peer, "XdndPosition", 0, static_cast<long>(packed), static_cast<long>(XInternAtom(peer.display, "XdndActionCopy", False)));
+                long accepted = waitReply(peer, "XdndStatus", deadline);
+                if (accepted < 0 || !XTranslateCoordinates(peer.display, peer.target, DefaultRootWindow(peer.display), x, y,
+                    &afterX, &afterY, &child)) return -1;
+                if (afterX == rootX && afterY == rootY) return accepted;
+            }
+            return -1;
+        }
     }
 
     /*
@@ -101,9 +131,6 @@ namespace linux_tests
     int dropPeer(char** arguments)
     {
         Peer peer;
-        int rootX = 0;
-        int rootY = 0;
-        ::Window child = 0;
         long expected = std::strtol(arguments[3], nullptr, 10);
 
         peer.display = XOpenDisplay(nullptr);
@@ -111,22 +138,15 @@ namespace linux_tests
         peer.target = static_cast<::Window>(std::strtoul(arguments[0], nullptr, 10));
         peer.source = XCreateSimpleWindow(peer.display, DefaultRootWindow(peer.display), 0, 0, 1, 1, 0, 0, 0);
         XSetSelectionOwner(peer.display, XInternAtom(peer.display, "XdndSelection", False), peer.source, CurrentTime);
-        XTranslateCoordinates(peer.display, peer.target, DefaultRootWindow(peer.display), std::atoi(arguments[1]),
-            std::atoi(arguments[2]), &rootX, &rootY, &child);
         sendToTarget(peer, "XdndEnter", 5L << 24, static_cast<long>(XInternAtom(peer.display, "text/uri-list", False)), 0);
-        // Координаты по 16 бит без знака: окно WSLg бывает за краем корня, а сдвиг отрицательного — UB
-        // Coordinates as unsigned 16 bits: a WSLg window may be beyond the root edge, and shifting a negative one is UB
-        unsigned long packed = ((static_cast<unsigned long>(rootX) & 0xFFFFUL) << 16) | (static_cast<unsigned long>(rootY) & 0xFFFFUL);
-        sendToTarget(peer, "XdndPosition", 0, static_cast<long>(packed),
-            static_cast<long>(XInternAtom(peer.display, "XdndActionCopy", False)));
-        long accepted = waitReply(peer, "XdndStatus");
+        long accepted = positionTarget(peer, std::atoi(arguments[1]), std::atoi(arguments[2]));
         sendToTarget(peer, "XdndDrop", 0, CurrentTime, 0);
         // Как Mutter (GNOME на Wayland): перетаскивание на стороне Wayland кончилось — XdndLeave сразу после XdndDrop,
         // не дожидаясь, пока приёмник заберёт данные (Т-38). Приёмник не должен бросать сеанс
         // As Mutter (GNOME on Wayland): the drag on the Wayland side has ended — XdndLeave right after XdndDrop,
         // without waiting for the target to take the data (T-38). The target must not drop the session
         sendToTarget(peer, "XdndLeave", 0, 0, 0);
-        long finished = waitReply(peer, "XdndFinished");
+        long finished = waitReply(peer, "XdndFinished", std::chrono::steady_clock::now() + std::chrono::seconds(5));
         XCloseDisplay(peer.display);
         if (accepted < 0 || finished < 0 || (accepted & 1) != expected || (finished & 1) != expected)
             return 3;
