@@ -7,9 +7,15 @@ namespace gran::rhi::dx12
 {
     namespace
     {
+        struct PassTarget
+        {
+            const char* name;
+            DXGI_FORMAT format;
+        };
+
         // Конвейер полноэкранного прохода с заданным пиксельным шейдером / A full screen pass pipeline with the given pixel shader
         void createPass(ID3D12Device* device, ID3D12RootSignature* root, D3D12_SHADER_BYTECODE pixel,
-            ComRef<ID3D12PipelineState>& pipeline, const char* name)
+            ComRef<ID3D12PipelineState>& pipeline, const PassTarget& target)
         {
             D3D12_GRAPHICS_PIPELINE_STATE_DESC desc{};
 
@@ -23,18 +29,18 @@ namespace gran::rhi::dx12
             desc.RasterizerState.DepthClipEnable = TRUE;
             desc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
             desc.NumRenderTargets = 1;
-            desc.RTVFormats[0] = TARGET_FORMAT;
+            desc.RTVFormats[0] = target.format;
             desc.SampleDesc.Count = 1;
             GRAN_CHECK_HR(device->CreateGraphicsPipelineState(&desc, __uuidof(ID3D12PipelineState),
                 reinterpret_cast<void**>(pipeline.put())));
-            setDebugName(pipeline.get(), name);
+            setDebugName(pipeline.get(), target.name);
         }
     }
 
     void createOffscreenClearPipeline(ID3D12Device* device, PipelineSet& pipelines)
     {
         createPass(device, pipelines.root.get(), D3D12_SHADER_BYTECODE{generated::CLEAR_PS_DXIL,
-            generated::CLEAR_PS_DXIL_SIZE}, pipelines.offscreenClear, "gran.offscreenClear");
+            generated::CLEAR_PS_DXIL_SIZE}, pipelines.offscreenClear, PassTarget{"gran.offscreenClear", TARGET_FORMAT});
     }
 
     // Уменьшение и увеличение используют ту же корневую сигнатуру, что и интерфейс
@@ -42,8 +48,8 @@ namespace gran::rhi::dx12
     void createBlurPipelines(ID3D12Device* device, PipelineSet& pipelines)
     {
         createPass(device, pipelines.root.get(), D3D12_SHADER_BYTECODE{generated::BLUR_DOWN_PS_DXIL,
-            generated::BLUR_DOWN_PS_DXIL_SIZE}, pipelines.blurDown, "gran.blurDown");
+            generated::BLUR_DOWN_PS_DXIL_SIZE}, pipelines.blurDown, PassTarget{"gran.blurDown", BLUR_FORMAT});
         createPass(device, pipelines.root.get(), D3D12_SHADER_BYTECODE{generated::BLUR_UP_PS_DXIL,
-            generated::BLUR_UP_PS_DXIL_SIZE}, pipelines.blurUp, "gran.blurUp");
+            generated::BLUR_UP_PS_DXIL_SIZE}, pipelines.blurUp, PassTarget{"gran.blurUp", BLUR_FORMAT});
     }
 }

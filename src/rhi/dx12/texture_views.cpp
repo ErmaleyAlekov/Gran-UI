@@ -17,12 +17,15 @@ namespace gran::rhi::dx12
         device->CreateShaderResourceView(resource, &view, handle);
     }
 
-    // Зарезервированный слот получает SRV ресурса бэкенда (формат цели) / A reserved slot gets an SRV of a backend resource (the target format)
+    // Зарезервированный слот использует фактический формат ресурса.
+    // A reserved slot uses the resource's actual format.
     void TextureTable::bindReserved(ID3D12Device* device, std::uint32_t slot, ID3D12Resource* resource)
     {
         if (slot != render::TEXTURE_BACKDROP && (slot < BLUR_SLOT_FIRST || slot >= TEXTURE_SLOTS))
             throwBadTexture(slot, "bindReserved");
-        writeView(device, slot, resource, TARGET_FORMAT);
+        DXGI_FORMAT format = TARGET_FORMAT;
+        if (resource != nullptr) format = resource->GetDesc().Format;
+        writeView(device, slot, resource, format);
     }
 
     bool TextureTable::contains(std::uint32_t slot, std::uint32_t rows) const noexcept

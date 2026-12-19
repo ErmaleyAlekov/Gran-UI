@@ -220,3 +220,37 @@ snapshots with the validation layer on NVIDIA, Intel and lavapipe — 0 differen
 **Found:** the crash report test sometimes fails on the SEGV case (about 2 of 15): the `.stack` file is empty when the stack
 pointer is closer than 4 KB to the stack top (depends on ASLR) — the write goes in 4096-byte blocks from sp, not by page
 boundaries. The bug is from 0.1.0 and does not belong to the window frame. Fixed the same day: writing by page boundaries, 30/30 runs.
+
+### 2026-12-19 — P.12: blur precision on AMD RX 9070
+
+Windows 11 Pro x64, build 26300, AMD Radeon RX 9070, driver 32.0.32029.2010.
+The initial behavior was reproduced on a clean build of `main` (`3c5e644`), MinGW GCC 15.2,
+and Beresta `82d773a`. Comparisons used the existing WARP reference with tolerance 2.
+
+Before the fix, the full D3D12 hardware suite exited with code 1 (8/9 checks).
+One pixel (174, 160) in `glass-100.png` differed by 3 red-channel units:
+RGBA (179, 118, 175, 255) in the reference and (176, 117, 174, 255) on AMD.
+An isolated test of the same scene on AMD D3D11 produced the same bytes as AMD D3D12.
+D3D12 WARP reproduced the reference exactly, and D3D11 WARP stayed within tolerance 2.
+Disabling the blur on either of the two overlapping backdrops in diagnostic copies of the scene
+removed the out-of-tolerance difference, isolating the accumulation across blur passes.
+
+The fix stores intermediate downsampled and upsampled blur levels in RGBA16 Float instead of RGBA8
+in D3D11 and D3D12. The original frame copy and the window surface retain RGBA8.
+The additional capacity of the reduced levels depends on window size and amounts to 4 bytes per texel.
+The reference images and tolerance remain unchanged.
+
+| Mode | Before the fix | Full suite after the fix | Maximum `glass` frame difference after |
+|---|---:|---:|---:|
+| AMD RX 9070, D3D12 | 8/9, exit 1 | 9/9, exit 0 | 2 |
+| AMD RX 9070, D3D11 | `glass` scene: 1 pixel outside tolerance | 9/9, exit 0 | 2 |
+| WARP, D3D12 | `glass` scene: exact match | 9/9, exit 0 | 2 |
+| WARP, D3D11 | `glass` scene: within tolerance | 9/9, exit 0 | 2 |
+
+Checks: `gran_render_tests --d3d12 --hardware` and `--d3d11 --hardware` with
+`GRAN_ADAPTER=RX 9070`, and both software configurations without `--hardware` and `GRAN_ADAPTER`.
+All four full suites after the fix ran with `GRAN_GPU_VALIDATION=1` and
+`GRAN_REQUIRE_GPU_VALIDATION=1`. No validation-layer messages occurred. The suites cover four
+reference frames, live reload, backend operations, device recovery, resizing, and headless rendering.
+Vulkan and Metal were outside this change and test run. The remaining P.12 hardware and OS
+combinations are tracked separately.
