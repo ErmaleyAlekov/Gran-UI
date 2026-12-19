@@ -1,0 +1,68 @@
+name: Gran UI performance (P.11)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      explanations:
+        description: 'Optional per-metric reasons for this run (JSON object)'
+        type: string
+        default: '{}'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  threshold-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 -B benchmarks/compact-form/test_compare.py
+
+  compact-form:
+    needs: threshold-tests
+    if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: gran-c5-reference-desktop
+      cancel-in-progress: false
+    runs-on: [self-hosted, Windows, X64, gran-c5-rx9070]
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: gran
+          persist-credentials: false
+
+      - uses: actions/checkout@v5
+        with:
+          repository: ErmaleyAlekov/beresta
+          ref: 82d773ade81d0f010f3ca118690bfacb1f714742
+          path: beresta
+          persist-credentials: false
+
+      - name: Build, measure and compare Gran UI
+        env:
+          P11_EXPLANATIONS: ${{ inputs.explanations || '{}' }}
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP "gran-p11-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          & ./gran/benchmarks/compact-form/run-gran-ci.ps1 -Beresta ./beresta -OutputDirectory $output -Explanations $env:P11_EXPLANATIONS -Summary $env:GITHUB_STEP_SUMMARY
+
+      - name: Save comparison inputs and environment
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gran-p11-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/gran-p11-${{ github.run_id }}-${{ github.run_attempt }}/candidate.jsonl
+            ${{ runner.temp }}/gran-p11-${{ github.run_id }}-${{ github.run_attempt }}/environment.json
+            gran/benchmarks/compact-form/windows-x64-2026-12-19.jsonl
+          if-no-files-found: warn
