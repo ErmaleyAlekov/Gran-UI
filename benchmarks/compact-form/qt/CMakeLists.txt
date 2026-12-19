@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.21)
+project(CompactBench LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Quick)
+add_executable(widgets WIN32 widgets.cpp)
+target_link_libraries(widgets PRIVATE Qt6::Widgets)
+add_executable(quick WIN32 quick.cpp)
+target_link_libraries(quick PRIVATE Qt6::Quick)

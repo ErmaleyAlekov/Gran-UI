@@ -1,0 +1,21 @@
+<Window title="Gran UI compact benchmark" width="960" height="620" background="#202830" color="#ffffff" fontSize="16">
+  <Stack padding="24" spacing="10">
+    <Text fontSize="24">Activity monitor</Text>
+    <Text>Channel 1</Text>
+    <ProgressBar id="bar0" min="0" max="100" value="10" width="880" height="12"/>
+    <Text>Channel 2</Text>
+    <ProgressBar id="bar1" min="0" max="100" value="21" width="880" height="12"/>
+    <Text>Channel 3</Text>
+    <ProgressBar id="bar2" min="0" max="100" value="32" width="880" height="12"/>
+    <Text>Channel 4</Text>
+    <ProgressBar id="bar3" min="0" max="100" value="43" width="880" height="12"/>
+    <Text>Channel 5</Text>
+    <ProgressBar id="bar4" min="0" max="100" value="54" width="880" height="12"/>
+    <Text>Channel 6</Text>
+    <ProgressBar id="bar5" min="0" max="100" value="65" width="880" height="12"/>
+    <Text>Channel 7</Text>
+    <ProgressBar id="bar6" min="0" max="100" value="76" width="880" height="12"/>
+    <Text>Channel 8</Text>
+    <ProgressBar id="bar7" min="0" max="100" value="87" width="880" height="12"/>
+  </Stack>
+</Window>

@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Electron compact benchmark</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 24px; color: white; background: #202830; font: 16px "Segoe UI", sans-serif }
+header { font-size: 24px }
+header, .label, .track { margin-bottom: 10px }
+.track { width: 880px; height: 12px; background: #354451 }
+.fill { height: 100%; background: #59b8ed }
+</style>
+<header>Activity monitor</header>
+<script>
+const bars = Array.from({length: 8}, (_, i) => {
+    const label = document.createElement('div');
+    label.className = 'label';
+    label.textContent = 'Channel ' + (i + 1);
+    const track = document.createElement('div');
+    track.className = 'track';
+    const fill = document.createElement('div');
+    fill.className = 'fill';
+    track.append(fill);
+    document.body.append(label, track);
+    return fill;
+});
+let tick = 0;
+function render() {
+    bars.forEach((bar, i) => bar.style.width = (tick + i * 11 + 10) % 101 + '%');
+}
+render();
+setInterval(() => { tick = (tick + 1) % 101; render() }, 50);
+</script>
