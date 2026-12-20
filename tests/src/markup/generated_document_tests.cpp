@@ -2,6 +2,7 @@
 #include "support/generated_inputs.hpp"
 #include "support/input_file.hpp"
 #include "support/layout_helpers.hpp"
+#include "gran/core/gran_exception.hpp"
 #include "gran/data/json_reader.hpp"
 #include "gran/vector/shape.hpp"
 #include <numeric>
@@ -9,6 +10,28 @@
 
 namespace
 {
+    void incompleteDocuments()
+    {
+        auto rng = support::inputGenerator();
+        support::InputFile input("incomplete.svg");
+        const std::string svg = R"(<svg viewBox="0 0 8 8"><path d="M0 0 L8 0 L0 8 Z"/></svg>)";
+        const std::string xml = "<Window><Stack><Text>abc</Text></Stack></Window>";
+        const std::string json = R"({"values":[1,-23,456]})";
+        for (unsigned round = 0; round < support::inputRounds(); ++round)
+        {
+            const auto prefix = xml.substr(0, 1 + rng() % (xml.size() - 1));
+            TEST_ASSERT_THROWS(support::layoutMarkup(prefix.c_str(), 400, 300), gran::MarkupException);
+            const auto style = "<Window><Resources><Style name=\"s\" padding=\"" + std::to_string(rng() % 20)
+                + "bad\"/></Resources><Stack style=\"s\"/></Window>";
+            TEST_ASSERT_THROWS(support::layoutMarkup(style.c_str(), 400, 300), gran::MarkupException);
+            input.write(svg.data(), 1 + rng() % (svg.size() - 1));
+            TEST_ASSERT_THROWS(gran::vector::loadSvgFile(input.path.u8string()), gran::GranException);
+            std::istringstream stream(json.substr(0, 1 + rng() % (json.size() - 1)));
+            gran::data::JsonReader reader(stream, "incomplete.json");
+            TEST_ASSERT_THROWS(while (reader.next() != gran::data::JsonToken::END) {}, gran::DataException);
+        }
+    }
+
     void generatedMarkupStyle()
     {
         auto rng = support::inputGenerator();
@@ -84,5 +107,6 @@ namespace suites
         runner.add("generated documents: markup and styles", generatedMarkupStyle);
         runner.add("generated documents: JSON array round trip", generatedJson);
         runner.add("generated documents: SVG triangle", generatedSvg);
+        runner.add("generated documents: incomplete XML, SVG, JSON and invalid style", incompleteDocuments);
     }
 }

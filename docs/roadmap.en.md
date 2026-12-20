@@ -123,6 +123,8 @@ The macOS universal archive awaits testing on a Mac. Archive signing is tracked 
 **P.6. Version in Wrappers.** Python `granui.__version__`, C# `AssemblyVersion`, Java `Implementation-Version` take the number from `gran_version.h`; on loading, the wrapper compares `gran_abi_version()` (already exists) and logs a warning if the minor version of the DLL differs from its own. The checks are implemented. See the [bindings guide](bindings.en.md) for the AssemblyVersion transition.
 
 **P.7. Sanitizers and Fuzzing** (cross-cutting task C.4). Before 1.0, mandatory: nightly test runs with ASan and UBSan, TSan on a task pool, `post` and data source streams; fuzzers for markup, styles, PNG, JPEG, SVG, TrueType fonts, and JSON; found inputs — into the test suite. A nightly schedule and reproducible tests generating valid inputs for all seven formats are in place.
+Under ASan and UBSan in WSL Debug, `gran_tests --parsers` passed 105/105 tests with `GRAN_TEST_SEED=4294967295`.
+Both new groups passed: rejection of incomplete XML, SVG and JSON and invalid padding, and rejection of truncated PNG, JPEG and TrueType. Exit code 0. With leak checking enabled, ASan, LSan and UBSan reported no issues.
 
 **P.8. Static Analysis.** *Started 2026-11-12:* `.clang-tidy` in the repository, the first run triaged (bugs fixed,
 clang-analyzer findings — 0; the rest is noise and deliberate places). Windows and Linux CI now checks changed files in pull requests and all translation units of the main build and tests nightly. The first hosted run is pending.
