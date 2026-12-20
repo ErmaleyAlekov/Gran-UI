@@ -136,6 +136,23 @@ class TestApplication(unittest.TestCase):
         self.assertTrue(self.app.dispatch("root", "ping"))
         self.assertEqual(seen, ["first", "second", "first"])
 
+    def _load_editable_grid(self):
+        self.app.load_string('<Window title="BindingsGrid" width="320" height="200"><Resources><Data name="rows">'
+                             '<Item name="Анна"/></Data><Selection name="sel" model="rows"/></Resources><Stack>'
+                             '<DataGrid id="g" items="rows" selection="sel" editable="true" onCellEdit="check" height="150">'
+                             '<GridColumn field="name" width="1fr"/></DataGrid></Stack></Window>')
+
+    def test_editable_grid_model(self):
+        seen = []
+        self.app.on_event("check", seen.append)
+        self._load_editable_grid()
+        self.assertEqual(self.app.model_count("rows"), 1)
+        self.assertEqual(self.app.model_read("rows", 0, "name"), "Анна")
+        self.app.model_set("rows", 0, {"name": "Z"})
+        self.assertEqual(self.app.model_read("rows", 0, "name"), "Z")
+        self.assertEqual(seen, [])
+
+    @unittest.skipUnless(os.name == "nt", "this case injects Win32 keyboard messages")
     def test_cell_edit_event(self):
         # Правка ячейки живыми клавишами: обработчик onCellEdit видит запись и значения и заменяет значение
         # A cell edit by live keys: the onCellEdit handler sees the record and the values and replaces the value
@@ -158,10 +175,7 @@ class TestApplication(unittest.TestCase):
             self.assertTrue(user32.PostMessageW(hwnd, 0x0100, 13, 0))
             self.app.timer(0.3, lambda: self.app.command("close"))
         self.app.timer(0.1, keys)
-        self.app.load_string('<Window title="BindingsGrid" width="320" height="200"><Resources><Data name="rows">'
-                             '<Item name="Анна"/></Data><Selection name="sel" model="rows"/></Resources><Stack>'
-                             '<DataGrid id="g" items="rows" selection="sel" editable="true" onCellEdit="check" height="150">'
-                             '<GridColumn field="name" width="1fr"/></DataGrid></Stack></Window>')
+        self._load_editable_grid()
         gc.collect()
         self.app.run()
         self.assertEqual(seen, [(0, "name", "Анна", "Z")])

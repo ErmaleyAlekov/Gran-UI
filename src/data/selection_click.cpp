@@ -11,7 +11,7 @@ namespace gran::data
             return;
         if (_count == _marks.size())
             return;
-        std::fill(_marks.begin(), _marks.end(), 1);
+        std::fill(_marks.begin(), _marks.end(), std::uint8_t{1});
         _count = _marks.size();
         publish();
     }

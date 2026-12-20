@@ -37,8 +37,8 @@ namespace gran::text::internal
                 if (c == '"' || c == '\'' || c == '`') { quote = c; continue; }
                 if (c == '{' || c == '(' || c == '[')
                 {
-                    for (auto i = initial; i < blocks.size(); ++i)
-                        if (blocks[i].lastLine == line) --blocks[i].lastLine;
+                    for (auto block = initial; block < blocks.size(); ++block)
+                        if (blocks[block].lastLine == line) --blocks[block].lastLine;
                     brackets.push_back({c == '{' ? '}' : (c == '(' ? ')' : ']'), line});
                 }
                 else if (!brackets.empty() && c == brackets.back().close)

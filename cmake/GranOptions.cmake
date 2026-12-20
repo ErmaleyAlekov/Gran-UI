@@ -17,6 +17,7 @@ endif()
 # /utf-8 для MSVC обязателен: литералы с кириллицей в UTF-8, иначе MSVC читает их в ANSI.
 # Warnings and encoding; GRAN_DEBUG=1 in the debug build (the GPU debug layers).
 # /utf-8 for MSVC is mandatory: Cyrillic literals are UTF-8, otherwise MSVC reads them as ANSI.
+option(GRAN_WARNINGS_AS_ERRORS "Treat Gran compiler warnings as errors" OFF)
 function(gran_apply_compile_options target)
     # /Zc:preprocessor — стандартный препроцессор (__VA_ARGS__ в TEST_ASSERT_NEAR раскрывается как в GCC);
     # _CRT_SECURE_NO_WARNINGS — getenv и fopen стандартны, «безопасные» _s-версии есть только в MSVC
@@ -27,6 +28,13 @@ function(gran_apply_compile_options target)
         target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
     else()
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wshadow)
+    endif()
+    if(GRAN_WARNINGS_AS_ERRORS)
+        if(MSVC)
+            target_compile_options(${target} PRIVATE /WX)
+        else()
+            target_compile_options(${target} PRIVATE -Werror)
+        endif()
     endif()
     target_compile_definitions(${target} PRIVATE $<$<CONFIG:Debug>:GRAN_DEBUG=1>)
     gran_apply_sanitizers(${target})

@@ -13,7 +13,8 @@ namespace gran::ui
     {
         constexpr unsigned colors[] = {0x3877cc, 0xd76b30, 0x258572, 0x9957b5, 0xb78916, 0xa74565};
         auto rgb = colors[index % 6];
-        return colorFromBytes(rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255);
+        return colorFromBytes(static_cast<std::uint8_t>(rgb >> 16),
+            static_cast<std::uint8_t>((rgb >> 8) & 255), static_cast<std::uint8_t>(rgb & 255), 255);
     }
 
     const ChartPlot& chartPlot(const Node& node)

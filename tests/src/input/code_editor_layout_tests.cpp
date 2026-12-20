@@ -75,7 +75,7 @@ namespace
         auto& node = *app.find("code");
         const auto lineEnd = node.content.text.find('\n');
         const auto documentModifier = gran::platform::hostOs() == gran::platform::HostOs::MACOS
-            ? 0 : gran::platform::MODIFIER_CONTROL;
+            ? std::uint8_t{0} : static_cast<std::uint8_t>(gran::platform::MODIFIER_CONTROL);
         driver.click(node);
         driver.press(gran::platform::Key::HOME, documentModifier);
         driver.press(gran::platform::Key::DOWN);

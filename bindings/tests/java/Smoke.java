@@ -147,7 +147,9 @@ public class Smoke {
                 acted[0]=true; app.command("close");
             });
             app.post(() -> app.apply(new Application.Update("text","text","posted 🌲")));
+            long interval=app.timer(0.005,() -> {},true);
             app.timer(0.01, () -> {
+                app.clearTimer(interval);
                 String postedText = app.read("text", "text");
                 System.out.println("Posted text: " + postedText);
                 timerHappened[0] = true;
@@ -160,8 +162,6 @@ public class Smoke {
             }, false);
             int[] posted={0};
             for (int index=0; index<1000; ++index) app.post(() -> ++posted[0]);
-            long interval=app.timer(0.005,() -> {},true);
-            app.timer(0.02,() -> app.clearTimer(interval),false);
             System.gc();
 
             // Run the application

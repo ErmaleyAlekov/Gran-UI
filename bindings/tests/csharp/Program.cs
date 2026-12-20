@@ -211,8 +211,10 @@ class Program
                 app.Apply(("text", "text", "Updated Text 🌳"));
             });
 
+            ulong interval = app.Timer(0.005, () => { }, true);
             app.Timer(0.01, () =>
             {
+                app.ClearTimer(interval);
                 Assert(app.Read("text", "text") == "Updated Text 🌳");
                 flag = true;
                 if (!Windows)
@@ -230,8 +232,6 @@ class Program
             int posted = 0;
             for (int index = 0; index < 1000; ++index)
                 app.Post(() => ++posted);
-            ulong interval = app.Timer(0.005, () => { }, true);
-            app.Timer(0.02, () => app.ClearTimer(interval));
 
             GC.Collect();
             GC.WaitForPendingFinalizers();

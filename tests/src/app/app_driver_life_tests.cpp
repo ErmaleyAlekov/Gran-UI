@@ -49,6 +49,60 @@ namespace
         TEST_ASSERT(saveCount == 2);
     }
 
+    void testRunExitDeadline()
+    {
+        gran::AppOptions options;
+        options.headless = true;
+        options.backend = gran::rhi::BackendKind::NONE;
+        options.exitAfter = 0.25;
+
+        for (int i = 0; i < 2; ++i)
+        {
+            gran::Application app(options);
+            app.loadString(R"(<Window width="300" height="200"><Text>test</Text></Window>)");
+            bool completed = false, watchdog = false;
+            app.post([&] {
+                app.setTimeout(1.0, [&] { watchdog = true; app.close(); });
+                app.post([&] {
+                    completed = true;
+                    if (i != 0) app.close();
+                });
+            });
+            TEST_ASSERT(app.run() == 0);
+            TEST_ASSERT(completed && !watchdog);
+        }
+
+        gran::Application app(options);
+        app.loadString(R"(<Window width="300" height="200"><Text>test</Text></Window>)");
+        gran::AppDriver driver(app);
+        bool completed = false;
+        driver.start();
+        app.post([&] { app.post([&] { completed = true; }); });
+        driver.step();
+        driver.step();
+        TEST_ASSERT(completed);
+    }
+
+    void testRunRejectsReentry()
+    {
+        gran::AppOptions options;
+        options.headless = true;
+        options.backend = gran::rhi::BackendKind::NONE;
+        options.exitAfter = 0.25;
+        gran::Application app(options);
+        app.loadString(R"(<Window width="300" height="200"><Text>test</Text></Window>)");
+        gran::AppDriver driver(app);
+        bool checked = false;
+        app.post([&] {
+            app.setTimeout(1.0, [&] { app.close(); });
+            TEST_ASSERT_THROWS(app.run(), gran::GranException);
+            TEST_ASSERT_THROWS(driver.start(), gran::GranException);
+            checked = true;
+        });
+        TEST_ASSERT(app.run() == 0);
+        TEST_ASSERT(checked);
+    }
+
     void testAppDriverDoubleStart()
     {
         gran::AppOptions options;
@@ -83,5 +137,7 @@ namespace suites
         runner.add("driver life: after app", testAppDriverLifeAfterApp);
         runner.add("driver life: before app", testAppDriverBeforeApp);
         runner.add("driver life: double start", testAppDriverDoubleStart);
+        runner.add("driver life: exit deadline per run", testRunExitDeadline);
+        runner.add("driver life: reject run reentry", testRunRejectsReentry);
     }
 }

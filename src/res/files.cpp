@@ -30,7 +30,8 @@ namespace gran::res
         }
         if (isResourcePath(path))
             return false;
-        std::unique_ptr<std::FILE, decltype(&std::fclose)> file(openBinary(path), &std::fclose);
+        auto closeFile = [](std::FILE* handle) noexcept { return std::fclose(handle); };
+        std::unique_ptr<std::FILE, decltype(closeFile)> file(openBinary(path), closeFile);
         if (!file)
             return false;
         std::vector<std::uint8_t> loaded;

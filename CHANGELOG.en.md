@@ -12,6 +12,9 @@ Version sections: "Added", "Changed", "Incompatible Changes", "Deprecated", "Rem
 
 ### Changed
 
+- The release workflow now builds a Linux aarch64 archive and checks the C ABI library architecture.
+- CI tests the Python, C# and Java bindings. GitHub Actions also builds on Astra 1.7 with GCC 8.
+  Enable warnings as errors with `GRAN_WARNINGS_AS_ERRORS=1` in Make or `-DGRAN_WARNINGS_AS_ERRORS=ON` in CMake.
 - Building Gran UI requires Beresta 2.4.0 or later. CI and release builds use v2.4.0.
 
 ### Added

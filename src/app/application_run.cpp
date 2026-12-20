@@ -99,11 +99,9 @@ namespace gran
         double sleepTime(const Application::State& state, double time)
         {
             // Срок таймера 0 возможен, выход по времени 0 — «не выходить» / A timer due time of 0 is possible, a timed exit of 0 means "never"
-            double waits[3] = {state.timers.nextDue(), -1.0, -1.0};
+            double waits[3] = {state.timers.nextDue(), state.exitDeadline, -1.0};
             double sleep = -1.0;
 
-            if (state.options.exitAfter > 0.0)
-                waits[1] = state.options.exitAfter;
             if (app::reloadWait(state, time) >= 0.0)
                 waits[2] = state.nextReloadCheck;
             for (const std::unique_ptr<app::AppWindow>& win : state.windows)
@@ -145,7 +143,7 @@ namespace gran
     {
         pollWindows(state);
         bool shared = runShared(state);
-        if (state.options.exitAfter > 0.0 && app::now() >= state.options.exitAfter)
+        if (state.exitDeadline >= 0.0 && app::now() >= state.exitDeadline)
             state.quit = true;
         app::closeWindows(state);
         if (state.quit)

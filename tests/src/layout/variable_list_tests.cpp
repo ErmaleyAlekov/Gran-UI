@@ -89,7 +89,7 @@ namespace
         auto* s = gran::ui::findNode(*doc.root, "s");
         TEST_ASSERT(s != nullptr);
 
-        for (auto offset : {0, 20000, 40000, 60000})
+        for (auto offset : {0.0f, 20000.0f, 40000.0f, 60000.0f})
         {
             s->layout.scrollOffset.y = offset;
             gran::ui::markDirty(*s, gran::ui::DIRTY_LAYOUT);

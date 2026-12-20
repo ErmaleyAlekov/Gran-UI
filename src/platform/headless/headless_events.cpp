@@ -15,7 +15,8 @@ namespace gran::platform
     {
         const auto width = pixelExtent(desc.width);
         const auto height = pixelExtent(desc.height);
-        if (width > std::numeric_limits<int>::max() || height > std::numeric_limits<int>::max())
+        constexpr auto maxPlacement = static_cast<std::uint32_t>(std::numeric_limits<int>::max());
+        if (width > maxPlacement || height > maxPlacement)
             throw GranException(ErrorCode::INVALID_ARGUMENT,
                 i18n::format(i18n::Message::STYLE_BAD_NUMBER, {std::to_string(width) + " x " + std::to_string(height)}));
         _state.placement.width = static_cast<int>(width);

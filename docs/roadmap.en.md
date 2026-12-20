@@ -104,9 +104,15 @@ verification, the R.2 long-session check and R.3 work on text clusters and glyph
 
 Recommendations without which it is hard to use the engine in serious programs. P.N numbers are used in the release table.
 
-**P.1. Continuous Integration (CI).** Currently, checks are run manually. Needed: GitHub Actions and Gitverse workflows for every commit to `main`, `release/*`, and merge requests — Windows (MinGW + make, MSVC + CMake), Linux (GCC 8 in the Astra Linux SE 1.7 image — the oldest target glibc; fresh GCC and Clang), `make test`, `make test-render` on WARP and lavapipe, Python/C#/Java wrapper tests; compiler warnings in CI — error. Done when a branch cannot be merged with a red check.
+**P.1. Continuous Integration (CI).** GitHub Actions and Gitverse run checks on pushes and pull requests.
+GitHub covers Windows (MinGW and MSVC, WARP), Linux (GCC and Clang, lavapipe) and Astra 1.7 (GCC 8).
+Gitverse covers Linux x86_64. The main builds treat compiler warnings as errors.
+Python, C# and Java tests run after the C ABI build. Confirm the runs on hosted runners and verify that
+failed required checks block merges into `main` and `release/*`.
 
-**P.2. Release Build by Tag.** *Done 2026-11-15* ([release archives](building.en.md#prebuilt-release-archives)): the `vX.Y.Z` tag builds the Windows x64 (MinGW and MSVC) and Linux x86_64 (GCC 8 in the Astra 1.7 image and GCC 10 in the ALT p10 image) archives with the headers, the libraries, `gran_c`, `gran_rcc`, `gran_snapshot`, SHA-256 and the notes from CHANGELOG — on GitHub and Gitverse. Remaining: the Linux aarch64 and macOS universal archives; signing the archives is P.9.
+**P.2. Release Build by Tag.** *Done 2026-11-15* ([release archives](building.en.md#prebuilt-release-archives)): the `vX.Y.Z` tag builds the Windows x64 (MinGW and MSVC) and Linux x86_64 (GCC 8 in the Astra 1.7 image and GCC 10 in the ALT p10 image) archives with the headers, the libraries, `gran_c`, `gran_rcc`, `gran_snapshot`, SHA-256 and the notes from CHANGELOG — on GitHub and Gitverse.
+The Linux aarch64 build on Ubuntu 24.04 checks the ELF architecture. The archive still needs verification on ARM.
+The macOS universal archive awaits testing on a Mac. Archive signing is tracked in P.9.
 
 **P.3. Binary interface verification.** Implemented 2026-11-27. Windows and Linux builds check the size and field offsets of public C structures. CI checks the exported functions, signatures, callback types and constants against the release tag. Pull requests targeting `release/X.Y` use the strict `vX.Y.0` baseline.
 
@@ -117,6 +123,8 @@ Recommendations without which it is hard to use the engine in serious programs. 
 **P.6. Version in Wrappers.** Python `granui.__version__`, C# `AssemblyVersion`, Java `Implementation-Version` take the number from `gran_version.h`; on loading, the wrapper compares `gran_abi_version()` (already exists) and logs a warning if the minor version of the DLL differs from its own. The checks are implemented. See the [bindings guide](bindings.en.md) for the AssemblyVersion transition.
 
 **P.7. Sanitizers and Fuzzing** (cross-cutting task C.4). Before 1.0, mandatory: nightly test runs with ASan and UBSan, TSan on a task pool, `post` and data source streams; fuzzers for markup, styles, PNG, JPEG, SVG, TrueType fonts, and JSON; found inputs — into the test suite. A nightly schedule and reproducible tests generating valid inputs for all seven formats are in place.
+Under ASan and UBSan in WSL Debug, `gran_tests --parsers` passed 105/105 tests with `GRAN_TEST_SEED=4294967295`.
+Both new groups passed: rejection of incomplete XML, SVG and JSON and invalid padding, and rejection of truncated PNG, JPEG and TrueType. Exit code 0. With leak checking enabled, ASan, LSan and UBSan reported no issues.
 
 **P.8. Static Analysis.** *Started 2026-11-12:* `.clang-tidy` in the repository, the first run triaged (bugs fixed,
 clang-analyzer findings — 0; the rest is noise and deliberate places). Windows and Linux CI now checks changed files in pull requests and all translation units of the main build and tests nightly. The first hosted run is pending.

@@ -19,7 +19,7 @@ namespace gran::markup::internal
             void word(std::size_t value)
             {
                 if (value > UINT32_MAX) invalidCompiled();
-                for (unsigned shift = 0; shift < 32; shift += 8) byte(value >> shift);
+                for (unsigned shift = 0; shift < 32; shift += 8) byte(static_cast<unsigned>(value >> shift));
             }
 
             void string(const std::string& value)

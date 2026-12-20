@@ -3,6 +3,7 @@
 #include "support/generated_inputs.hpp"
 #include "support/input_file.hpp"
 #include "support/jpeg_samples.hpp"
+#include "gran/core/gran_exception.hpp"
 #include "gran/image/image.hpp"
 #include "gran/text/font_face.hpp"
 #include "gran/utils/mapped_file.hpp"
@@ -11,6 +12,49 @@
 
 namespace
 {
+    // После начала скана разрешён неполный JPEG с заполнением пропущенных блоков.
+    // Once a scan starts, a partial JPEG may be decoded with missing blocks filled in.
+    void checkPartialJpeg(const std::uint8_t* data, std::size_t size, std::size_t length)
+    {
+        const std::vector<std::uint8_t> prefix(data, data + length);
+        const auto full = gran::image::decodeJpeg(data, size, "reference.jpg");
+        try
+        {
+            const auto image = gran::image::decodeJpeg(prefix.data(), prefix.size(), "short.jpg");
+            TEST_ASSERT(image.width == full.width && image.height == full.height);
+            TEST_ASSERT(image.pixels.size() == full.pixels.size());
+        }
+        catch (const gran::GranException& error)
+        {
+            TEST_ASSERT(error.getCode() == gran::ErrorCode::IMAGE);
+        }
+    }
+
+    // Отдельные буферы позволяют ASan заметить чтение за концом префикса.
+    // Separate buffers let ASan detect reads beyond each prefix.
+    void truncatedMedia()
+    {
+        auto rng = support::inputGenerator();
+        const std::uint8_t pixel[] = {30, 60, 90, 255};
+        const auto png = gran::encodePng(pixel, sizeof(pixel), 1, 1);
+        const auto font = font_samples::buildFont(std::vector<font_samples::Bytes>(3, font_samples::squareGlyph()));
+        support::InputFile input("truncated.ttf");
+        const auto path = input.path.u8string();
+        TEST_ASSERT(png.size() > 13 && font.size() > 64);
+        TEST_ASSERT(jpeg_samples::PROGRESSIVE_420_SIZE > 128 && jpeg_samples::BASELINE_420_SIZE > 128);
+        for (unsigned round = 0; round < support::inputRounds(); ++round)
+        {
+            const auto* jpeg = (round % 2 != 0) ? jpeg_samples::PROGRESSIVE_420 : jpeg_samples::BASELINE_420;
+            const std::vector<std::uint8_t> p(png.begin(), png.begin() + 1 + rng() % (png.size() - 13));
+            const std::vector<std::uint8_t> j(jpeg, jpeg + 1 + rng() % 128);
+            TEST_ASSERT_THROWS(gran::image::decodePng(p.data(), p.size(), "short.png"), gran::GranException);
+            TEST_ASSERT_THROWS(gran::image::decodeJpeg(j.data(), j.size(), "short.jpg"), gran::GranException);
+            input.write(font.data(), 1 + rng() % 64);
+            auto mapped = gran::MappedFile::open(path);
+            TEST_ASSERT_THROWS(gran::text::FontFace::load(std::move(mapped), 0, path), gran::GranException);
+        }
+    }
+
     void generatedPng()
     {
         auto rng = support::inputGenerator();
@@ -37,6 +81,8 @@ namespace
             const auto* data = progressive ? jpeg_samples::PROGRESSIVE_420 : jpeg_samples::BASELINE_420;
             const auto size = progressive ? jpeg_samples::PROGRESSIVE_420_SIZE : jpeg_samples::BASELINE_420_SIZE;
             const auto reference = gran::image::decodeJpeg(data, size, "reference.jpg");
+            TEST_ASSERT(size > 2);
+            checkPartialJpeg(data, size, 1 + rng() % (size - 2));
             const auto count = static_cast<std::uint8_t>(rng() % 64);
             std::vector<std::uint8_t> jpeg{0xff, 0xd8, 0xff, 0xfe, 0, static_cast<std::uint8_t>(count + 2)};
             for (unsigned i = 0; i < count; ++i) jpeg.push_back('A' + rng() % 26);
@@ -73,5 +119,6 @@ namespace suites
         runner.add("generated media: PNG pixel round trip", generatedPng);
         runner.add("generated media: JPEG comment preserves pixels", generatedJpeg);
         runner.add("generated media: TrueType glyph directory", generatedFont);
+        runner.add("generated media: truncated PNG, JPEG and TrueType", truncatedMedia);
     }
 }

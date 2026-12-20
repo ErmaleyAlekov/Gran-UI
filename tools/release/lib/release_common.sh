@@ -73,8 +73,10 @@ sdk_stage() {
     # The build information — for bug reports: on what and from what the archive was built
     {
         echo "Gran UI $(gran_version) ${name}"
-        echo "commit: $(git rev-parse HEAD 2> /dev/null || echo unknown)"
-        echo "beresta: $(git -C "$beresta" describe --tags --always 2> /dev/null || echo unknown)"
+        # Доверяем только деревьям сборки на время чтения версии в контейнере.
+        # Trust only the build trees while reading versions inside a container.
+        echo "commit: $(git -c safe.directory="$PWD" rev-parse HEAD 2> /dev/null || echo unknown)"
+        echo "beresta: $(git -c safe.directory="$beresta" -C "$beresta" describe --tags --always 2> /dev/null || echo unknown)"
         echo "compiler: ${COMPILER_INFO:-$(${CXX:-g++} --version 2> /dev/null | head -n 1)}"
         echo "date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     } > "$root/BUILD_INFO.txt"
