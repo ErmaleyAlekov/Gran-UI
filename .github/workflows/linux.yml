@@ -63,6 +63,8 @@ jobs:
     name: Astra Linux 1.7 (GCC 8)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      ASTRA_IMAGE: registry.astralinux.ru/library/astra/ubi17:latest
     steps:
       - uses: actions/checkout@v5
         with:
@@ -74,12 +76,23 @@ jobs:
           ref: ${{ env.BERESTA_REF }}
           path: beresta
           persist-credentials: false
+      - name: Проверка повторных загрузок / Retry download tests
+        run: bash gran/tools/ci/test_download_retry.sh
+      - name: Образ Astra / Astra build image
+        timeout-minutes: 18
+        run: |
+          source gran/tools/release/lib/download_retry.sh
+          retry_download "Astra build image" timeout -k 10s 5m docker pull "$ASTRA_IMAGE"
       - name: Сборка и тесты / Build and tests
         run: |
-          docker run --rm -e GRAN_WARNINGS_AS_ERRORS -v "$GITHUB_WORKSPACE:/w" -w /w/gran \
-            registry.astralinux.ru/library/astra/ubi17:latest \
+          docker run --rm --pull=never -e GRAN_WARNINGS_AS_ERRORS \
+            -e GRAN_RETRY_APT_DOWNLOADS=1 -e GRAN_EXPECT_GCC_MAJOR=8 \
+            -v "$GITHUB_WORKSPACE:/w" -w /w/gran "$ASTRA_IMAGE" \
             bash tools/release/build_linux.sh /w/beresta /w/dist
-          ls dist/*-gcc8.tar.gz
+          archive=(dist/*-linux-x86_64-gcc8.tar.gz)
+          test "${#archive[@]}" -eq 1
+          test -s "${archive[0]}"
+          ls -lh "${archive[0]}"
 
   # ---- Makefile (GCC): обе архитектуры, всё, что собирается на Linux --------------
   # ---- Makefile (GCC): both architectures, everything that is built on Linux --------------

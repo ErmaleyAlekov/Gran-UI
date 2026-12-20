@@ -39,6 +39,15 @@ linux_tools() {
         apt_install gcc-c++ make git libX11-devel libvulkan-devel fonts-ttf-dejavu
     fi
     g++ --version | head -n 1
+    if [ -n "${GRAN_EXPECT_GCC_MAJOR:-}" ]; then
+        local version
+        version="$(g++ -dumpversion)"
+        if [ "${version%%.*}" != "$GRAN_EXPECT_GCC_MAJOR" ]; then
+            printf 'Expected GCC %s, found %s\n' "$GRAN_EXPECT_GCC_MAJOR" "$version" >&2
+            return 1
+        fi
+        printf 'Verified GCC major: %s\n' "${version%%.*}"
+    fi
 }
 
 # Сборка «Берёсты» и Грани, модульные тесты; в журнал — наибольшая версия glibc,

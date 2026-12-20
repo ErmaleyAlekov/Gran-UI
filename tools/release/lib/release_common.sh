@@ -49,12 +49,25 @@ gran_version() {
 # Ставит пакеты apt (в контейнере Astra — от root, на раннере Ubuntu — через sudo)
 # Installs apt packages (in the Astra container as root, on the Ubuntu runner through sudo)
 apt_install() {
-    local sudo=""
+    local -a sudo=()
     if [ "$(id -u)" != "0" ]; then
-        sudo="sudo"
+        sudo=(sudo)
     fi
-    $sudo apt-get update -qq
-    $sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$@"
+    if [ "${GRAN_RETRY_APT_DOWNLOADS:-0}" = 1 ]; then
+        . "$(dirname "${BASH_SOURCE[0]}")/download_retry.sh"
+        local -a apt=(env LC_ALL=C DEBIAN_FRONTEND=noninteractive apt-get
+            -o Acquire::Retries=0 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
+        retry_download "APT metadata" apt_update_strict "${sudo[@]}" timeout -k 10s 3m "${apt[@]}" \
+            -o APT::Update::Error-Mode=any update -q || return "$?"
+        retry_download "APT package downloads" "${sudo[@]}" timeout -k 10s 8m "${apt[@]}" \
+            install --download-only -y -q "$@" || return "$?"
+        # Скачанные пакеты устанавливаются один раз, без обращения к сети.
+        # Install the downloaded packages once, with downloads disabled.
+        "${sudo[@]}" "${apt[@]}" install --no-download -y -q "$@"
+        return "$?"
+    fi
+    "${sudo[@]}" apt-get update -qq
+    "${sudo[@]}" env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$@"
 }
 
 # Создаёт каталог <stage>/<name> с общей частью архива (всё, кроме lib/ и bin/,
