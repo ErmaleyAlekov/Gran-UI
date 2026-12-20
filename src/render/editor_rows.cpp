@@ -51,7 +51,7 @@ namespace gran::render::internal
         if (line >= _extra.size() - 1) return;
         const auto old = unfolded(line + 1) - unfolded(line);
         rows = std::max<std::size_t>(1, rows);
-        for (auto index = line + 1; index < _extra.size(); index += index & -index)
+        for (auto index = line + 1; index < _extra.size(); index += index & (~index + 1))
             _extra[index] = rows >= old ? _extra[index] + (rows - old) : _extra[index] - (old - rows);
     }
 }

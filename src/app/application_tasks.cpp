@@ -60,6 +60,7 @@ namespace gran
             : state(owner)
         {
             state.running = true;
+            state.exitDeadline = state.options.exitAfter > 0.0 ? now() + state.options.exitAfter : -1.0;
             setWakeTarget(state, state.windows.front()->window.get());
         }
 
@@ -67,6 +68,7 @@ namespace gran
         RunScope::~RunScope()
         {
             state.running = false;
+            state.exitDeadline = -1.0;
             setWakeTarget(state, nullptr);
         }
     }

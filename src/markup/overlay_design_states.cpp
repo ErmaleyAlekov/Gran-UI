@@ -55,7 +55,7 @@ namespace gran::markup::internal
         {
             for (std::size_t index = 0; index <= style::STATE_COUNT; ++index)
             {
-                const auto bit = index == style::STATE_COUNT ? 0 : style::stateBit(static_cast<style::State>(index));
+                const auto bit = index == style::STATE_COUNT ? std::uint16_t{0} : style::stateBit(static_cast<style::State>(index));
                 bool combined = false;
                 for (auto [node, mask] : states.masks)
                 {
@@ -65,7 +65,7 @@ namespace gran::markup::internal
                 inspect(*document.root, states.size);
                 if (states.contrast && bit && combined)
                 {
-                    for (auto [node, mask] : states.masks) node->stateMask = mask | bit;
+                    for (auto [node, mask] : states.masks) node->stateMask = static_cast<std::uint16_t>(mask | bit);
                     inspect(*document.root, false);
                 }
             }

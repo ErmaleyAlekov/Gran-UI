@@ -17,7 +17,7 @@ namespace gran::data
     */
     void SelectionModel::unmarkAll() noexcept
     {
-        std::fill(_marks.begin(), _marks.end(), 0);
+        std::fill(_marks.begin(), _marks.end(), std::uint8_t{0});
         _count = 0;
         _hidden.clear();
     }

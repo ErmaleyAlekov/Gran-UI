@@ -108,6 +108,7 @@ namespace gran
         platform::Window* wakeTarget = nullptr;
         // Таймеры setTimeout/setInterval (только поток интерфейса) / The setTimeout/setInterval timers (the UI thread only)
         app::TimerQueue timers;
+        double exitDeadline = -1.0;
         bool quit = false;
         // Ответы диалогов файлов без ОС (options.headless) по порядку вызовов; пусто — «Отмена»
         // The file dialog answers without an OS (options.headless) in the call order; empty — "Cancel"

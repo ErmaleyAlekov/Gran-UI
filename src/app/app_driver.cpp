@@ -32,6 +32,8 @@ namespace gran
     {
         Application::State& current = state();
 
+        if (current.running && !current.driverScope)
+            throw GranException(ErrorCode::INVALID_ARGUMENT, i18n::format(i18n::Message::CAPI_BUSY));
         if (current.windows.empty())
             throw GranException(ErrorCode::MARKUP, i18n::format(i18n::Message::APP_NO_MARKUP));
         app::openWindows(current);

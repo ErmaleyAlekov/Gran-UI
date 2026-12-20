@@ -37,7 +37,7 @@ as_root() {
 install_packages() {
     local packages="g++ make git ca-certificates clang"
     if [ "$mode" = "full" ]; then
-        packages="$packages python3 libx11-dev libx11-xcb-dev libxcb1-dev libvulkan-dev mesa-vulkan-drivers vulkan-validationlayers spirv-tools"
+        packages="$packages python3 libx11-dev libx11-xcb-dev libxcb1-dev libvulkan-dev mesa-vulkan-drivers vulkan-validationlayers spirv-tools xvfb xauth"
     elif [ "$mode" = "core" ]; then
         packages="$packages valgrind"
     fi

@@ -66,9 +66,10 @@ namespace
             input.write(svg.data(), svg.size());
             auto shape = gran::vector::loadSvgFile(input.path.u8string());
             TEST_ASSERT(shape && shape->paths.size() == 1);
-            TEST_ASSERT_NEAR(shape->viewBox.width, static_cast<float>(size));
+            const auto extent = static_cast<float>(size);
+            TEST_ASSERT_NEAR(shape->viewBox.width, extent);
             gran::text::GlyphBitmap bitmap;
-            TEST_ASSERT(gran::vector::rasterizeShape(*shape, size, size, bitmap));
+            TEST_ASSERT(gran::vector::rasterizeShape(*shape, extent, extent, bitmap));
             const auto coverage = std::accumulate(bitmap.coverage.begin(), bitmap.coverage.end(), 0u);
             const auto fullSquare = size * size * 255u;
             TEST_ASSERT(coverage > fullSquare / 4 && coverage < 3 * fullSquare / 4);

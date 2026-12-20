@@ -15,6 +15,8 @@ namespace gran
     {
         State& state = *_state;
 
+        if (state.running)
+            throw GranException(ErrorCode::INVALID_ARGUMENT, i18n::format(i18n::Message::CAPI_BUSY));
         if (state.windows.empty())
             throw GranException(ErrorCode::MARKUP, i18n::format(i18n::Message::APP_NO_MARKUP));
         app::openWindows(state);

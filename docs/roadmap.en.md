@@ -104,7 +104,11 @@ verification, the R.2 long-session check and R.3 work on text clusters and glyph
 
 Recommendations without which it is hard to use the engine in serious programs. P.N numbers are used in the release table.
 
-**P.1. Continuous Integration (CI).** Currently, checks are run manually. Needed: GitHub Actions and Gitverse workflows for every commit to `main`, `release/*`, and merge requests — Windows (MinGW + make, MSVC + CMake), Linux (GCC 8 in the Astra Linux SE 1.7 image — the oldest target glibc; fresh GCC and Clang), `make test`, `make test-render` on WARP and lavapipe, Python/C#/Java wrapper tests; compiler warnings in CI — error. Done when a branch cannot be merged with a red check.
+**P.1. Continuous Integration (CI).** GitHub Actions and Gitverse run checks on pushes and pull requests.
+GitHub covers Windows (MinGW and MSVC, WARP), Linux (GCC and Clang, lavapipe) and Astra 1.7 (GCC 8).
+Gitverse covers Linux x86_64. The main builds treat compiler warnings as errors.
+Python, C# and Java tests run after the C ABI build. Confirm the runs on hosted runners and verify that
+failed required checks block merges into `main` and `release/*`.
 
 **P.2. Release Build by Tag.** *Done 2026-11-15* ([release archives](building.en.md#prebuilt-release-archives)): the `vX.Y.Z` tag builds the Windows x64 (MinGW and MSVC) and Linux x86_64 (GCC 8 in the Astra 1.7 image and GCC 10 in the ALT p10 image) archives with the headers, the libraries, `gran_c`, `gran_rcc`, `gran_snapshot`, SHA-256 and the notes from CHANGELOG — on GitHub and Gitverse. Remaining: the Linux aarch64 and macOS universal archives; signing the archives is P.9.
 

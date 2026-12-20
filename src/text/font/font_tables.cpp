@@ -37,10 +37,11 @@ namespace gran::text
         {
             if (reader.u32(0) != tag('t', 't', 'c', 'f'))
                 return 0;
-            if (index >= reader.u32(8) || index > (std::numeric_limits<std::size_t>::max() - 16) / 4 ||
-                !reader.contains(12 + static_cast<std::size_t>(index) * 4, 4))
+            const auto offset = 12 + static_cast<std::uint64_t>(index) * 4;
+            if (index >= reader.u32(8) || offset > std::numeric_limits<std::size_t>::max() - 4 ||
+                !reader.contains(static_cast<std::size_t>(offset), 4))
                 throwBadFont(source, "TTC index");
-            return reader.u32(12 + static_cast<std::size_t>(index) * 4);
+            return reader.u32(static_cast<std::size_t>(offset));
         }
     }
 

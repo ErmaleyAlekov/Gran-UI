@@ -43,12 +43,13 @@ concurrency:
 # The Beresta release the engine is checked with (the same as in macos.yml and windows.yml)
 env:
   BERESTA_REF: v2.4.0
+  GRAN_WARNINGS_AS_ERRORS: "1"
   # Общий журнал шагов задачи: при ошибке его строки уходят в аннотации (tools/ci/annotate_log.sh)
   # The common log of the job steps: on failure its lines go to annotations (tools/ci/annotate_log.sh)
   CI_LOG: ci.log
   # Пакеты сборки: X11 и заголовки Vulkan; lavapipe — программный Vulkan для GPU-проверок без видеокарты
   # The build packages: X11 and the Vulkan headers; lavapipe is software Vulkan for the GPU checks without a video card
-  GRAN_PACKAGES: libx11-dev libx11-xcb-dev libxcb1-dev libvulkan-dev mesa-vulkan-drivers vulkan-validationlayers clang
+  GRAN_PACKAGES: libx11-dev libx11-xcb-dev libxcb1-dev libvulkan-dev mesa-vulkan-drivers vulkan-validationlayers clang xvfb xauth
 
 # bash у GitHub — это `bash -eo pipefail`: упавшая команда перед `| tee` роняет шаг
 # GitHub's bash is `bash -eo pipefail`: a failed command before `| tee` fails the step
@@ -57,6 +58,29 @@ defaults:
     shell: bash
 
 jobs:
+  astra:
+    if: github.event_name != 'schedule'
+    name: Astra Linux 1.7 (GCC 8)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: gran
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: ErmaleyAlekov/beresta
+          ref: ${{ env.BERESTA_REF }}
+          path: beresta
+          persist-credentials: false
+      - name: Сборка и тесты / Build and tests
+        run: |
+          docker run --rm -e GRAN_WARNINGS_AS_ERRORS -v "$GITHUB_WORKSPACE:/w" -w /w/gran \
+            registry.astralinux.ru/library/astra/ubi17:latest \
+            bash tools/release/build_linux.sh /w/beresta /w/dist
+          ls dist/*-gcc8.tar.gz
+
   # ---- Makefile (GCC): обе архитектуры, всё, что собирается на Linux --------------
   # ---- Makefile (GCC): both architectures, everything that is built on Linux --------------
   make:
@@ -106,6 +130,17 @@ jobs:
         run: |
           { make BERESTA_DIR=../beresta bindings
             nm -D --defined-only bin/libgran_c.so | grep -c " gran_"; } 2>&1 | tee -a "$GITHUB_WORKSPACE/$CI_LOG"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Обёртки / Bindings (Python, C#, Java)
+        timeout-minutes: 12
+        working-directory: gran
+        run: xvfb-run -a python3 -B tools/ci/test_bindings.py
       - name: Совместимость выпуска / Release compatibility
         working-directory: gran
         env:
@@ -166,7 +201,7 @@ jobs:
           GRAN_REQUIRE_GPU_VALIDATION: "1"
         timeout-minutes: 25
         run: |
-          { cmake -S gran -B build -DCMAKE_CXX_COMPILER=clang++ -DGRAN_BERESTA_DIR="$GITHUB_WORKSPACE/beresta" -DGRAN_BUILD_RENDER_TESTS=ON -DGRAN_DXC="$RUNNER_TEMP/gran-dxc/bin/dxc" &&
+          { cmake -S gran -B build -DGRAN_WARNINGS_AS_ERRORS=ON -DCMAKE_CXX_COMPILER=clang++ -DGRAN_BERESTA_DIR="$GITHUB_WORKSPACE/beresta" -DGRAN_BUILD_RENDER_TESTS=ON -DGRAN_DXC="$RUNNER_TEMP/gran-dxc/bin/dxc" &&
             cmake --build build --target gran_shaders_vulkan &&
             git -C gran diff --exit-code -- 'src/rhi/shaders_gen/*_spv.cpp' &&
             cmake --build build -j"$(nproc)" &&

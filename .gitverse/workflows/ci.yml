@@ -29,6 +29,7 @@ on:
 # The Beresta release the engine is checked with (the same as in .github/workflows)
 env:
   BERESTA_REF: v2.4.0
+  GRAN_WARNINGS_AS_ERRORS: "1"
 
 jobs:
   # ---- Makefile (GCC): библиотека, примеры, модульные тесты ----------------------
@@ -86,6 +87,17 @@ jobs:
           cd gran
           make -j"$(nproc)" BERESTA_DIR=../beresta bindings
           nm -D --defined-only bin/libgran_c.so | grep -c " gran_"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Обёртки / Bindings (Python, C#, Java)
+        timeout-minutes: 12
+        working-directory: gran
+        run: xvfb-run -a python3 -B tools/ci/test_bindings.py
       - name: Совместимость выпуска / Release compatibility
         working-directory: gran
         env:
@@ -134,7 +146,7 @@ jobs:
       - name: CMake + ctest
         shell: bash
         run: |
-          cmake -S gran -B build -DCMAKE_CXX_COMPILER=clang++ -DGRAN_BERESTA_DIR="$PWD/beresta" -DGRAN_BUILD_RENDER_TESTS=ON
+          cmake -S gran -B build -DGRAN_WARNINGS_AS_ERRORS=ON -DCMAKE_CXX_COMPILER=clang++ -DGRAN_BERESTA_DIR="$PWD/beresta" -DGRAN_BUILD_RENDER_TESTS=ON
           cmake --build build -j"$(nproc)"
           ctest --test-dir build --output-on-failure
 

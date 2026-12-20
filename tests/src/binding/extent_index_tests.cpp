@@ -139,7 +139,7 @@ namespace
 
         index.insert(0, 100000);
         for (std::size_t i = 0; i < 100000; ++i)
-            index.set(i, 1 + i % 3);
+            index.set(i, static_cast<float>(1 + i % 3));
 
         TEST_ASSERT_NEAR(index.offsetOf(100000), 199999.0, 0.001);
 

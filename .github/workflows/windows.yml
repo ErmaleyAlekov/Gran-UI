@@ -39,6 +39,7 @@ concurrency:
 # The Beresta release the engine is checked with (the same as in macos.yml and linux.yml)
 env:
   BERESTA_REF: v2.4.0
+  GRAN_WARNINGS_AS_ERRORS: "1"
   # Общий журнал шагов задачи: при ошибке его строки уходят в аннотации (tools/ci/annotate_log.sh)
   # The common log of the job steps: on failure its lines go to annotations (tools/ci/annotate_log.sh)
   CI_LOG: ci.log
@@ -99,6 +100,17 @@ jobs:
         timeout-minutes: 25
         working-directory: gran
         run: mingw32-make BERESTA_DIR=../beresta bindings 2>&1 | tee -a "$GITHUB_WORKSPACE/$CI_LOG"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Обёртки / Bindings (Python, C#, Java)
+        timeout-minutes: 12
+        working-directory: gran
+        run: python -B tools/ci/test_bindings.py
       - name: Совместимость выпуска / Release compatibility
         working-directory: gran
         env:
@@ -133,7 +145,7 @@ jobs:
       - name: CMake + MSVC
         timeout-minutes: 45
         run: |
-          { cmake -S gran -B build -A x64 -DGRAN_BERESTA_DIR="$GITHUB_WORKSPACE/beresta" -DGRAN_BUILD_RENDER_TESTS=ON &&
+          { cmake -S gran -B build -A x64 -DGRAN_WARNINGS_AS_ERRORS=ON -DGRAN_BERESTA_DIR="$GITHUB_WORKSPACE/beresta" -DGRAN_BUILD_RENDER_TESTS=ON &&
             cmake --build build --config Release --target gran_shaders &&
             cmake --build build --config Release --parallel; } 2>&1 | tee -a "$GITHUB_WORKSPACE/$CI_LOG"
       - name: DirectX Graphics Tools
@@ -196,6 +208,6 @@ jobs:
         env:
           ASAN_OPTIONS: halt_on_error=1
         run: |
-          cmake -S gran -B build-asan -A x64 -DGRAN_BERESTA_DIR="$GITHUB_WORKSPACE/beresta" -DGRAN_SANITIZE=address
+          cmake -S gran -B build-asan -A x64 -DGRAN_WARNINGS_AS_ERRORS=ON -DGRAN_BERESTA_DIR="$GITHUB_WORKSPACE/beresta" -DGRAN_SANITIZE=address
           cmake --build build-asan --config RelWithDebInfo --target gran_tests --parallel 2
           ctest --test-dir build-asan -C RelWithDebInfo -R '^gran_tests$' --output-on-failure

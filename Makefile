@@ -112,6 +112,9 @@ ifeq ($(origin CXX),default)
     endif
 endif
 CXXFLAGS    := -std=c++17 -Wall -Wextra -Wpedantic -Wshadow
+ifeq ($(GRAN_WARNINGS_AS_ERRORS),1)
+    CXXFLAGS += -Werror
+endif
 INCLUDES    := -I$(INC_DIR) -I"$(BERESTA_DIR)/include"
 ifeq ($(DEBUG),1)
     CXXFLAGS += -O0 -g -DGRAN_DEBUG=1

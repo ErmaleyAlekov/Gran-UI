@@ -68,7 +68,7 @@ namespace
         class RejectFirst : public gran::data::RecordFilter
         {
         public:
-            bool accepts(const gran::data::ListSource& source, std::size_t index) const override
+            bool accepts(const gran::data::ListSource&, std::size_t index) const override
             {
                 return index != 0;
             }
