@@ -20,7 +20,7 @@ Version sections: "Added", "Changed", "Incompatible Changes", "Deprecated", "Rem
 ### Added
 
 - Added a CI check for the four Gran UI C.5 metrics. An unexplained median increase of more than 10% fails the check.
-- Added the C.5 benchmark and results for a 960×620 form in Gran UI, Qt Widgets, Qt Quick, Electron and WPF.
+- Added the C.5 benchmark and results for a 960×620 form in Gran UI, Qt Widgets, Qt Quick, Electron and WPF, covering warm startup, memory, visible update interval and deployment size.
 
 - The installable C and C++ SDK includes the static Beresta library, CMake targets and `gran-ui.pc`. Windows examples and the DLL now include an icon, a manifest and version information.
 - Python, C# and Java bindings expose their Gran UI version and log a native library minor-version mismatch. Rebuild C# consumers when upgrading from the previous default `AssemblyVersion 1.0.0.0`.

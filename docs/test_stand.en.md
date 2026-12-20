@@ -224,11 +224,13 @@ boundaries. The bug is from 0.1.0 and does not belong to the window frame. Fixed
 ### 2026-12-19 — P.12: blur precision on AMD RX 9070
 
 Windows 11 Pro x64, build 26300, AMD Radeon RX 9070, driver 32.0.32029.2010.
-The initial behavior was reproduced on a clean build of `main` (`3c5e644`), MinGW GCC 15.2,
+The failure was first observed in a local Release build with uncommitted changes.
+It was reproduced on a clean build of `main` (`3c5e644`), MinGW GCC 15.2,
 and Beresta `82d773a`. Comparisons used the existing WARP reference with tolerance 2.
 
-Before the fix, the full D3D12 hardware suite exited with code 1 (8/9 checks).
-One pixel (174, 160) in `glass-100.png` differed by 3 red-channel units:
+Before the fix, the full D3D12 hardware suite exited with code 1 (8/9 checks) with strict GPU validation.
+The validation layer reported no messages.
+One pixel (174, 160) in `glass-100.png` (320×240) differed by 3 red-channel units:
 RGBA (179, 118, 175, 255) in the reference and (176, 117, 174, 255) on AMD.
 An isolated test of the same scene on AMD D3D11 produced the same bytes as AMD D3D12.
 D3D12 WARP reproduced the reference exactly, and D3D11 WARP stayed within tolerance 2.
@@ -258,7 +260,7 @@ combinations are tracked separately.
 ### 2026-12-19 — P.12: Windows, NVIDIA and Intel on main
 
 Windows 11 Pro x64, build 26300.10251, Intel Core i5-10400, MinGW GCC 15.2.
-Clean Release build of Gran UI `41b2a478` with Beresta `82d773a`.
+Clean Release build of [Gran UI `41b2a478`](https://github.com/ErmaleyAlekov/Gran-UI/commit/41b2a47818070268a8a46dfc96c14633063444ed) with Beresta `82d773a`.
 The dedicated stand tested all four hardware combinations sequentially with explicit `GRAN_ADAPTER`,
 `GRAN_GPU_VALIDATION=1`, `GRAN_REQUIRE_GPU_VALIDATION=1` and the existing tolerance 2.
 
@@ -274,7 +276,7 @@ device recovery, window resizing and headless rendering. The reference images re
 ### 2026-12-19 — P.12: ALT p11, Vulkan on NVIDIA and Intel
 
 ALT Workstation 11.2 (Prometheus), kernel 6.12.94-6.12-alt1, GCC 13.2.1, Vulkan and validation layer
-1.4.335, GNOME Wayland/XWayland, 1920×1080. Clean Debug build of Gran UI `41b2a478` with Beresta
+1.4.335, GNOME Wayland/XWayland, 1920×1080. Clean Debug build of [Gran UI `41b2a478`](https://github.com/ErmaleyAlekov/Gran-UI/commit/41b2a47818070268a8a46dfc96c14633063444ed) with Beresta
 `82d773a`. The `gran_linux_tests --hardware`, `gran_linux_tests --hardware --window` and
 `gran_snapshot --vulkan` runs used explicit `GRAN_ADAPTER` and both strict GPU-validation variables.
 `adapterInfo()` confirmed NVIDIA and Intel as physical devices (`software=0`).
@@ -285,13 +287,15 @@ ALT Workstation 11.2 (Prometheus), kernel 6.12.94-6.12-alt1, GCC 13.2.1, Vulkan 
 | Intel UHD 630 (Mesa 26.1.8) | Passed | Passed on the first attempt | 31/31 |
 
 All passing checks exited with code 0. The validation layers yielded no messages. The snapshots
-confirm rendering and frame readback for 31 markups per device.
+confirm rendering and frame readback for 31 markups per device. No pixel comparisons against
+Windows reference images were performed in this run.
 
 A separate XDND diagnostic moved its own test window between translating a local point into root
 coordinates and sending `XdndPosition`. This reproduced `xdnd peer answers`: the receiver correctly
-rejected the stale point outside the drop zone. The first spontaneous failure had no coordinate trace.
+rejected the stale point outside the drop zone. The first spontaneous failure had no coordinate trace, so its attribution to this race remains provisional.
 The test-peer fix waits for the window to be viewable and repeats `XdndPosition` only when the root
-position has changed. The `XdndStatus` and `XdndFinished` checks remain intact. The controlled movement
+position has changed, checking after `XdndStatus` within the original deadline. The `XdndStatus` and `XdndFinished` checks remain intact. The controlled movement
 exited with code 1 before the fix and code 0 after it, confirming acceptance inside the zone and refusal
 outside it. After the test fix, the standard NVIDIA and Intel window suites both exited with code 0
-under strict GPU validation. The remaining P.12 operating-system combinations still need testing.
+under strict GPU validation on the first attempt, in 0.41 s (NVIDIA) and 0.28 s (Intel).
+The remaining P.12 operating-system combinations still need testing.
