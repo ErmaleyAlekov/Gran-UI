@@ -9,6 +9,7 @@
 #       gran-ui-X.Y.Z-linux-x86_64-gcc10.tar.gz — в образе Альт p10 (GCC 10.3, glibc 2.32) для GCC 10 и новее
 #                                                 (статические библиотеки C++ привязаны к компилятору:
 #                                                 std::filesystem GCC 8 несовместим с GCC 9+);
+#       gran-ui-X.Y.Z-linux-aarch64-gcc<N>.tar.gz — на раннере Ubuntu 24.04 ARM64;
 #       gran-ui-X.Y.Z-windows-x86_64-mingw.zip — Makefile + MinGW-w64;
 #       gran-ui-X.Y.Z-windows-x86_64-msvc.zip  — CMake + MSVC (статический рантайм /MT);
 #       gran-ui-X.Y.Z-windows-x86_64-msvc-md.zip — CMake + MSVC (динамический рантайм /MD).
@@ -29,6 +30,7 @@
 #       gran-ui-X.Y.Z-linux-x86_64-gcc10.tar.gz — in the ALT p10 image (GCC 10.3, glibc 2.32) for GCC 10 and newer
 #                                                 (static C++ libraries are bound to the compiler:
 #                                                 the GCC 8 std::filesystem is incompatible with GCC 9+);
+#       gran-ui-X.Y.Z-linux-aarch64-gcc<N>.tar.gz — on the Ubuntu 24.04 ARM64 runner;
 #       gran-ui-X.Y.Z-windows-x86_64-mingw.zip — the Makefile + MinGW-w64;
 #       gran-ui-X.Y.Z-windows-x86_64-msvc.zip  — CMake + MSVC (the static /MT runtime);
 #       gran-ui-X.Y.Z-windows-x86_64-msvc-md.zip — CMake + MSVC (the dynamic /MD runtime).
@@ -138,11 +140,44 @@ jobs:
           docker run --rm -v "$GITHUB_WORKSPACE:/w" -w /w/gran "${{ matrix.image }}" \
             bash tools/release/build_linux.sh /w/beresta /w/dist
           # Имя архива — по GCC образа: другой номер значит, что собрано не там / The archive name follows the image GCC: another number means a wrong build place
-          ls dist/*-${{ matrix.compiler }}.tar.gz
+          ls dist/*-linux-x86_64-${{ matrix.compiler }}.tar.gz
       - uses: actions/upload-artifact@v5
         with:
           name: dist-linux-x86_64-${{ matrix.compiler }}
           path: dist/*.tar.gz
+          if-no-files-found: error
+
+  linux-arm64:
+    name: Linux aarch64 (Ubuntu 24.04)
+    needs: version
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: gran
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: ErmaleyAlekov/beresta
+          ref: ${{ env.BERESTA_REF }}
+          path: beresta
+          persist-credentials: false
+      - name: Сборка и проверка архива / Build and verify the archive
+        working-directory: gran
+        run: |
+          bash tools/release/build_linux.sh ../beresta ../dist
+          archive=(../dist/*-linux-aarch64-gcc*.tar.gz)
+          test "${#archive[@]}" -eq 1
+          tar -xzf "${archive[0]}" -C "$RUNNER_TEMP"
+          sdk="$RUNNER_TEMP/$(basename "${archive[0]}" .tar.gz)"
+          LC_ALL=C readelf -h "$sdk/lib/libgran_c.so" | grep -E 'Machine: +AArch64'
+          grep -Fx "commit: $(git rev-parse HEAD)" "$sdk/BUILD_INFO.txt"
+          test -x "$sdk/bin/gran_snapshot"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dist-linux-aarch64
+          path: dist/*-linux-aarch64-gcc*.tar.gz
           if-no-files-found: error
 
   # ---- Windows x64: MinGW-w64 и MSVC ---------------------------------------------------
@@ -193,7 +228,7 @@ jobs:
   # ---- The checksums and the GitHub release --------------------------------------------------
   release:
     name: Релиз / Release
-    needs: [version, linux, windows]
+    needs: [version, linux, linux-arm64, windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

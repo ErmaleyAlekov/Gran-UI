@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
 # ============================================================================
-#  Сборка архива выпуска Грани UI для Linux x86_64 (П.2)
+#  Сборка архива выпуска Грани UI для Linux x86_64 и aarch64 (П.2)
 #
 #  Использование (из корня Грани): build_linux.sh <каталог «Берёсты»> <каталог архивов>
-#  Архив называется по старшей версии GCC: gran-ui-<версия>-linux-x86_64-gcc<N>.tar.gz.
+#  Имя архива: gran-ui-<версия>-linux-<архитектура>-gcc<N>.tar.gz.
 #  Статические библиотеки C++ привязаны к компилятору (std::filesystem GCC 8 несовместим
 #  с GCC 9+), поэтому release.yml запускает скрипт через docker run в двух образах:
 #  - Astra Linux SE 1.7 (GCC 8.3, glibc 2.28) — для программ на GCC 8 (Astra 1.7, РЕД ОС 7.3);
 #  - Альт p10 (GCC 10.3, glibc 2.32) — для программ на GCC 10 и новее.
 #  Инструменты и libgran_c.so годятся из любого архива на системах с glibc не старше образа.
-#  Скрипт можно запустить и прямо на системе (архив тогда под её GCC и glibc); release.yml так не делает.
+#  Для aarch64 сборка идёт прямо на раннере Ubuntu с его GCC и glibc.
 # ============================================================================
-#  Building the Gran UI release archive for Linux x86_64 (P.2)
+#  Building the Gran UI release archive for Linux x86_64 and aarch64 (P.2)
 #
 #  Usage (from the Gran root): build_linux.sh <Beresta directory> <archive directory>
-#  The archive is named by the GCC major version: gran-ui-<version>-linux-x86_64-gcc<N>.tar.gz.
+#  Archive name: gran-ui-<version>-linux-<architecture>-gcc<N>.tar.gz.
 #  Static C++ libraries are bound to the compiler (the GCC 8 std::filesystem is incompatible
 #  with GCC 9+), so release.yml runs the script through docker run in two images:
 #  - Astra Linux SE 1.7 (GCC 8.3, glibc 2.28) — for programs on GCC 8 (Astra 1.7, RED OS 7.3);
 #  - ALT p10 (GCC 10.3, glibc 2.32) — for programs on GCC 10 and newer.
 #  The tools and libgran_c.so fit from either archive on systems with a glibc not older than the image.
-#  The script can also run right on a system (the archive then fits its GCC and glibc); release.yml does not do that.
+#  The aarch64 build runs directly on Ubuntu with the runner's GCC and glibc.
 # ============================================================================
 set -euo pipefail
 
@@ -64,11 +64,17 @@ build_gran() {
         | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)"
 }
 
-# Раскладка и упаковка архива gran-ui-<версия>-linux-x86_64-gcc<N>.tar.gz
-# Lays out and packs the gran-ui-<version>-linux-x86_64-gcc<N>.tar.gz archive
+# Раскладка и упаковка архива gran-ui-<версия>-linux-<архитектура>-gcc<N>.tar.gz
+# Lays out and packs the gran-ui-<version>-linux-<architecture>-gcc<N>.tar.gz archive
 package_linux() {
-    local beresta="$1" out="$2" name stage
-    name="gran-ui-$(gran_version)-linux-x86_64-gcc$(g++ -dumpversion | cut -d. -f1)"
+    local beresta="$1" out="$2" name stage arch
+    arch="$(uname -m)"
+    case "$arch" in
+        x86_64|aarch64) ;;
+        *) echo "Неизвестная архитектура / Unsupported architecture: $arch" >&2; return 1 ;;
+    esac
+    test "$(g++ -dumpmachine | cut -d- -f1)" = "$arch"
+    name="gran-ui-$(gran_version)-linux-$arch-gcc$(g++ -dumpversion | cut -d. -f1)"
     stage="$(mktemp -d)"
     sdk_stage "$stage" "$name" "$beresta"
     cp bin/libgran.a "$(readlink -f bin/libgran_c.so)" "$beresta/bin/libberesta.a" "$stage/$name/lib/"
@@ -86,9 +92,8 @@ main() {
     local beresta out
     beresta="$(cd "$1" && pwd)"
     out="$2"
-    # Владелец рабочего дерева в контейнере — не root: git иначе отказывается читать его
-    # The work tree owner in the container is not root: git refuses to read it otherwise
-    git config --global --add safe.directory '*' 2> /dev/null || true
+    # Компилятор должен совпадать с именем архива / Match the compiler to the archive name.
+    export CXX=g++
     linux_tools
     build_gran "$beresta"
     package_linux "$beresta" "$out"

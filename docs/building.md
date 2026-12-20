@@ -166,6 +166,7 @@ g++ -std=c++17 -I"Gran-UI/include" -I"beresta/include" main.cpp Gran-UI/bin/libg
 | Архив | Чем собран | Где работает |
 |---|---|---|
 | `gran-ui-X.Y.Z-linux-x86_64-gcc10.tar.gz` | GCC 10.3 в образе Альт p10 | программы на GCC 10 и новее, glibc 2.30+: Альт p10 и p11, Astra 1.8, РЕД ОС 8, Ubuntu 22.04+ |
+| `gran-ui-X.Y.Z-linux-aarch64-gcc<N>.tar.gz` | GCC раннера Ubuntu 24.04 ARM64 | Linux aarch64 с совместимыми glibc и libstdc++, начиная со следующего подтверждённого выпуска |
 | `gran-ui-X.Y.Z-linux-x86_64-gcc8.tar.gz` | GCC 8.3 в образе Astra Linux SE 1.7 | программы на GCC 8, glibc 2.27+: Astra 1.7, РЕД ОС 7.3 |
 | `gran-ui-X.Y.Z-windows-x86_64-mingw.zip` | MinGW-w64 GCC (рантайм внутри, `-static`) | Windows 10 и 11 x64 |
 | `gran-ui-X.Y.Z-windows-x86_64-msvc.zip` | MSVC, Release, статический рантайм `/MT` | Windows 10 и 11 x64, программы с `/MT` |

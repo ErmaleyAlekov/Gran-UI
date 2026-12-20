@@ -110,7 +110,9 @@ Gitverse covers Linux x86_64. The main builds treat compiler warnings as errors.
 Python, C# and Java tests run after the C ABI build. Confirm the runs on hosted runners and verify that
 failed required checks block merges into `main` and `release/*`.
 
-**P.2. Release Build by Tag.** *Done 2026-11-15* ([release archives](building.en.md#prebuilt-release-archives)): the `vX.Y.Z` tag builds the Windows x64 (MinGW and MSVC) and Linux x86_64 (GCC 8 in the Astra 1.7 image and GCC 10 in the ALT p10 image) archives with the headers, the libraries, `gran_c`, `gran_rcc`, `gran_snapshot`, SHA-256 and the notes from CHANGELOG — on GitHub and Gitverse. Remaining: the Linux aarch64 and macOS universal archives; signing the archives is P.9.
+**P.2. Release Build by Tag.** *Done 2026-11-15* ([release archives](building.en.md#prebuilt-release-archives)): the `vX.Y.Z` tag builds the Windows x64 (MinGW and MSVC) and Linux x86_64 (GCC 8 in the Astra 1.7 image and GCC 10 in the ALT p10 image) archives with the headers, the libraries, `gran_c`, `gran_rcc`, `gran_snapshot`, SHA-256 and the notes from CHANGELOG — on GitHub and Gitverse.
+The Linux aarch64 build on Ubuntu 24.04 checks the ELF architecture. The archive still needs verification on ARM.
+The macOS universal archive awaits testing on a Mac. Archive signing is tracked in P.9.
 
 **P.3. Binary interface verification.** Implemented 2026-11-27. Windows and Linux builds check the size and field offsets of public C structures. CI checks the exported functions, signatures, callback types and constants against the release tag. Pull requests targeting `release/X.Y` use the strict `vX.Y.0` baseline.
 

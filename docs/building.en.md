@@ -207,6 +207,7 @@ Every release on GitHub and Gitverse has archives attached — the engine can be
 | Archive | Built with | Runs on |
 |---|---|---|
 | `gran-ui-X.Y.Z-linux-x86_64-gcc10.tar.gz` | GCC 10.3 in the ALT p10 image | programs on GCC 10 and newer, glibc 2.30+: ALT p10 and p11, Astra 1.8, RED OS 8, Ubuntu 22.04+ |
+| `gran-ui-X.Y.Z-linux-aarch64-gcc<N>.tar.gz` | GCC on the Ubuntu 24.04 ARM64 runner | Linux aarch64 with compatible glibc and libstdc++, pending the first verified release |
 | `gran-ui-X.Y.Z-linux-x86_64-gcc8.tar.gz` | GCC 8.3 in the Astra Linux SE 1.7 image | programs on GCC 8, glibc 2.27+: Astra 1.7, RED OS 7.3 |
 | `gran-ui-X.Y.Z-windows-x86_64-mingw.zip` | MinGW-w64 GCC (the runtime inside, `-static`) | Windows 10 and 11 x64 |
 | `gran-ui-X.Y.Z-windows-x86_64-msvc.zip` | MSVC, Release, the static `/MT` runtime | Windows 10 and 11 x64, programs with `/MT` |
